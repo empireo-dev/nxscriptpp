@@ -1,0 +1,214 @@
+#include "master.h"
+#include "ipc/protocol.h"
+
+#include <boost/asio/co_spawn.hpp>
+#include <boost/asio/read.hpp>
+#include <boost/asio/write.hpp>
+#include <boost/asio/use_awaitable.hpp>
+
+#include <boost/asio/readable_pipe.hpp>
+#include <boost/asio/writable_pipe.hpp>
+#include <boost/process/v2/ext/exe.hpp>
+#include <boost/process/v2/pid.hpp>
+#include <boost/process/v2/process.hpp>
+#include <boost/process/v2/stdio.hpp>
+
+#include <algorithm>
+#include <cctype>
+#include <filesystem>
+#include <exception>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+namespace nxscriptpp {
+
+struct Master::WorkerSlot {
+    std::size_t id;
+    boost::asio::writable_pipe input;
+    boost::asio::readable_pipe output;
+    boost::process::v2::process child;
+    std::optional<std::uint64_t> current_job;
+
+    WorkerSlot(boost::asio::io_context& context, std::size_t worker_id,
+               const std::filesystem::path& executable)
+        : id(worker_id), input(context), output(context),
+          child(context, executable, {worker_mode_argument},
+                boost::process::v2::process_stdio{input, output, {}})
+    {
+    }
+};
+
+Master::Master(Options options, std::size_t max_core_count)
+    : _options(std::move(options)), _max_core_count(max_core_count)
+{
+    std::string extension;
+    switch (_options.operation.value()) {
+    case Operation::decrypt:
+    case Operation::unpack:
+        extension = ".enc";
+        break;
+    case Operation::decompile:
+    case Operation::deobfuscate:
+    case Operation::encrypt:
+    case Operation::obfuscate:
+        extension = ".pyc";
+        break;
+    case Operation::compile:
+    case Operation::pack:
+        extension = ".py";
+        break;
+    }
+
+    std::uint64_t next_id = 0;
+    const auto add_job = [&](const std::filesystem::directory_entry& entry) {
+        if (!entry.is_regular_file())
+            return;
+
+        auto suffix = entry.path().extension().string();
+        std::transform(suffix.begin(), suffix.end(), suffix.begin(), [](unsigned char ch) {
+            return static_cast<char>(std::tolower(ch));
+        });
+        if (suffix == extension)
+            _jobs.push_back(JobItem{next_id++, entry.path()});
+    };
+
+    const std::filesystem::directory_entry input{_options.input};
+    if (input.is_regular_file()) {
+        add_job(input);
+    } else {
+        for (const auto& entry : std::filesystem::recursive_directory_iterator(_options.input))
+            add_job(entry);
+    }
+
+}
+
+const std::vector<JobItem>& Master::get_jobs() const noexcept {
+    return _jobs;
+}
+
+std::size_t Master::get_max_core_count() const noexcept
+{
+    return _max_core_count;
+}
+
+std::size_t Master::get_core_count() const noexcept
+{
+    return _workers.size();
+}
+
+Master::~Master() = default;
+
+void Master::init_workers(std::size_t count)
+{
+    if (_run_started)
+        throw std::logic_error("cannot initialize workers after dispatch has started");
+    _workers_initialized = false;
+    const auto target = std::min(count, _max_core_count);
+    if (_workers.size() < target) {
+        const auto executable = boost::process::v2::ext::exe(boost::process::v2::current_pid());
+        while (_workers.size() < target) {
+            _workers.push_back(std::make_unique<WorkerSlot>(
+                _io_context, _workers.size(), executable));
+        }
+    }
+    _workers_initialized = !_workers.empty();
+}
+
+const std::vector<ipc::ResultWire>& Master::get_results() const noexcept
+{
+    return _results;
+}
+
+boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
+{
+    namespace asio = boost::asio;
+    const auto input = std::filesystem::absolute(_options.input);
+    const auto input_root = std::filesystem::is_directory(input) ? input : input.parent_path();
+    const auto output_root = std::filesystem::absolute(_options.output);
+
+    while (_next_job < _jobs.size()) {
+        const auto& job = _jobs[_next_job++];
+        worker.current_job = job.id;
+        const ipc::JobWire request{job.id, _options.operation.value(),
+            std::filesystem::absolute(job.path), input_root, output_root,
+            _options.overwrite, _options.script_path};
+        const auto frame = ipc::encode_job_frame(request);
+        co_await asio::async_write(worker.input, asio::buffer(frame), asio::use_awaitable);
+
+        ipc::FrameHeader header;
+        co_await asio::async_read(worker.output, asio::buffer(header), asio::use_awaitable);
+        ipc::Buffer payload(ipc::decode_frame_size(header));
+        co_await asio::async_read(worker.output, asio::buffer(payload), asio::use_awaitable);
+        auto result = ipc::decode_result(payload);
+        if (result.id != job.id)
+            throw std::runtime_error("worker returned an unexpected job ID");
+
+        _results.push_back(std::move(result));
+        worker.current_job.reset();
+    }
+
+    const auto stop = ipc::encode_stop_frame();
+    co_await asio::async_write(worker.input, asio::buffer(stop), asio::use_awaitable);
+    worker.input.close();
+    const auto exit_code = co_await worker.child.async_wait(asio::use_awaitable);
+    worker.output.close();
+    if (exit_code != 0)
+        throw std::runtime_error("worker exited with status " + std::to_string(exit_code));
+}
+
+void Master::run()
+{
+    if (_jobs.empty()) {
+        // TODO: Report that no inputs qualify when the UI is added.
+        return;
+    }
+    if (!_workers_initialized)
+        throw std::logic_error("workers must be initialized before running jobs");
+    if (_run_started)
+        throw std::logic_error("master dispatch has already started");
+    _run_started = true;
+    _results.reserve(_jobs.size());
+
+    std::exception_ptr first_worker_error;
+    // All queue and result updates happen on this single Asio event-loop thread.
+    for (const auto& slot : _workers) {
+        auto* worker = slot.get();
+        boost::asio::co_spawn(_io_context, dispatch_worker(*worker),
+            [this, worker, &first_worker_error](std::exception_ptr error) {
+                if (!error)
+                    return;
+                if (!first_worker_error)
+                    first_worker_error = error;
+                std::string message = "unknown worker communication failure";
+                try {
+                    std::rethrow_exception(error);
+                } catch (const std::exception& failure) {
+                    message = failure.what();
+                } catch (...) {
+                }
+                if (worker->current_job) {
+                    _results.push_back(ipc::ResultWire{*worker->current_job,
+                        ipc::Failure{ipc::FailureStage::communication, message}});
+                    worker->current_job.reset();
+                }
+                boost::system::error_code ignored;
+                worker->input.close(ignored);
+                worker->output.close(ignored);
+                worker->child.terminate(ignored);
+                // TODO: Restart failed worker slots; do not retry jobs yet.
+            });
+    }
+    _io_context.run();
+
+    // If every worker stopped, account for jobs that could not be dispatched.
+    while (_next_job < _jobs.size()) {
+        _results.push_back(ipc::ResultWire{_jobs[_next_job++].id,
+            ipc::Failure{ipc::FailureStage::communication, "no workers available"}});
+    }
+    if (first_worker_error)
+        std::rethrow_exception(first_worker_error);
+}
+
+} // namespace nxscriptpp

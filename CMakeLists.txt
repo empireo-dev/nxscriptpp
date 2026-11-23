@@ -1,0 +1,37 @@
+cmake_minimum_required(VERSION 3.25)
+
+project(nxscriptpp LANGUAGES CXX)
+
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(BUILD_SHARED_LIBS OFF)
+
+include(FetchContent)
+set(BOOST_INCLUDE_LIBRARIES asio process)
+set(BOOST_PROCESS_USE_STD_FS ON CACHE BOOL "Use the standard filesystem with Boost.Process" FORCE)
+FetchContent_Declare(Boost
+    URL https://github.com/boostorg/boost/releases/download/boost-1.92.0/boost-1.92.0-cmake.tar.xz
+    URL_HASH SHA256=9bed76128d4e46755dbe818487788c6fceb6f72b378f4daa49b7e1e600d9088d
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    TIMEOUT 180
+)
+FetchContent_MakeAvailable(Boost)
+
+add_library(cli11 INTERFACE)
+add_library(CLI11::CLI11 ALIAS cli11)
+target_include_directories(cli11 SYSTEM INTERFACE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/cli11"
+)
+
+add_executable(nxscriptpp
+    main.cpp
+    options.cpp
+    master.cpp
+    core_count.cpp
+    ipc/protocol.cpp
+    worker/worker.cpp
+    worker/worker_main.cpp
+)
+target_compile_features(nxscriptpp PRIVATE cxx_std_23)
+target_include_directories(nxscriptpp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(nxscriptpp PRIVATE CLI11::CLI11 Boost::asio Boost::process)
