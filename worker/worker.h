@@ -4,8 +4,11 @@
 #include "ipc/result_wire.h"
 
 #include <iosfwd>
+#include <memory>
 
 namespace nxscriptpp {
+
+class Pycdc;
 
 class Worker {
 public:
@@ -35,6 +38,7 @@ private:
     // owned here when their tools are added; job data stays local to run().
     bool _python_loaded = false;
     bool _pycdc_loaded = false;
+    std::unique_ptr<Pycdc> _pycdc;
     bool _rotor_loaded = false;
 };
 

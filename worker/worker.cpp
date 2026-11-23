@@ -1,4 +1,5 @@
 #include "worker.h"
+#include "tools/pycdc.h"
 #include "ipc/protocol.h"
 
 #include <Python.h>
@@ -103,8 +104,8 @@ void Worker::init_pycdc()
 {
     if (_pycdc_loaded)
         return;
-    // TODO: Prepare the pycdc adapter, then set _pycdc_loaded.
-    throw std::logic_error("draft: pycdc initialization is not implemented");
+    _pycdc = std::make_unique<Pycdc>();
+    _pycdc_loaded = true;
 }
 
 void Worker::init_rotor()

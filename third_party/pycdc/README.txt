@@ -1,0 +1,22 @@
+pycdc / Decompyle++
+==================
+
+Upstream: https://github.com/zrax/pycdc
+Revision: b4289760970dbc399684f1e155ec6d1ea1cc787e
+Archive SHA256: d7d8c53d37a1a586097145b532fca02535db2f2f0999b3b1e910133c9941bf31
+Archive size: 373111 bytes. Unpacked file contents: 1793998 bytes.
+License: GNU GPL version 3; LICENSE and all upstream notices are retained.
+
+The unmodified source archive is kept in the repository. CMake extracts it
+locally and builds Pycdc::Pycdc as a static library containing the loader and
+AST decompiler. No pycdc/pycdas executable is built or launched.
+
+patches.cmake applies the following embedding changes to build-tree sources:
+- Add a memory-reader entry point for .pyc input.
+- Throw on truncated reads instead of terminating the worker process.
+- Reset decompiler globals between scripts, including after exceptions.
+
+The worker retains its adapter and the library stays resident. Module data,
+intern tables and ASTs are per-script. Calls within one process must remain
+single-threaded. Decompiled output still requires Python recompilation and
+verification; those pipeline steps are not implemented here.
