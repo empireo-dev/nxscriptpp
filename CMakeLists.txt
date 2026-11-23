@@ -35,6 +35,8 @@ add_executable(nxscriptpp
     ipc/protocol.cpp
     worker/worker.cpp
     worker/tools/pycdc.cpp
+    worker/tools/rotor.cpp
+    third_party/rotor/rotor_core.c
     worker/worker_main.cpp
 )
 target_compile_features(nxscriptpp PRIVATE cxx_std_23)

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "operation.h"
+
 #include <filesystem>
 #include <optional>
 
@@ -8,16 +10,6 @@ namespace nxscriptpp {
 inline constexpr char worker_mode_argument[] =
     "--WKVpBhpgzKish8Nn2g35OzA2Udan0q58";
 
-enum class Operation {
-    decrypt,
-    deobfuscate,
-    decompile,
-    unpack,
-    compile,
-    obfuscate,
-    encrypt,
-    pack,
-};
 
 struct Options {
     std::optional<Operation> operation;
