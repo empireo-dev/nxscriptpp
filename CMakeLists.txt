@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(nxscriptpp LANGUAGES CXX)
+project(nxscriptpp LANGUAGES C CXX)
 
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -16,6 +16,8 @@ FetchContent_Declare(Boost
     TIMEOUT 180
 )
 FetchContent_MakeAvailable(Boost)
+
+add_subdirectory(third_party/python273)
 
 add_library(cli11 INTERFACE)
 add_library(CLI11::CLI11 ALIAS cli11)
@@ -34,4 +36,4 @@ add_executable(nxscriptpp
 )
 target_compile_features(nxscriptpp PRIVATE cxx_std_23)
 target_include_directories(nxscriptpp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(nxscriptpp PRIVATE CLI11::CLI11 Boost::asio Boost::process)
+target_link_libraries(nxscriptpp PRIVATE CLI11::CLI11 Boost::asio Boost::process Python273::Python)

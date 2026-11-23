@@ -10,6 +10,10 @@ namespace nxscriptpp {
 class Worker {
 public:
     Worker(std::istream& input, std::ostream& output);
+    ~Worker();
+
+    Worker(const Worker&) = delete;
+    Worker& operator=(const Worker&) = delete;
 
     void init_ipc();
     int run();

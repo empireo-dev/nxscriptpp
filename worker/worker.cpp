@@ -1,6 +1,10 @@
 #include "worker.h"
 #include "ipc/protocol.h"
 
+#include <Python.h>
+
+static_assert(PY_MAJOR_VERSION == 2 && PY_MINOR_VERSION == 7 && PY_MICRO_VERSION == 3);
+
 #include <chrono>
 #include <istream>
 #include <ostream>
@@ -19,6 +23,12 @@ namespace nxscriptpp {
 Worker::Worker(std::istream& input, std::ostream& output)
     : _input(input), _output(output)
 {
+}
+
+Worker::~Worker()
+{
+    if (_python_loaded)
+        Py_Finalize();
 }
 
 void Worker::init_ipc()
@@ -72,8 +82,21 @@ void Worker::init_python()
 {
     if (_python_loaded)
         return;
-    // TODO: Initialize embedded CPython 2.7.3, then set _python_loaded.
-    throw std::logic_error("draft: Python initialization is not implemented");
+    Py_IgnoreEnvironmentFlag = 1;
+    Py_NoSiteFlag = 1;
+    Py_DontWriteBytecodeFlag = 1;
+    // Keep signal handling with the worker process rather than the interpreter.
+    Py_InitializeEx(0);
+
+    // Python diagnostics and future decompiler output must not corrupt IPC.
+    auto* diagnostics = PySys_GetObject(const_cast<char*>("stderr"));
+    if (!diagnostics || PySys_SetObject(const_cast<char*>("stdout"), diagnostics) < 0 ||
+        PySys_SetObject(const_cast<char*>("__stdout__"), diagnostics) < 0) {
+        PyErr_Clear();
+        Py_Finalize();
+        throw std::runtime_error("could not redirect embedded Python stdout");
+    }
+    _python_loaded = true;
 }
 
 void Worker::init_pycdc()
