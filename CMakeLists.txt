@@ -17,6 +17,7 @@ FetchContent_Declare(Boost
 )
 FetchContent_MakeAvailable(Boost)
 
+add_subdirectory(third_party/zlib)
 add_subdirectory(third_party/python273)
 add_subdirectory(third_party/pycdc)
 
@@ -38,4 +39,4 @@ add_executable(nxscriptpp
 )
 target_compile_features(nxscriptpp PRIVATE cxx_std_23)
 target_include_directories(nxscriptpp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(nxscriptpp PRIVATE CLI11::CLI11 Boost::asio Boost::process Python273::Python Pycdc::Pycdc)
+target_link_libraries(nxscriptpp PRIVATE CLI11::CLI11 Boost::asio Boost::process Python273::Python Pycdc::Pycdc ZLIB::ZLIBSTATIC)
