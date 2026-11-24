@@ -25,6 +25,7 @@ def generate():
             if entry.isfile() and entry.name.endswith('.py'):
                 sources[entry.name] = archive.extractfile(entry).read()
     sources['nxscriptpp_runtime.py'] = (vendor / 'runtime.py').read_bytes()
+    sources['nxscriptpp_uncompyle6.py'] = (vendor / 'uncompyle6_patches.py').read_bytes()
     blob = bytearray()
     for path, source in sorted(sources.items()):
         package = path.endswith('/__init__.py')

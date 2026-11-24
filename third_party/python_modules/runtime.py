@@ -54,6 +54,8 @@ def _print_docstring(walker, indent, value):
 
 def fallback_source(code):
     # Import lazily: compilation and the fast path do not import the decompiler.
+    from nxscriptpp_uncompyle6 import install
+    install()
     from uncompyle6.semantics import helper, make_function, pysource
     # These modules import the helper by value; replace all three references.
     # Imports stay cached, and the pristine bundled package is never rewritten.

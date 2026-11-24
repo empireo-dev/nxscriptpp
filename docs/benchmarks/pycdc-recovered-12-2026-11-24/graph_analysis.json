@@ -1,0 +1,241 @@
+[
+  {
+    "file": "1c239be5",
+    "prefix": "/tmp/nx-recovered-pycdc/1c239be5.enc.pycdc",
+    "pairs": [
+      {
+        "name": "n00111_CheckHpPercent",
+        "line": 369,
+        "id": "0",
+        "matched": true,
+        "reason": "matched_with_structural_entries",
+        "nodes": 22
+      },
+      {
+        "name": "n01000_CheckAwadaLayer",
+        "line": 709,
+        "id": "1",
+        "matched": false,
+        "reason": "nonbijective",
+        "at": [
+          20,
+          9
+        ]
+      }
+    ]
+  },
+  {
+    "file": "62734503",
+    "prefix": "/tmp/nx-recovered-pycdc/62734503.enc.pycdc",
+    "pairs": [
+      {
+        "name": "n01_CBTRProbabilityNode",
+        "line": 78,
+        "id": "0",
+        "matched": false,
+        "reason": "operation mismatch",
+        "at": [
+          90,
+          94
+        ],
+        "left": [
+          "LOAD_FAST",
+          "str:'c_type'"
+        ],
+        "right": [
+          "LOAD_FAST",
+          "str:'aiexecutor'"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "9c7584ca",
+    "prefix": "/tmp/nx-recovered-pycdc/9c7584ca.enc.pycdc",
+    "pairs": [
+      {
+        "name": "n013_CBTRConditionalNode",
+        "line": 228,
+        "id": "0",
+        "matched": false,
+        "reason": "operation mismatch",
+        "at": [
+          115,
+          113
+        ],
+        "left": [
+          "LOAD_FAST",
+          "str:'c_type'"
+        ],
+        "right": [
+          "LOAD_FAST",
+          "str:'result'"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "a84e9efc",
+    "prefix": "/tmp/nx-recovered-pycdc/a84e9efc.enc.pycdc",
+    "pairs": [
+      {
+        "name": "n001_CBTRProbabilityNode",
+        "line": 116,
+        "id": "0",
+        "matched": false,
+        "reason": "operation mismatch",
+        "at": [
+          90,
+          94
+        ],
+        "left": [
+          "LOAD_FAST",
+          "str:'c_type'"
+        ],
+        "right": [
+          "LOAD_FAST",
+          "str:'aiexecutor'"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "c6153258",
+    "prefix": "/tmp/nx-recovered-pycdc/c6153258.enc.pycdc",
+    "pairs": [
+      {
+        "name": "n0_CBTRConditionalNode",
+        "line": 13,
+        "id": "0",
+        "matched": false,
+        "reason": "operation mismatch",
+        "at": [
+          115,
+          113
+        ],
+        "left": [
+          "LOAD_FAST",
+          "str:'c_type'"
+        ],
+        "right": [
+          "LOAD_FAST",
+          "str:'result'"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "c884f9f5",
+    "prefix": "/tmp/nx-recovered-pycdc/c884f9f5.enc.pycdc",
+    "pairs": [
+      {
+        "name": "n0011_SelectPositionTarget",
+        "line": 188,
+        "id": "0",
+        "matched": true,
+        "reason": "matched_with_structural_entries",
+        "nodes": 27
+      },
+      {
+        "name": "n0014_SelectPositionTarget",
+        "line": 223,
+        "id": "1",
+        "matched": true,
+        "reason": "matched_with_structural_entries",
+        "nodes": 27
+      },
+      {
+        "name": "n0110_SelectPositionTarget",
+        "line": 375,
+        "id": "2",
+        "matched": true,
+        "reason": "matched_with_structural_entries",
+        "nodes": 25
+      },
+      {
+        "name": "n0115_SelectPositionTarget",
+        "line": 434,
+        "id": "3",
+        "matched": true,
+        "reason": "matched_with_structural_entries",
+        "nodes": 27
+      },
+      {
+        "name": "n0211_SelectPositionTarget",
+        "line": 599,
+        "id": "4",
+        "matched": true,
+        "reason": "matched_with_structural_entries",
+        "nodes": 27
+      },
+      {
+        "name": "n0311_SelectPositionTarget",
+        "line": 762,
+        "id": "5",
+        "matched": true,
+        "reason": "matched_with_structural_entries",
+        "nodes": 27
+      },
+      {
+        "name": "n041_CBTRConditionalNode",
+        "line": 935,
+        "id": "6",
+        "matched": false,
+        "reason": "operation mismatch",
+        "at": [
+          115,
+          113
+        ],
+        "left": [
+          "LOAD_FAST",
+          "str:'c_type'"
+        ],
+        "right": [
+          "LOAD_FAST",
+          "str:'result'"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "d4e42d35",
+    "prefix": "/tmp/nx-recovered-pycdc/d4e42d35.enc.pycdc",
+    "pairs": [
+      {
+        "name": "n001_SelectPositionTarget",
+        "line": 127,
+        "id": "0",
+        "matched": true,
+        "reason": "matched_with_structural_entries",
+        "nodes": 27
+      },
+      {
+        "name": "n011_SelectPositionTarget",
+        "line": 213,
+        "id": "1",
+        "matched": true,
+        "reason": "matched_with_structural_entries",
+        "nodes": 27
+      },
+      {
+        "name": "n02_CBTRConditionalNode",
+        "line": 233,
+        "id": "2",
+        "matched": false,
+        "reason": "operation mismatch",
+        "at": [
+          114,
+          112
+        ],
+        "left": [
+          "LOAD_FAST",
+          "str:'c_type'"
+        ],
+        "right": [
+          "LOAD_FAST",
+          "str:'result'"
+        ]
+      }
+    ]
+  }
+]

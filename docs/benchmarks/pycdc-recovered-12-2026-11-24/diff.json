@@ -1,0 +1,2121 @@
+[
+  {
+    "file": "1c239be5",
+    "route": "pycdc",
+    "prefix": "/tmp/nx-recovered-pycdc/1c239be5.enc.pycdc",
+    "pairs": [
+      {
+        "id": "0",
+        "name": "n00111_CheckHpPercent",
+        "line": 369,
+        "left_length": 24,
+        "right_length": 22,
+        "changes": [
+          {
+            "tag": "delete",
+            "left_range": [
+              22,
+              24
+            ],
+            "right_range": [
+              22,
+              22
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ],
+              [
+                "LOAD_CONST",
+                "NoneType:None"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "1",
+        "name": "n01000_CheckAwadaLayer",
+        "line": 709,
+        "left_length": 39,
+        "right_length": 38,
+        "changes": [
+          {
+            "tag": "delete",
+            "left_range": [
+              20,
+              21
+            ],
+            "right_range": [
+              20,
+              20
+            ],
+            "left": [
+              [
+                "LOAD_ATTR",
+                "str:'avatar_kill_count'"
+              ],
+              [
+                "STORE_FAST",
+                "str:'kill_count'"
+              ],
+              [
+                "BREAK_LOOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "POP_BLOCK",
+                "0"
+              ]
+            ],
+            "right": [
+              [
+                "LOAD_ATTR",
+                "str:'avatar_kill_count'"
+              ],
+              [
+                "STORE_FAST",
+                "str:'kill_count'"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "POP_BLOCK",
+                "0"
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "62734503",
+    "route": "pycdc",
+    "prefix": "/tmp/nx-recovered-pycdc/62734503.enc.pycdc",
+    "pairs": [
+      {
+        "id": "0",
+        "name": "n01_CBTRProbabilityNode",
+        "line": 78,
+        "left_length": 179,
+        "right_length": 175,
+        "changes": [
+          {
+            "tag": "replace",
+            "left_range": [
+              89,
+              90
+            ],
+            "right_range": [
+              89,
+              90
+            ],
+            "left": [
+              [
+                "LOAD_ATTR",
+                "str:'FAILURE'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_FALSE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ],
+            "right": [
+              [
+                "LOAD_ATTR",
+                "str:'FAILURE'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_TRUE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ]
+          },
+          {
+            "tag": "delete",
+            "left_range": [
+              100,
+              102
+            ],
+            "right_range": [
+              100,
+              100
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ]
+          },
+          {
+            "tag": "replace",
+            "left_range": [
+              106,
+              107
+            ],
+            "right_range": [
+              104,
+              105
+            ],
+            "left": [
+              [
+                "LOAD_ATTR",
+                "str:'SUCCESS'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_FALSE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ],
+            "right": [
+              [
+                "LOAD_ATTR",
+                "str:'SUCCESS'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_TRUE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ]
+          },
+          {
+            "tag": "delete",
+            "left_range": [
+              117,
+              119
+            ],
+            "right_range": [
+              115,
+              115
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "9c7584ca",
+    "route": "pycdc",
+    "prefix": "/tmp/nx-recovered-pycdc/9c7584ca.enc.pycdc",
+    "pairs": [
+      {
+        "id": "0",
+        "name": "n013_CBTRConditionalNode",
+        "line": 228,
+        "left_length": 267,
+        "right_length": 262,
+        "changes": [
+          {
+            "tag": "delete",
+            "left_range": [
+              125,
+              126
+            ],
+            "right_range": [
+              125,
+              125
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'exe_now'"
+              ],
+              [
+                "LOAD_CONST",
+                "int:3"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'exe_now'"
+              ],
+              [
+                "LOAD_CONST",
+                "int:3"
+              ]
+            ]
+          },
+          {
+            "tag": "replace",
+            "left_range": [
+              177,
+              178
+            ],
+            "right_range": [
+              176,
+              177
+            ],
+            "left": [
+              [
+                "LOAD_ATTR",
+                "str:'FAILURE'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_FALSE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ],
+            "right": [
+              [
+                "LOAD_ATTR",
+                "str:'FAILURE'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_TRUE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ]
+          },
+          {
+            "tag": "delete",
+            "left_range": [
+              188,
+              190
+            ],
+            "right_range": [
+              187,
+              187
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ]
+          },
+          {
+            "tag": "replace",
+            "left_range": [
+              194,
+              195
+            ],
+            "right_range": [
+              191,
+              192
+            ],
+            "left": [
+              [
+                "LOAD_ATTR",
+                "str:'SUCCESS'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_FALSE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ],
+            "right": [
+              [
+                "LOAD_ATTR",
+                "str:'SUCCESS'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_TRUE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ]
+          },
+          {
+            "tag": "delete",
+            "left_range": [
+              205,
+              207
+            ],
+            "right_range": [
+              202,
+              202
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "a84e9efc",
+    "route": "pycdc",
+    "prefix": "/tmp/nx-recovered-pycdc/a84e9efc.enc.pycdc",
+    "pairs": [
+      {
+        "id": "0",
+        "name": "n001_CBTRProbabilityNode",
+        "line": 116,
+        "left_length": 179,
+        "right_length": 175,
+        "changes": [
+          {
+            "tag": "replace",
+            "left_range": [
+              89,
+              90
+            ],
+            "right_range": [
+              89,
+              90
+            ],
+            "left": [
+              [
+                "LOAD_ATTR",
+                "str:'FAILURE'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_FALSE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ],
+            "right": [
+              [
+                "LOAD_ATTR",
+                "str:'FAILURE'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_TRUE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ]
+          },
+          {
+            "tag": "delete",
+            "left_range": [
+              100,
+              102
+            ],
+            "right_range": [
+              100,
+              100
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ]
+          },
+          {
+            "tag": "replace",
+            "left_range": [
+              106,
+              107
+            ],
+            "right_range": [
+              104,
+              105
+            ],
+            "left": [
+              [
+                "LOAD_ATTR",
+                "str:'SUCCESS'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_FALSE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ],
+            "right": [
+              [
+                "LOAD_ATTR",
+                "str:'SUCCESS'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_TRUE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ]
+          },
+          {
+            "tag": "delete",
+            "left_range": [
+              117,
+              119
+            ],
+            "right_range": [
+              115,
+              115
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "c6153258",
+    "route": "pycdc",
+    "prefix": "/tmp/nx-recovered-pycdc/c6153258.enc.pycdc",
+    "pairs": [
+      {
+        "id": "0",
+        "name": "n0_CBTRConditionalNode",
+        "line": 13,
+        "left_length": 267,
+        "right_length": 262,
+        "changes": [
+          {
+            "tag": "delete",
+            "left_range": [
+              125,
+              126
+            ],
+            "right_range": [
+              125,
+              125
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'exe_now'"
+              ],
+              [
+                "LOAD_CONST",
+                "int:3"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'exe_now'"
+              ],
+              [
+                "LOAD_CONST",
+                "int:3"
+              ]
+            ]
+          },
+          {
+            "tag": "replace",
+            "left_range": [
+              177,
+              178
+            ],
+            "right_range": [
+              176,
+              177
+            ],
+            "left": [
+              [
+                "LOAD_ATTR",
+                "str:'FAILURE'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_FALSE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ],
+            "right": [
+              [
+                "LOAD_ATTR",
+                "str:'FAILURE'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_TRUE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ]
+          },
+          {
+            "tag": "delete",
+            "left_range": [
+              188,
+              190
+            ],
+            "right_range": [
+              187,
+              187
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ]
+          },
+          {
+            "tag": "replace",
+            "left_range": [
+              194,
+              195
+            ],
+            "right_range": [
+              191,
+              192
+            ],
+            "left": [
+              [
+                "LOAD_ATTR",
+                "str:'SUCCESS'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_FALSE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ],
+            "right": [
+              [
+                "LOAD_ATTR",
+                "str:'SUCCESS'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_TRUE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ]
+          },
+          {
+            "tag": "delete",
+            "left_range": [
+              205,
+              207
+            ],
+            "right_range": [
+              202,
+              202
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "c884f9f5",
+    "route": "pycdc",
+    "prefix": "/tmp/nx-recovered-pycdc/c884f9f5.enc.pycdc",
+    "pairs": [
+      {
+        "id": "0",
+        "name": "n0011_SelectPositionTarget",
+        "line": 188,
+        "left_length": 29,
+        "right_length": 27,
+        "changes": [
+          {
+            "tag": "delete",
+            "left_range": [
+              27,
+              29
+            ],
+            "right_range": [
+              27,
+              27
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ],
+              [
+                "LOAD_CONST",
+                "NoneType:None"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "1",
+        "name": "n0014_SelectPositionTarget",
+        "line": 223,
+        "left_length": 29,
+        "right_length": 27,
+        "changes": [
+          {
+            "tag": "delete",
+            "left_range": [
+              27,
+              29
+            ],
+            "right_range": [
+              27,
+              27
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ],
+              [
+                "LOAD_CONST",
+                "NoneType:None"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "name": "n0110_SelectPositionTarget",
+        "line": 375,
+        "left_length": 27,
+        "right_length": 25,
+        "changes": [
+          {
+            "tag": "delete",
+            "left_range": [
+              25,
+              27
+            ],
+            "right_range": [
+              25,
+              25
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ],
+              [
+                "LOAD_CONST",
+                "NoneType:None"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "3",
+        "name": "n0115_SelectPositionTarget",
+        "line": 434,
+        "left_length": 29,
+        "right_length": 27,
+        "changes": [
+          {
+            "tag": "delete",
+            "left_range": [
+              27,
+              29
+            ],
+            "right_range": [
+              27,
+              27
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ],
+              [
+                "LOAD_CONST",
+                "NoneType:None"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "4",
+        "name": "n0211_SelectPositionTarget",
+        "line": 599,
+        "left_length": 29,
+        "right_length": 27,
+        "changes": [
+          {
+            "tag": "delete",
+            "left_range": [
+              27,
+              29
+            ],
+            "right_range": [
+              27,
+              27
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ],
+              [
+                "LOAD_CONST",
+                "NoneType:None"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5",
+        "name": "n0311_SelectPositionTarget",
+        "line": 762,
+        "left_length": 29,
+        "right_length": 27,
+        "changes": [
+          {
+            "tag": "delete",
+            "left_range": [
+              27,
+              29
+            ],
+            "right_range": [
+              27,
+              27
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ],
+              [
+                "LOAD_CONST",
+                "NoneType:None"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "6",
+        "name": "n041_CBTRConditionalNode",
+        "line": 935,
+        "left_length": 267,
+        "right_length": 262,
+        "changes": [
+          {
+            "tag": "delete",
+            "left_range": [
+              125,
+              126
+            ],
+            "right_range": [
+              125,
+              125
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'exe_now'"
+              ],
+              [
+                "LOAD_CONST",
+                "int:3"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'exe_now'"
+              ],
+              [
+                "LOAD_CONST",
+                "int:3"
+              ]
+            ]
+          },
+          {
+            "tag": "replace",
+            "left_range": [
+              177,
+              178
+            ],
+            "right_range": [
+              176,
+              177
+            ],
+            "left": [
+              [
+                "LOAD_ATTR",
+                "str:'FAILURE'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_FALSE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ],
+            "right": [
+              [
+                "LOAD_ATTR",
+                "str:'FAILURE'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_TRUE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ]
+          },
+          {
+            "tag": "delete",
+            "left_range": [
+              188,
+              190
+            ],
+            "right_range": [
+              187,
+              187
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ]
+          },
+          {
+            "tag": "replace",
+            "left_range": [
+              194,
+              195
+            ],
+            "right_range": [
+              191,
+              192
+            ],
+            "left": [
+              [
+                "LOAD_ATTR",
+                "str:'SUCCESS'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_FALSE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ],
+            "right": [
+              [
+                "LOAD_ATTR",
+                "str:'SUCCESS'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_TRUE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ]
+          },
+          {
+            "tag": "delete",
+            "left_range": [
+              205,
+              207
+            ],
+            "right_range": [
+              202,
+              202
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "d4e42d35",
+    "route": "pycdc",
+    "prefix": "/tmp/nx-recovered-pycdc/d4e42d35.enc.pycdc",
+    "pairs": [
+      {
+        "id": "0",
+        "name": "n001_SelectPositionTarget",
+        "line": 127,
+        "left_length": 29,
+        "right_length": 27,
+        "changes": [
+          {
+            "tag": "delete",
+            "left_range": [
+              27,
+              29
+            ],
+            "right_range": [
+              27,
+              27
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ],
+              [
+                "LOAD_CONST",
+                "NoneType:None"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "1",
+        "name": "n011_SelectPositionTarget",
+        "line": 213,
+        "left_length": 29,
+        "right_length": 27,
+        "changes": [
+          {
+            "tag": "delete",
+            "left_range": [
+              27,
+              29
+            ],
+            "right_range": [
+              27,
+              27
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ],
+              [
+                "LOAD_CONST",
+                "NoneType:None"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "1"
+              ],
+              [
+                "RETURN_VALUE",
+                "0"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "name": "n02_CBTRConditionalNode",
+        "line": 233,
+        "left_length": 266,
+        "right_length": 261,
+        "changes": [
+          {
+            "tag": "delete",
+            "left_range": [
+              124,
+              125
+            ],
+            "right_range": [
+              124,
+              124
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'exe_now'"
+              ],
+              [
+                "LOAD_CONST",
+                "int:3"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'exe_now'"
+              ],
+              [
+                "LOAD_CONST",
+                "int:3"
+              ]
+            ]
+          },
+          {
+            "tag": "replace",
+            "left_range": [
+              176,
+              177
+            ],
+            "right_range": [
+              175,
+              176
+            ],
+            "left": [
+              [
+                "LOAD_ATTR",
+                "str:'FAILURE'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_FALSE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ],
+            "right": [
+              [
+                "LOAD_ATTR",
+                "str:'FAILURE'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_TRUE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ]
+          },
+          {
+            "tag": "delete",
+            "left_range": [
+              187,
+              189
+            ],
+            "right_range": [
+              186,
+              186
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ]
+          },
+          {
+            "tag": "replace",
+            "left_range": [
+              193,
+              194
+            ],
+            "right_range": [
+              190,
+              191
+            ],
+            "left": [
+              [
+                "LOAD_ATTR",
+                "str:'SUCCESS'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_FALSE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ],
+            "right": [
+              [
+                "LOAD_ATTR",
+                "str:'SUCCESS'"
+              ],
+              [
+                "COMPARE_OP",
+                "2"
+              ],
+              [
+                "POP_JUMP_IF_TRUE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'c_type'"
+              ],
+              [
+                "LOAD_CONST",
+                "str:'Condition'"
+              ]
+            ]
+          },
+          {
+            "tag": "delete",
+            "left_range": [
+              204,
+              206
+            ],
+            "right_range": [
+              201,
+              201
+            ],
+            "left": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "JUMP_ABSOLUTE",
+                "JUMP"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ],
+            "right": [
+              [
+                "CALL_FUNCTION",
+                "2"
+              ],
+              [
+                "POP_TOP",
+                "0"
+              ],
+              [
+                "LOAD_FAST",
+                "str:'result'"
+              ],
+              [
+                "LOAD_GLOBAL",
+                "str:'bt_const'"
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

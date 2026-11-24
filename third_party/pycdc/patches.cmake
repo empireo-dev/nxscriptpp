@@ -79,3 +79,5 @@ include("${CMAKE_CURRENT_LIST_DIR}/decorator_patches.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/return_patches.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/import_patches.cmake")
+
+include("${CMAKE_CURRENT_LIST_DIR}/branch_patches.cmake")

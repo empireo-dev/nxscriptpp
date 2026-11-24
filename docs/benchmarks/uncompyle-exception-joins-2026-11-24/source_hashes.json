@@ -1,0 +1,10 @@
+{
+  "third_party/python_modules/runtime.py": "29b14e616d0d0fe7f67dd302d83d97360ca6a0b3bde4303122b40887486d5f33",
+  "third_party/python_modules/uncompyle6_patches.py": "a19e7eea996579bb9f79bb2c99376b34f06cf597859a36b0af5be395e3244f23",
+  "tools/generate_python_resources.py": "c19063edd75715c51f1d60010d8312b7174672e2f996d1be8ea5b27b2e7bb309",
+  "worker/tools/python_resources.h": "69ea7cb6e2cc7ace2c7f8b19f2940e0cfcc7b6d02a06e238363f303e51d8da84",
+  "tests/exception_test.cpp": "ab17c499f30318e36d6473c437cb7b0d0172fd95342cd40d41b2b5457c0f06f2",
+  "worker/tools/verify.cpp": "5c51a06ba4898b241afb745ad9c410874b4dbaf57f31b976d121f90361dd2823",
+  "worker/worker.cpp": "09b6fda6e49e8f9414e91ed3648d0d3f17046f456780918b37b99e69f9f38627",
+  "third_party/python_modules/python_modules.tar.gz": "766ffd00121ddc1b685e1c12aea9ec2effddf69c4f996b72be5321817d76283c"
+}

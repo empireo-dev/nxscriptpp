@@ -22,6 +22,8 @@ patches.cmake applies the following embedding changes to build-tree sources:
 - Restore Python 2.7 decorated class declarations instead of expression placeholders.
 - Preserve the next real instruction after a returning branch in Python 2.7.
 - Preserve explicit relative import levels and local/global/cell from-import bindings.
+- Use actual branch edges when folding Python 2.7 tested conditions; retain
+  common elif-chain joins so returning alternate arms preserve shared cleanup.
 - Preserve numeric constant types, floating precision, component sign bits and
   negative-literal precedence; see docs/numeric_rendering.md.
   numeric_patches.cmake reapplies the checked-in numeric templates idempotently.

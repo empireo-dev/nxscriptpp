@@ -16,7 +16,8 @@ pristine Python-2.7.3.tgz archive.
 
 python_modules.tar.gz SHA-256: 766ffd00121ddc1b685e1c12aea9ec2effddf69c4f996b72be5321817d76283c
 
-runtime.py and bootstrap.py are nxscriptpp integration code, not upstream patches.
+runtime.py, bootstrap.py and uncompyle6_patches.py are nxscriptpp integration
+code; the bundled upstream package sources remain unmodified.
 The fallback calls uncompyle6's in-memory code-object API. Its old verifier is NOT
 used; verification is staged native C++ in worker/tools/verify.cpp.
 
@@ -30,6 +31,14 @@ byte-string types in nested constant tuples under that same future directive.
 These overrides change imported functions in memory; the vendored archive and
 installed/site packages are never modified.
 
+On lazy fallback initialization, uncompyle6_patches.py adds a Python 2.7 parser
+reduction check. A candidate try/else is rejected if an exception-handler jump
+reaches the same target as the successful try's jump. That address is a shared
+continuation, so the existing try/except + following-statements grammar must be
+used instead. Genuine success-only else clauses remain available. This changes
+AST selection rather than rewriting source indentation. Original parser checks
+and native verification remain in force. See docs/uncompyle6_patches.md.
+
 The integration reads code_deparse's complete output stream. The convenience
 API deparse_code2str returns only the body text and drops the separately emitted
 module docstring in this pinned version. Each call uses a fresh code_objects map.
@@ -42,6 +51,7 @@ and supplementary characters, quotes/backslashes, mixed indentation, tabs,
 CR/LF/CRLF, empty strings and the unicode_literals future directive. pycdc already
 preserves the string values in these cases and needs no string patch.
 
+Both runtime.py and uncompyle6_patches.py are included in the resource header.
 Regenerate worker/tools/python_resources.h with:
   python3 tools/generate_python_resources.py
 Use --check to verify it. Normal builds use the checked-in resource header without
