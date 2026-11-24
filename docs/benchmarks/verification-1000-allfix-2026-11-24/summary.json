@@ -1,0 +1,38 @@
+{
+  "completed": 1000,
+  "final": {
+    "accepted": 953,
+    "verification_rejected": 47
+  },
+  "successful_tiers": {
+    "pycdc": [
+      521,
+      4,
+      0
+    ],
+    "fallback": [
+      366,
+      29,
+      33
+    ]
+  },
+  "restarted_jobs": 33,
+  "recovered_after_restart": 19,
+  "backend_error_fallbacks": 116,
+  "verification_fallbacks": 326,
+  "original_transitions": {
+    "failed -> accepted": 187,
+    "accepted -> accepted": 766,
+    "failed -> verification_rejected": 47
+  },
+  "rendering_transitions": {
+    "failed -> accepted": 132,
+    "accepted -> accepted": 821,
+    "failed -> verification_rejected": 47
+  },
+  "run": {
+    "returncode": 0,
+    "elapsed_seconds": 107.67374545500206,
+    "timeout_attempts": []
+  }
+}

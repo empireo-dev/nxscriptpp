@@ -15,6 +15,12 @@ patches.cmake applies the following embedding changes to build-tree sources:
 - Add a memory-reader entry point for .pyc input.
 - Throw on truncated reads instead of terminating the worker process.
 - Reset decompiler globals between scripts, including after exceptions.
+- Model Python 2.7 closure cell loads/tuple consumption before default arguments;
+  closure_patches.cmake checks capture bindings and rejects unsupported shapes.
+- Check AST block-stack top/pop operations and throw on underflow instead of
+  aborting the worker; the normal verified fallback handles the failure.
+- Restore Python 2.7 decorated class declarations instead of expression placeholders.
+- Preserve the next real instruction after a returning branch in Python 2.7.
 - Preserve numeric constant types, floating precision, component sign bits and
   negative-literal precedence; see docs/numeric_rendering.md.
   numeric_patches.cmake reapplies the checked-in numeric templates idempotently.

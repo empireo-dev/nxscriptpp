@@ -71,3 +71,9 @@ void reset_decompiler_state() noexcept
 endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/numeric_patches.cmake")
+
+include("${CMAKE_CURRENT_LIST_DIR}/closure_patches.cmake")
+
+include("${CMAKE_CURRENT_LIST_DIR}/decorator_patches.cmake")
+
+include("${CMAKE_CURRENT_LIST_DIR}/return_patches.cmake")

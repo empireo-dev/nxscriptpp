@@ -1,5 +1,6 @@
 #include "worker/tools/python_tools.h"
 #include "worker/tools/pycdc.h"
+#include "worker/tools/marshal.h"
 #include <Python.h>
 #include <iostream>
 #include <stdexcept>
@@ -48,6 +49,54 @@ int main() {
     try {
         nxscriptpp::PythonTools python;
         nxscriptpp::Pycdc pycdc;
+        // Closures must preserve the value-stack tuple and keep defaults separate.
+        for (const auto* source : {
+            "def outer(a, b):\n    def inner(c=7):\n        return a - b + c\n    return inner\n",
+            "def outer(x):\n    return lambda y=3: x + y\n",
+            "def outer(a, b):\n    def first():\n        return a - b\n    def second():\n        return b - a\n    return first, second\n",
+            "def outer(a):\n    def middle(b):\n        def inner(c=4):\n            return a + b + c\n        return inner\n    return middle\n"}) {
+            const auto original = python.compile(bytes(source), "closure.py");
+            Bytes pyc{3, 0xf3, 13, 10, 0, 0, 0, 0};
+            pyc.insert(pyc.end(), original.begin(), original.end());
+            const auto recovered = bytes(pycdc.decompile(pyc));
+            const auto verified = python.verify(original, recovered);
+            if (!verified) throw std::runtime_error(std::string("pycdc closure reconstruction failed: ") + verified.reason);
+        }
+        for (const auto* source : {
+            "@decorate\nclass C(object):\n    value = 1\n",
+            "@first\n@second\nclass C(Base):\n    def method(self):\n        return 3\n",
+            "@factory(1, flag=2)\n@registry.second\nclass C(object):\n    value = 4\n",
+            "def outer():\n    @decorate\n    class C(object):\n        value = 2\n    return C\n"}) {
+            const auto original = python.compile(bytes(source), "decorators.py");
+            Bytes pyc{3, 0xf3, 13, 10, 0, 0, 0, 0};
+            pyc.insert(pyc.end(), original.begin(), original.end());
+            const auto recovered = bytes(pycdc.decompile(pyc));
+            const auto result = python.verify(original, recovered);
+            if (!result) throw std::runtime_error(std::string("class decorator reconstruction failed: ") + result.reason);
+        }
+        for (const auto* source : {
+            "def f(x):\n    if x == 1:\n        return 10\n    if x == 2:\n        return 20\n    return 30\n",
+            "def f(x):\n    if x:\n        return first(x)\n    value = second(x)\n    return value\n",
+            "def f(x):\n    while x:\n        result = step(x)\n        if result == 1:\n            return result\n        if result == 2:\n            return result\n        x -= 1\n    return 0\n"}) {
+            const auto original = python.compile(bytes(source), "branch-return.py");
+            Bytes pyc{3, 0xf3, 13, 10, 0, 0, 0, 0};
+            pyc.insert(pyc.end(), original.begin(), original.end());
+            const auto recovered = bytes(pycdc.decompile(pyc));
+            const auto result = python.verify(original, recovered);
+            if (!result) throw std::runtime_error(std::string("return branch reconstruction failed: ") + result.reason);
+        }
+        // A malformed block reconstruction used to abort in std::stack::top.
+        // It must throw, and the same adapter must remain usable afterwards.
+        const auto template_code = python.compile(bytes("value=1\n"), "bad-block.py");
+        nxscriptpp::marshal::MarshalCode view(template_code);
+        const auto bad_code = view.replace_strings({{view.get_codes().front().instructions,
+            {113, 6, 0, 100, 0, 0, 83}}});
+        Bytes bad_pyc{3, 0xf3, 13, 10, 0, 0, 0, 0};
+        bad_pyc.insert(bad_pyc.end(), bad_code.begin(), bad_code.end());
+        bool block_error = false;
+        try { pycdc.decompile(bad_pyc); }
+        catch (const std::runtime_error&) { block_error = true; }
+        if (!block_error) throw std::runtime_error("invalid pycdc block construction did not throw");
         const std::vector<std::string> contents{
             "", "identifier", "one line", "\\tleading\\tand trailing\\t",
             "\\n\\n  first\\n\\tsecond\\n   third  \\n\\n", "a\\rb\\r\\n c\\nd",
