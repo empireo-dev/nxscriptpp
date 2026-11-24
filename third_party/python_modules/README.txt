@@ -48,3 +48,27 @@ Use --check to verify it. Normal builds use the checked-in resource header witho
 Python 3 or network access. Resources are decompressed once per worker and imported
 in memory; no interpreter, module files or secondary executable is extracted at runtime.
 The importer clears sys.path, so local/site packages cannot supply missing modules.
+
+Large literal expressions
+-------------------------
+The literal compaction algorithm is implemented natively in
+worker/tools/literal_compaction.cpp, adapted from nxscript's reference logic.
+LICENSE-literal27.txt retains its MIT notice. No Python compaction module is
+bundled. The Python/decompiler archives stay unchanged.
+
+The C++ helper scans fallback inputs, recognizes construction expressions of
+at least 384 bytecode bytes, recursively handles nested code, and renders the
+expressions from a native tree. CPython's C-API repr formats supported exact
+scalar types; no inspected expression is executed. Jumps/line offsets are
+relocated and expressions entered by a jump are skipped. Placeholder names are
+checked against original constants for collisions. Restoration scans Python
+string tokens and skips comments and unrelated strings; missing markers fail.
+
+PythonTools::decompile passes the temporary code object directly to uncompyle6,
+restores expressions in C++, and compiles/verifies against the ORIGINAL payload.
+On compact rendering, restoration, compilation or verification failure it tries
+the independently verified ordinary candidate. Inputs with no replacements use
+the ordinary result directly. Only verified source is returned.
+
+There is no additional processing timeout; an ordinary retry can still be
+expensive. Native preprocessing has instruction/constant-work and depth limits.

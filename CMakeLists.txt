@@ -36,6 +36,7 @@ add_executable(nxscriptpp
     worker/worker.cpp
     worker/job_io.cpp
     worker/tools/verify.cpp
+    worker/tools/literal_compaction.cpp
     worker/tools/python_tools.cpp
     worker/tools/pycdc.cpp
     worker/tools/rotor.cpp
@@ -62,7 +63,8 @@ if(NXSCRIPTPP_BUILD_TESTS)
     add_executable(python_tests
         tests/python_test.cpp
         worker/tools/verify.cpp
-        worker/tools/python_tools.cpp
+        worker/tools/literal_compaction.cpp
+    worker/tools/python_tools.cpp
         worker/tools/marshal.cpp
     )
     target_compile_features(python_tests PRIVATE cxx_std_23)
@@ -80,7 +82,8 @@ if(NXSCRIPTPP_BUILD_TESTS)
     target_link_libraries(numeric_tests PRIVATE Python273::Python Pycdc::Pycdc)
     add_test(NAME pycdc_numeric_rendering COMMAND numeric_tests)
     add_executable(string_tests tests/string_test.cpp worker/tools/pycdc.cpp
-        worker/tools/python_tools.cpp worker/tools/verify.cpp worker/tools/marshal.cpp)
+        worker/tools/literal_compaction.cpp
+    worker/tools/python_tools.cpp worker/tools/literal_compaction.cpp worker/tools/verify.cpp worker/tools/marshal.cpp)
     target_compile_features(string_tests PRIVATE cxx_std_23)
     target_include_directories(string_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(string_tests PRIVATE Python273::Python Pycdc::Pycdc ZLIB::ZLIBSTATIC)

@@ -1,4 +1,5 @@
 #include "python_tools.h"
+#include "literal_compaction.h"
 #include "python_resources.h"
 #include "marshal.h"
 #include <Python.h>
@@ -117,8 +118,38 @@ VerificationResult PythonTools::verify(std::span<const std::uint8_t> original, s
 std::vector<std::uint8_t> PythonTools::decompile(std::span<const std::uint8_t> original)
 {
     auto function = checked(PyObject_GetAttrString(_state->module.get(), "fallback_source"), "finding fallback decompiler");
-    auto input = string(original);
-    auto result = checked(PyObject_CallFunctionObjArgs(function.get(), input.get(), nullptr), "uncompyle6 decompilation");
-    return bytes(result.get());
+    auto input = load(original);
+    const auto candidate = [&](PyObject* code) {
+        auto result = checked(PyObject_CallFunctionObjArgs(function.get(), code, nullptr), "uncompyle6 decompilation");
+        return bytes(result.get());
+    };
+    std::string compact_failure;
+    bool ordinary_attempted = false;
+    try {
+        LiteralCompaction compact(input.get());
+        const bool reduced = compact.get_changed();
+        auto source = candidate(compact.get_code());
+        if (reduced) {
+            const auto restored = compact.restore(std::string(source.begin(), source.end()));
+            source.assign(restored.begin(), restored.end());
+        }
+        ordinary_attempted = !reduced;
+        const auto verification = verify(original, source);
+        if (verification) return source;
+        if (!reduced)
+            throw std::runtime_error(std::string("uncompyle6 verification rejected: ") + verification.reason);
+        compact_failure = verification.reason;
+    } catch (const std::exception& error) {
+        if (ordinary_attempted) throw;
+        compact_failure = error.what();
+    }
+    // Compaction/rendering/verification can fail independently of the ordinary
+    // route. Always compare candidates against the untouched original payload.
+    auto source = candidate(input.get());
+    const auto verification = verify(original, source);
+    if (!verification)
+        throw std::runtime_error(std::string("uncompyle6 verification rejected: ") + verification.reason +
+            "; compact candidate: " + compact_failure + "; investigate this file");
+    return source;
 }
 } // namespace nxscriptpp

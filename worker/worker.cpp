@@ -292,13 +292,6 @@ WorkerResult Worker::decompile(Buffer data, bool force_uncompyle6,
     }
     if (progress) progress(DecompileStage::uncompyle6);
     auto source = _python_tools->decompile(original);
-    const auto verification = _python_tools->verify(original, source);
-    if (!verification) {
-        const auto status = verification.status == VerificationStatus::inconclusive
-            ? "inconclusive" : "failed";
-        throw std::runtime_error(std::string("verification ") + status +
-            " after uncompyle6: " + verification.reason + "; investigate this file");
-    }
     if (progress) progress(DecompileStage::complete);
     return {std::move(source), {}, {}};
 }

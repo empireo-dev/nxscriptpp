@@ -1,5 +1,8 @@
 #include "worker/tools/python_tools.h"
 #include <Python.h>
+#include <marshal.h>
+#include <code.h>
+#include "worker/tools/literal_compaction.h"
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -46,6 +49,82 @@ int main() {
                              data("x = 1\ny = 2\n")), "constant-pool reordering rejected");
         const auto fallback = tools.decompile(original);
         require(tools.verify(original, fallback), "fallback failed native verification");
+        std::string dictionary = "DATA = {\n";
+        for (unsigned i = 0; i < 150; ++i)
+            dictionary += std::to_string(i) + ": {b'name': b'item', b'pair': (1, 2)},\n";
+        dictionary += "}\n";
+        const auto dictionary_code = tools.compile(::data(dictionary), "large.py");
+        require(tools.verify(dictionary_code, tools.decompile(dictionary_code)), "large dictionary failed verification");
+        PyObject* dictionary_object = PyMarshal_ReadObjectFromString(
+            reinterpret_cast<char*>(const_cast<std::uint8_t*>(dictionary_code.data())), dictionary_code.size());
+        require(dictionary_object != nullptr, "loading native compaction fixture failed");
+        {
+            nxscriptpp::LiteralCompaction compact(dictionary_object);
+            require(compact.get_changed(), "native helper did not compact dictionary");
+            auto* shortened = reinterpret_cast<PyCodeObject*>(compact.get_code());
+            require(PyString_GET_SIZE(shortened->co_code) < PyString_GET_SIZE(reinterpret_cast<PyCodeObject*>(dictionary_object)->co_code), "native compaction did not shorten bytecode");
+            auto* marker = PyTuple_GET_ITEM(shortened->co_consts, PyTuple_GET_SIZE(shortened->co_consts)-1);
+            const std::string token = PyString_AS_STRING(marker);
+            const auto restored = compact.restore("DATA = b'" + token + "'\n");
+            require(tools.verify(dictionary_code, ::data(restored)), "native expression rendering changed dictionary");
+            bool missing = false;
+            try { compact.restore("DATA = {}\n"); } catch (const std::runtime_error&) { missing = true; }
+            require(missing, "missing native placeholder accepted");
+            const auto quoted = compact.restore("# '" + token + "'\nDATA = '" + token + "'\n");
+            require(quoted.starts_with("# '" + token + "'"), "restoration changed a comment");
+        }
+        // New placeholder indices can require EXTENDED_ARG even when the
+        // original instruction stream used only narrow constant indices.
+        auto* dict_code = reinterpret_cast<PyCodeObject*>(dictionary_object);
+        PyObject* wide_pool = PyTuple_New(65536);
+        require(wide_pool != nullptr, "wide pool allocation failed");
+        for (Py_ssize_t i=0; i<65536; ++i) {
+            auto* value = i<PyTuple_GET_SIZE(dict_code->co_consts) ? PyTuple_GET_ITEM(dict_code->co_consts,i) : Py_None;
+            Py_INCREF(value); PyTuple_SET_ITEM(wide_pool,i,value);
+        }
+        PyObject* wide_code = reinterpret_cast<PyObject*>(PyCode_New(dict_code->co_argcount,dict_code->co_nlocals,
+            dict_code->co_stacksize,dict_code->co_flags,dict_code->co_code,wide_pool,dict_code->co_names,
+            dict_code->co_varnames,dict_code->co_freevars,dict_code->co_cellvars,dict_code->co_filename,
+            dict_code->co_name,dict_code->co_firstlineno,dict_code->co_lnotab));
+        require(wide_code != nullptr, "wide code creation failed");
+        {
+            nxscriptpp::LiteralCompaction compact(wide_code);
+            const auto* code = reinterpret_cast<PyCodeObject*>(compact.get_code());
+            require(compact.get_changed() && static_cast<unsigned char>(PyString_AS_STRING(code->co_code)[0])==145,
+                    "wide placeholder did not use EXTENDED_ARG");
+        }
+        Py_DECREF(wide_code); Py_DECREF(wide_pool);
+        Py_DECREF(dictionary_object);
+        const auto check_large = [&](const std::string& source) {
+            const auto payload = tools.compile(::data(source), "large.py");
+            require(tools.verify(payload, tools.decompile(payload)), "native compaction flow fixture failed");
+        };
+        check_large("text = b'_nxscriptpp_literal_0_'\n" + dictionary);
+        std::string indented;
+        for (char c : dictionary) { if (indented.empty() || indented.back() == '\n') indented += "        "; indented += c; }
+        check_large("def nested(flag):\n    if flag:\n" + indented + "        return DATA\n    return {}\n");
+        std::string constructors = "DATA = [";
+        for (unsigned i=0; i<100; ++i) constructors += "factory([1, 2], u'\\u2603'),";
+        constructors += "]\n";
+        check_large(constructors); // Names/calls are rendered, never executed.
+        execution = PyRun_String(
+            "import nxscriptpp_runtime as runtime\n"
+            "saved_fallback = runtime.fallback_source\n"
+            "def bad_candidate(code):\n"
+            "    if any(isinstance(x,str) and x.startswith('_nxscriptpp_literal_') for x in code.co_consts): return 'DATA = {}\\n'\n"
+            "    return saved_fallback(code)\n"
+            "runtime.fallback_source = bad_candidate\n", Py_file_input, globals, globals);
+        require(execution != nullptr, "candidate rejection fixture failed"); Py_DECREF(execution);
+        require(tools.verify(dictionary_code, tools.decompile(dictionary_code)), "ordinary route did not recover bad native candidate");
+        execution = PyRun_String(
+            "def bad_candidate(code):\n"
+            "    if any(isinstance(x,str) and x.startswith('_nxscriptpp_literal_') for x in code.co_consts): raise ValueError('forced compact failure')\n"
+            "    return saved_fallback(code)\n"
+            "runtime.fallback_source = bad_candidate\n", Py_file_input, globals, globals);
+        require(execution != nullptr, "candidate exception fixture failed"); Py_DECREF(execution);
+        require(tools.verify(dictionary_code, tools.decompile(dictionary_code)), "ordinary route did not recover native candidate error");
+        execution = PyRun_String("runtime.fallback_source = saved_fallback\n", Py_file_input, globals, globals);
+        require(execution != nullptr, "restoring backend failed"); Py_DECREF(execution);
         bool failed = false;
         try { tools.compile(data("def broken(:\n"), "broken.py"); }
         catch (const std::runtime_error&) { failed = true; }

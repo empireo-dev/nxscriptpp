@@ -52,7 +52,7 @@ def _print_docstring(walker, indent, value):
     return True
 
 
-def fallback_source(payload):
+def fallback_source(code):
     # Import lazily: compilation and the fast path do not import the decompiler.
     from uncompyle6.semantics import helper, make_function, pysource
     # These modules import the helper by value; replace all three references.
@@ -65,7 +65,7 @@ def fallback_source(payload):
     output = StringIO()
     # .text/deparse_code2str omits the separately emitted module docstring.
     # Read the complete output stream, as uncompyle6's CLI does.
-    pysource.code_deparse(load_code(payload), out=output, version=2.7,
+    pysource.code_deparse(code, out=output, version=2.7,
                           code_objects={})
     source = output.getvalue()
     if isinstance(source, unicode):

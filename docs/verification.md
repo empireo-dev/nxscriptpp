@@ -133,6 +133,33 @@ A targeted rerun on 2026-11-24 of the 15 scripts previously classified as closur
 
 Build and all six regression suites pass on Linux, including multi-level closures with mixed cells/freevars, parameters, reassignment, defaults and sibling functions. Negative closure fixtures cover wrong captures, unremapped dereferences, changed sibling logic, renamed/duplicate bindings, changed cell/free roles, unsupported capture construction and incoming jumps. Windows support remains configured but has not been executed in this environment.
 
+## Large data expressions in the fallback
+
+The native LiteralCompaction helper (worker/tools/literal_compaction.cpp) is active in the uncompyle6 route; no Python compaction module is bundled.
+It identifies complete supported construction expressions of at least 384
+bytecode bytes, replaces them with unique placeholder constants in temporary
+code objects, and restores the rendered expressions after decompilation. Nested
+code is handled recursively. Jumps and line offsets are relocated; expressions
+with an incoming jump into their interior are left unchanged. No inspected code
+is executed.
+
+C++ builds the replacement expression tree, rewrites temporary code objects via the CPython C API, and restores string-token placeholders after uncompyle6 returns. Exact scalar constants use CPython's C-API repr; the helper does not evaluate inspected expressions. Marker prefixes are collision-checked, comments and unrelated quoted text are skipped, and depth/work limits bound preprocessing.
+
+PythonTools::decompile owns candidate selection and uses the native verifier:
+compact render -> restore -> compile/verify against original -> return if same.
+On rendering/compilation/verification failure it tries the ordinary rendering,
+which must independently pass the same verifier. Inputs with no replacements
+use the ordinary result directly without duplicating a rejected comparison.
+The Worker method accepts the already verified fallback buffer.
+
+Tests cover large nested dictionaries, marker restoration, and ordinary-route
+recovery after deliberately corrupted or failed restoration. A focused check
+of item_ip_finalized.pyc (a9ea37b3.enc), previously exceeding the 120-second batch
+limit, now passes tier 1. role_dress_finalized.pyc (5fff87d7.enc), which exposed
+the tuple-folding issue, passes tier 2. Together those two fallback checks took
+4.17 seconds with the native helper on this machine. This is not a full-batch acceptance measurement.
+There is still no production wall-clock deadline for decompilation attempts.
+
 ## Embedded runtime
 
 The interpreter is initialized once per worker. Standard-library and pinned decompiler sources are bundled and imported through an in-memory loader; sys.path is cleared. No external Python installation, site packages, extracted modules, temporary bytecode files or helper processes are required. The fallback package is imported only if needed.

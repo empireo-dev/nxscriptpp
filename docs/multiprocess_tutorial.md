@@ -423,7 +423,7 @@ A second crash during uncompyle6 is final for that job. The master records one c
 
 The co_spawn completion handler remains a final safety net for errors escaping recovery, such as failure to launch a replacement or failure during shutdown. It records any in-flight job failure and retains the infrastructure exception. Other slots continue; any undispatched jobs left after all slots stop are recorded as failures.
 
-There is no processing timeout yet; a stuck tool can still keep the master waiting. The large-literal workaround is separate from crash recovery and remains deferred.
+There is no processing timeout yet; a stuck tool can still keep the master waiting. The large-literal workaround now runs inside the uncompyle6 stage; PythonTools verifies restored source and can try an ordinary candidate if compaction fails. It does not supply a wall-clock timeout.
 
 ### A closed request pipe
 
