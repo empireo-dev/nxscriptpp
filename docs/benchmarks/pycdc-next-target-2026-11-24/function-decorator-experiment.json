@@ -1,0 +1,296 @@
+[
+  {
+    "file": "dbfce7c7.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "Warning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.1327203679975355
+  },
+  {
+    "file": "ed728886.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.178698413001257
+  },
+  {
+    "file": "95ce0a40.enc",
+    "stdout": "PYCDC_ERROR pycdc AST block stack underflow\n",
+    "stderr": "",
+    "returncode": 0,
+    "seconds": 0.13261375699948985
+  },
+  {
+    "file": "0b7fb621.enc",
+    "stdout": "PYCDC 1 code argument/local layout or flags differ\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.18412814200564753
+  },
+  {
+    "file": "a7a3d8c8.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "Warning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.13643199000216555
+  },
+  {
+    "file": "55d6dc3c.enc",
+    "stdout": "PYCDC_ERROR pycdc AST block stack underflow\n",
+    "stderr": "Warning: Stack history is empty, something wrong might have happened\n",
+    "returncode": 0,
+    "seconds": 0.4053127610095544
+  },
+  {
+    "file": "1725f788.enc",
+    "stdout": "PYCDC_ERROR compiling source: invalid syntax (, line 252)\n",
+    "stderr": "Warning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.14433709500008263
+  },
+  {
+    "file": "f9ab243d.enc",
+    "stdout": "PYCDC_ERROR compiling source: invalid syntax (, line 426)\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.1362437989882892
+  },
+  {
+    "file": "099e1425.enc",
+    "stdout": "PYCDC_ERROR pycdc AST block stack is empty\n",
+    "stderr": "Warning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.13857407998875715
+  },
+  {
+    "file": "19584e4a.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.13405824899382424
+  },
+  {
+    "file": "b3beb00c.enc",
+    "stdout": "PYCDC 2 instruction structures do not match supported rules\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.1552777699980652
+  },
+  {
+    "file": "3bbcabb9.enc",
+    "stdout": "PYCDC_ERROR pycdc AST block stack underflow\n",
+    "stderr": "",
+    "returncode": 0,
+    "seconds": 0.12140608399931807
+  },
+  {
+    "file": "b407e4e5.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: block stack is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.21412884299934376
+  },
+  {
+    "file": "567e2dfa.enc",
+    "stdout": "PYCDC 0 matched supported operations and control flow\n",
+    "stderr": "",
+    "returncode": 0,
+    "seconds": 0.12214402199606411
+  },
+  {
+    "file": "40d00312.enc",
+    "stdout": "PYCDC 1 code argument/local layout or flags differ\n",
+    "stderr": "",
+    "returncode": 0,
+    "seconds": 0.14882283299812116
+  },
+  {
+    "file": "7b1da642.enc",
+    "stdout": "PYCDC_ERROR compiling source: invalid syntax (, line 260)\n",
+    "stderr": "",
+    "returncode": 0,
+    "seconds": 0.1402738749893615
+  },
+  {
+    "file": "880ef413.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "Warning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.14631538199319039
+  },
+  {
+    "file": "c884f9f5.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.16953586001181975
+  },
+  {
+    "file": "4d218005.enc",
+    "stdout": "PYCDC 2 instruction structures do not match supported rules\n",
+    "stderr": "",
+    "returncode": 0,
+    "seconds": 0.13735847000498325
+  },
+  {
+    "file": "d4e42d35.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.1324261120025767
+  },
+  {
+    "file": "bc3d9ad5.enc",
+    "stdout": "PYCDC_ERROR pycdc AST block stack underflow\n",
+    "stderr": "",
+    "returncode": 0,
+    "seconds": 0.12339237600099295
+  },
+  {
+    "file": "8bd11a5e.enc",
+    "stdout": "PYCDC 1 code argument/local layout or flags differ\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: block stack is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.13375449099112302
+  },
+  {
+    "file": "ce0d91a5.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "",
+    "returncode": 0,
+    "seconds": 0.1178732550033601
+  },
+  {
+    "file": "1e5debb1.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.18401126901153475
+  },
+  {
+    "file": "df9594bb.enc",
+    "stdout": "PYCDC_ERROR pycdc AST block stack is empty\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is empty, something wrong might have happened\n",
+    "returncode": 0,
+    "seconds": 0.12151023000478745
+  },
+  {
+    "file": "62734503.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.11729071599256713
+  },
+  {
+    "file": "a165521d.enc",
+    "stdout": "PYCDC_ERROR compiling source: 'continue' not properly in loop (, line 179)\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.153141565999249
+  },
+  {
+    "file": "31001f9c.enc",
+    "stdout": "PYCDC 2 instruction structures do not match supported rules\n",
+    "stderr": "",
+    "returncode": 0,
+    "seconds": 0.13768334599444643
+  },
+  {
+    "file": "b84dc825.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "",
+    "returncode": 0,
+    "seconds": 0.12411360700207297
+  },
+  {
+    "file": "da7461cf.enc",
+    "stdout": "PYCDC 2 instruction structures do not match supported rules\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.13759186200331897
+  },
+  {
+    "file": "d222ff82.enc",
+    "stdout": "PYCDC 1 code argument/local layout or flags differ\n",
+    "stderr": "",
+    "returncode": 0,
+    "seconds": 0.11223725900345016
+  },
+  {
+    "file": "9c7584ca.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.24381083899061196
+  },
+  {
+    "file": "1c239be5.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.30518474298878573
+  },
+  {
+    "file": "c6153258.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.2015433530032169
+  },
+  {
+    "file": "ca8dc5e3.enc",
+    "stdout": "PYCDC 1 code argument/local layout or flags differ\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.11154166399501264
+  },
+  {
+    "file": "facb39ac.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "",
+    "returncode": 0,
+    "seconds": 0.10269355299533345
+  },
+  {
+    "file": "a84e9efc.enc",
+    "stdout": "PYCDC 2 implicit block/exception/generator flow requires exact or local matching\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.18043419599416666
+  },
+  {
+    "file": "d930d64e.enc",
+    "stdout": "PYCDC_ERROR compiling source: unexpected unindent (, line 112)\n",
+    "stderr": "",
+    "returncode": 0,
+    "seconds": 0.12095761499949731
+  },
+  {
+    "file": "3843a850.enc",
+    "stdout": "PYCDC_ERROR compiling source: invalid syntax (, line 1089)\n",
+    "stderr": "Warning: block stack is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.12283816099807154
+  },
+  {
+    "file": "479d5bf7.enc",
+    "stdout": "PYCDC 2 instruction structures do not match supported rules\n",
+    "stderr": "",
+    "returncode": 0,
+    "seconds": 0.11796708600013517
+  },
+  {
+    "file": "f962b5f7.enc",
+    "stdout": "PYCDC_ERROR compiling source: invalid syntax (, line 65)\n",
+    "stderr": "",
+    "returncode": 0,
+    "seconds": 0.1084341840032721
+  },
+  {
+    "file": "382f4762.enc",
+    "stdout": "PYCDC_ERROR compiling source: invalid syntax (, line 677)\n",
+    "stderr": "Warning: Stack history is not empty!\nWarning: Stack history is not empty!\nUnsupported opcode: MAP_ADD (188)\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\nWarning: Stack history is not empty!\n",
+    "returncode": 0,
+    "seconds": 0.13472714800445829
+  }
+]

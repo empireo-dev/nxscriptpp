@@ -21,6 +21,7 @@ patches.cmake applies the following embedding changes to build-tree sources:
   aborting the worker; the normal verified fallback handles the failure.
 - Restore Python 2.7 decorated class declarations instead of expression placeholders.
 - Preserve the next real instruction after a returning branch in Python 2.7.
+- Preserve explicit relative import levels and local/global/cell from-import bindings.
 - Preserve numeric constant types, floating precision, component sign bits and
   negative-literal precedence; see docs/numeric_rendering.md.
   numeric_patches.cmake reapplies the checked-in numeric templates idempotently.
@@ -29,3 +30,5 @@ The worker retains its adapter and the library stays resident. Module data,
 intern tables and ASTs are per-script. Calls within one process must remain
 single-threaded. The worker recompiles and verifies decompiled output before
 accepting it. The upstream archive and its checksum remain unchanged.
+
+Brief repair history and uncompyle6 audit targets: docs/pycdc_patches.md.

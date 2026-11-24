@@ -85,6 +85,30 @@ int main() {
             const auto result = python.verify(original, recovered);
             if (!result) throw std::runtime_error(std::string("return branch reconstruction failed: ") + result.reason);
         }
+        // Import levels belong to each instruction, not shared co_names entries.
+        for (const auto* source : {
+            "import package\nfrom package import value\n",
+            "from __future__ import absolute_import\nimport package\nfrom package import value\n",
+            "from . import sibling\n",
+            "from .. import sibling as renamed\n",
+            "from .package import first, second as renamed\n",
+            "from ...package.module import value\n",
+            "from .package import *\n",
+            "from .. import *\n",
+            "def outer():\n    from ..package import value as renamed\n    return renamed\n",
+            "def outer():\n    global renamed\n    from .package import value as renamed\n    return renamed\n",
+            "def outer():\n    from .package import value\n    def inner():\n        return value\n    return inner\n",
+            "def outer():\n    from . import first, second as renamed\n    return first, renamed\n",
+            "from .package import value\nfrom ..package import other\nfrom package import third\nimport package\n",
+            "from __future__ import absolute_import\nfrom . import sibling\nfrom ..package import first, second as renamed\n"}) {
+            const auto original = python.compile(bytes(source), "imports.py");
+            Bytes pyc{3, 0xf3, 13, 10, 0, 0, 0, 0};
+            pyc.insert(pyc.end(), original.begin(), original.end());
+            const auto recovered = bytes(pycdc.decompile(pyc));
+            const auto result = python.verify(original, recovered);
+            if (!result) throw std::runtime_error(std::string("relative import reconstruction failed: ") +
+                result.reason + "\n" + std::string(recovered.begin(), recovered.end()));
+        }
         // A malformed block reconstruction used to abort in std::stack::top.
         // It must throw, and the same adapter must remain usable afterwards.
         const auto template_code = python.compile(bytes("value=1\n"), "bad-block.py");

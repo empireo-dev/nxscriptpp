@@ -1,0 +1,31 @@
+--- ASTree.cpp
++++ ASTree.cpp
+@@ -1109,9 +1109,25 @@
+             } else {
+                 PycRef<ASTNode> fromlist = stack.top();
+                 stack.pop();
+-                if (mod->verCompare(2, 5) >= 0)
+-                    stack.pop();    // Level -- we don't care
+-                stack.push(new ASTImport(new ASTName(code->getName(operand)), fromlist));
++                int level = 0;
++                if (mod->verCompare(2, 5) >= 0) {
++                    if (mod->majorVer() == 2 && mod->minorVer() == 7) {
++                        auto value = stack.top().cast<ASTObject>()->object();
++                        if (value->type() != PycObject::TYPE_INT)
++                            throw std::runtime_error("unsupported import level");
++                        level = value.cast<PycInt>()->value();
++                        if (level < -1 || level > 1024)
++                            throw std::runtime_error("unsupported import level range");
++                    }
++                    stack.pop();
++                }
++                auto import_name = code->getName(operand);
++                if (level > 0) {
++                    auto relative_name = new PycString();
++                    relative_name->setValue(std::string(level, '.') + import_name->strValue());
++                    import_name = relative_name;
++                }
++                stack.push(new ASTImport(new ASTName(import_name), fromlist));
+             }
+             break;
+         case Pyc::IMPORT_FROM_A:
