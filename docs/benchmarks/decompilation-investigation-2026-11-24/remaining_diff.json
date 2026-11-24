@@ -1,0 +1,716 @@
+[
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/5fff87d7.enc",
+    "category": "tuple folding candidate",
+    "issues": [
+      [
+        "module",
+        "instruction",
+        6969,
+        "[('BUILD_LIST', 84), ('LOAD_CONST', ('int', '1')), ('LOAD_CONST', ('int', '2'))]",
+        "[('BUILD_LIST', 84), ('LOAD_CONST', ('tuple', '(1, 2)')), ('STORE_MAP', None)]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/6cbeaa22.enc",
+    "category": "closure ordering",
+    "issues": [
+      [
+        "module.PVPRecord.watch_video",
+        "co_cellvars",
+        "('ui_data', 'not_close_ui_list', 'empty', 'CastlePopPanel', 'texture', 'panel')",
+        "('texture', 'empty', 'CastlePopPanel', 'ui_data', 'panel', 'not_close_ui_list')"
+      ],
+      [
+        "module.PVPRecord.watch_video",
+        "instruction",
+        51,
+        "[('POP_TOP', None), ('LOAD_CLOSURE', 'CastlePopPanel'), ('LOAD_CLOSURE', 'empty')]",
+        "[('POP_TOP', None), ('LOAD_CLOSURE', 'texture'), ('LOAD_CLOSURE', 'empty')]"
+      ],
+      [
+        "module.PVPRecord.watch_video.func",
+        "co_freevars",
+        "('CastlePopPanel', 'empty', 'texture')",
+        "('texture', 'empty', 'CastlePopPanel')"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/8601af73.enc",
+    "category": "closure ordering",
+    "issues": [
+      [
+        "module",
+        "instruction",
+        0,
+        "[('LOAD_CONST', ('str', \"'\\\\n\\\\t\\\\xe8\\\\xa7\\\\x82\\\\xe8\\\\xb5\\\\x8f\\\\xe7\\\\x9b\\\\x86\\\\xe5\\\\x9c\\\\xa8\\\\xe5\\\\xb7\\\\xab\\\\xe5\\\\xb8\\\\x88\\\\xe7\\\\xa9\\\\xba\\\\xe9\\\\x97\\\\xb4\\\\xe4\\\\xb8\\\\xad\\\\xe7\\\\x9a\\\\x84\\\\xe7\\\\xb1\\\\xbb\\\\n'\")), ('STORE_NAME', '__doc__')]",
+        "[('LOAD_CONST', ('int', '0')), ('LOAD_CONST', ('tuple', \"('absolute_import',)\"))]"
+      ],
+      [
+        "module.PottedPlantViewModel.on_clk_cb",
+        "co_cellvars",
+        "('self', 'panel_name', 'ori_params')",
+        "('panel_name', 'self', 'ori_params')"
+      ],
+      [
+        "module.PottedPlantViewModel.on_clk_cb",
+        "instruction",
+        65,
+        "[('STORE_DEREF', 'ori_params'), ('LOAD_CLOSURE', 'self'), ('LOAD_CLOSURE', 'panel_name')]",
+        "[('STORE_DEREF', 'ori_params'), ('LOAD_CLOSURE', 'panel_name'), ('LOAD_CLOSURE', 'self')]"
+      ],
+      [
+        "module.PottedPlantViewModel.on_clk_cb.cb",
+        "co_freevars",
+        "('self', 'panel_name', 'ori_params')",
+        "('panel_name', 'self', 'ori_params')"
+      ],
+      [
+        "module.PottedPlantViewModel.create_herbs",
+        "co_cellvars",
+        "('self', 'socket_name', 'uuid', 'lightness', 'herb_config', 'idle_anim')",
+        "('socket_name', 'uuid', 'self', 'lightness', 'idle_anim', 'herb_config')"
+      ],
+      [
+        "module.PottedPlantViewModel.create_herbs",
+        "instruction",
+        98,
+        "[('LOAD_CLOSURE', 'idle_anim'), ('LOAD_CLOSURE', 'self'), ('LOAD_CLOSURE', 'socket_name')]",
+        "[('LOAD_CLOSURE', 'idle_anim'), ('LOAD_CLOSURE', 'uuid'), ('LOAD_CLOSURE', 'socket_name')]"
+      ],
+      [
+        "module.PottedPlantViewModel.create_herbs.load_model_cb",
+        "co_freevars",
+        "('idle_anim', 'self', 'socket_name', 'lightness', 'uuid', 'herb_config')",
+        "('idle_anim', 'uuid', 'socket_name', 'lightness', 'self', 'herb_config')"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/f0985bc2.enc",
+    "category": "closure ordering",
+    "issues": [
+      [
+        "module.MagicItem.init_state",
+        "co_cellvars",
+        "('self', 'active', 'count', 'cd', 'is_gray')",
+        "('count', 'self', 'cd', 'active', 'is_gray')"
+      ],
+      [
+        "module.MagicItem.init_state",
+        "instruction",
+        45,
+        "[('STORE_DEREF', 'is_gray'), ('LOAD_CLOSURE', 'self'), ('LOAD_CLOSURE', 'active')]",
+        "[('STORE_DEREF', 'is_gray'), ('LOAD_CLOSURE', 'active'), ('LOAD_CLOSURE', 'count')]"
+      ],
+      [
+        "module.MagicItem.init_state.in_cb",
+        "co_freevars",
+        "('self', 'active', 'count', 'cd', 'is_gray')",
+        "('active', 'count', 'self', 'is_gray', 'cd')"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/facb39ac.enc",
+    "category": "control flow/other",
+    "issues": [
+      [
+        "module.ActivityWishSignBannerPanel.update_sec",
+        "instruction",
+        62,
+        "[('STORE_FAST', 'flag'), ('JUMP_ABSOLUTE', ('target', 98)), ('LOAD_FAST', 'end_sec')]",
+        "[('STORE_FAST', 'flag'), ('JUMP_ABSOLUTE', ('target', 144)), ('LOAD_FAST', 'end_sec')]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/ca8dc5e3.enc",
+    "category": "control flow/other",
+    "issues": [
+      [
+        "module.HitNode_1083.get_monster_config",
+        "instruction",
+        4,
+        "[('COMPARE_OP', 8), ('POP_JUMP_IF_FALSE', ('target', 8)), ('LOAD_GLOBAL', 'dict')]",
+        "[('COMPARE_OP', 8), ('JUMP_IF_FALSE_OR_POP', ('target', 13)), ('LOAD_GLOBAL', 'dict')]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/b08e43ae.enc",
+    "category": "control flow/other",
+    "issues": [
+      [
+        "module.n0_CBTRSequenceNode",
+        "instruction",
+        63,
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_FORWARD', ('target', 65)), ('END_FINALLY', None)]",
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_ABSOLUTE', ('target', 32)), ('END_FINALLY', None)]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/4f181063.enc",
+    "category": "control flow/other",
+    "issues": [
+      [
+        "module.ChatGreetNode.refresh_emoji",
+        "instruction",
+        46,
+        "[('STORE_FAST', 'emotion_list'), ('SETUP_LOOP', ('target', 134)), ('LOAD_FAST', 'emoji_data_list')]",
+        "[('STORE_FAST', 'emotion_list'), ('SETUP_LOOP', ('target', 135)), ('LOAD_FAST', 'emoji_data_list')]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/8397c989.enc",
+    "category": "closure ordering",
+    "issues": [
+      [
+        "module.ClothDesignActivityPanelN.refresh_progressbar",
+        "co_cellvars",
+        "('self', 'ratio')",
+        "('ratio', 'self')"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/d222ff82.enc",
+    "category": "control flow/other",
+    "issues": [
+      [
+        "module.MiracleSandShopHelper._is_enable_by_id",
+        "instruction",
+        30,
+        "[('STORE_FAST', 'const_offon'), ('JUMP_FORWARD', ('target', 44)), ('LOAD_FAST', 'id')]",
+        "[('STORE_FAST', 'const_offon'), ('JUMP_FORWARD', ('target', 98)), ('LOAD_FAST', 'id')]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/b84dc825.enc",
+    "category": "control flow/other",
+    "issues": [
+      [
+        "module.AutumnSharePanel.get_clothes_item_id",
+        "instruction",
+        0,
+        "[('SETUP_LOOP', ('target', 45)), ('LOAD_FAST', 'self')]",
+        "[('SETUP_LOOP', ('target', 46)), ('LOAD_FAST', 'self')]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/da7461cf.enc",
+    "category": "control flow/other",
+    "issues": [
+      [
+        "module.ActivitySignInPanel.init_center",
+        "instruction",
+        75,
+        "[('POP_BLOCK', None), ('SETUP_LOOP', ('target', 213)), ('LOAD_GLOBAL', 'range')]",
+        "[('POP_BLOCK', None), ('SETUP_LOOP', ('target', 143)), ('LOAD_GLOBAL', 'range')]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/cb8de3e2.enc",
+    "category": "tuple folding candidate",
+    "issues": [
+      [
+        "module",
+        "instruction",
+        0,
+        "[('LOAD_CONST', ('str', \"'---------------------------------------------------------------------\\\\nAuthor:\\\\nguoxiaocan\\\\ngzguoxiaocan@corp.netease.com\\\\n\\\\nDate:\\\\n2017/4/18\\\\n\\\\nDescription:\\\\n\\\\nHistory:\\\\n2017/4/18, create file.\\\\n---------------------------------------------------------------------'\")), ('STORE_NAME', '__doc__')]",
+        "[('LOAD_CONST', ('int', '2')), ('LOAD_CONST', ('tuple', \"('EditorPluginClient',)\"))]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/62734503.enc",
+    "category": "control flow/other",
+    "issues": [
+      [
+        "module.n0_CBTRSequenceNode",
+        "instruction",
+        48,
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_FORWARD', ('target', 50)), ('END_FINALLY', None)]",
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_ABSOLUTE', ('target', 17)), ('END_FINALLY', None)]"
+      ],
+      [
+        "module.n01_CBTRProbabilityNode",
+        "instruction",
+        78,
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_FORWARD', ('target', 80)), ('END_FINALLY', None)]",
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_FORWARD', ('target', 167)), ('END_FINALLY', None)]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/47bb338b.enc",
+    "category": "closure ordering",
+    "issues": [
+      [
+        "module.DropdownWiget2.refresh_dropdown_data",
+        "co_cellvars",
+        "('self', 'sort_rule', 'i')",
+        "('sort_rule', 'self', 'i')"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/beb347e7.enc",
+    "category": "closure ordering",
+    "issues": [
+      [
+        "module.Effect_274.e_delay_run",
+        "instruction",
+        7,
+        "[('LOAD_FAST', 'delay_time'), ('LOAD_CLOSURE', 'combat'), ('LOAD_CLOSURE', 'self')]",
+        "[('LOAD_FAST', 'delay_time'), ('LOAD_CLOSURE', 'self'), ('LOAD_CLOSURE', 'config')]"
+      ],
+      [
+        "module.Effect_274.e_delay_run.<lambda>",
+        "co_freevars",
+        "('combat', 'self', 'config')",
+        "('self', 'config', 'combat')"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/8dfb8737.enc",
+    "category": "tuple folding candidate",
+    "issues": [
+      [
+        "module",
+        "instruction",
+        0,
+        "[('LOAD_CONST', ('str', \"'\\\\n\\\\xe5\\\\x8f\\\\x98\\\\xe8\\\\xba\\\\xab\\\\xe4\\\\xb9\\\\xb1\\\\xe6\\\\x96\\\\x97\\\\xe9\\\\x9d\\\\x9e\\\\xe5\\\\xaf\\\\xb9\\\\xe7\\\\xa7\\\\xb0\\\\xe6\\\\xa8\\\\xa1\\\\xe5\\\\xbc\\\\x8f - \\\\xe8\\\\xbf\\\\x9b\\\\xe5\\\\x85\\\\xa5\\\\xe6\\\\xb8\\\\xb8\\\\xe6\\\\x88\\\\x8f\\\\xe6\\\\x8f\\\\x90\\\\xe7\\\\xa4\\\\xba\\\\xe9\\\\x9d\\\\xa2\\\\xe6\\\\x9d\\\\xbf\\\\n\\\\xe4\\\\xbd\\\\xbf\\\\xe7\\\\x94\\\\xa8 transformation_battle_boss.csb \\\\xe5\\\\xb8\\\\x83\\\\xe5\\\\xb1\\\\x80\\\\n\\\\ncsd \\\\xe7\\\\xbb\\\\x93\\\\xe6\\\\x9e\\\\x84:\\\\nLayer\\\\n    pnl_boss   - boss \\\\xe9\\\\x98\\\\xb5\\\\xe8\\\\x90\\\\xa5\\\\xe6\\\\x8f\\\\x90\\\\xe7\\\\xa4\\\\xba\\\\n        img_bg\\\\n        center\\\\n            img_icon\\\\n        txt_tip\\\\n            img_di\\\\n        txt_title\\\\n    pnl_team   ",
+        "[('LOAD_CONST', ('int', '0')), ('LOAD_CONST', ('tuple', \"('absolute_import',)\"))]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/8bd11a5e.enc",
+    "category": "control flow/other",
+    "issues": [
+      [
+        "module.NonamePageSpecial_1.page_select_book",
+        "instruction",
+        5,
+        "[('POP_TOP', None), ('SETUP_LOOP', ('target', 48)), ('LOAD_GLOBAL', 'range')]",
+        "[('POP_TOP', None), ('SETUP_LOOP', ('target', 49)), ('LOAD_GLOBAL', 'range')]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/c5b0c262.enc",
+    "category": "tuple folding candidate",
+    "issues": [
+      [
+        "module",
+        "instruction",
+        0,
+        "[('LOAD_CONST', ('str', \"'\\\\n\\\\xe6\\\\xaf\\\\x8f\\\\xe7\\\\xa7\\\\x8d\\\\xe7\\\\xb1\\\\xbb\\\\xe5\\\\x9e\\\\x8b\\\\xef\\\\xbc\\\\x8c\\\\xe5\\\\xaf\\\\xb9\\\\xe5\\\\xba\\\\x94\\\\xe4\\\\xb8\\\\x80\\\\xe4\\\\xb8\\\\xaadelegate\\\\xef\\\\xbc\\\\x8c\\\\xe6\\\\xb7\\\\xbb\\\\xe5\\\\x8a\\\\xa0\\\\xe4\\\\xb8\\\\x80\\\\xe4\\\\xb8\\\\xaa\\\\xe6\\\\x96\\\\xb0\\\\xe7\\\\x9a\\\\x84\\\\xe7\\\\xb1\\\\xbb\\\\xe5\\\\x9e\\\\x8b\\\\xe7\\\\x9a\\\\x84\\\\xe6\\\\xad\\\\xa5\\\\xe9\\\\xaa\\\\xa4\\\\xef\\\\xbc\\\\x9a\\\\n1\\\\xe3\\\\x80\\\\x81MultimediaType\\\\xef\\\\xbc\\\\x8c\\\\xe5\\\\xa2\\\\x9e\\\\xe5\\\\x8a\\\\xa0\\\\xe4\\\\xb8\\\\x80\\\\xe4\\\\xb8\\\\xaa\\\\xe7\\\\xb1\\\\xbb\\\\xe5\\\\x9e\\\\x8b\\\\n2\\\\xe3\\\\x80\\\\x81\\\\xe7\\\\xbb\\\\xa7\\\\xe6\\\\x89\\\\xbfItemDelegateBase\\\\xef\\\\xbc\\\\x8c\\\\xe5\\\\xa2\\\\x9e\\\\xe5\\\\x8a\\\\xa0\\\\xe4\\\\xb8\\\\x80\\\\xe4\\\\xb8\\\\xaaXXIte",
+        "[('LOAD_CONST', ('int', '0')), ('LOAD_CONST', ('tuple', \"('absolute_import',)\"))]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/40d00312.enc",
+    "category": "closure ordering",
+    "issues": [
+      [
+        "module.DormInviteSharePanel.create_player_rtt",
+        "instruction",
+        2,
+        "[('LOAD_ATTR', 'player1'), ('POP_JUMP_IF_FALSE', ('target', 7)), ('LOAD_GLOBAL', 'Globals')]",
+        "[('LOAD_ATTR', 'player1'), ('JUMP_IF_FALSE_OR_POP', ('target', 10)), ('LOAD_GLOBAL', 'Globals')]"
+      ],
+      [
+        "module.DormInviteSharePanel.create_player_rtt.cb",
+        "instruction",
+        2,
+        "[('LOAD_ATTR', 'player1'), ('POP_JUMP_IF_FALSE', ('target', 7)), ('LOAD_GLOBAL', 'Globals')]",
+        "[('LOAD_ATTR', 'player1'), ('JUMP_IF_FALSE_OR_POP', ('target', 10)), ('LOAD_GLOBAL', 'Globals')]"
+      ],
+      [
+        "module.DormInviteSharePanel.start_share_by_save_screen",
+        "co_cellvars",
+        "('self', 'url', 'ShareUtil')",
+        "('url', 'self', 'ShareUtil')"
+      ],
+      [
+        "module.DormInviteSharePanel.start_share_by_save_screen",
+        "instruction",
+        6,
+        "[('POP_TOP', None), ('LOAD_CLOSURE', 'self'), ('LOAD_CLOSURE', 'ShareUtil')]",
+        "[('POP_TOP', None), ('LOAD_CLOSURE', 'url'), ('LOAD_CLOSURE', 'ShareUtil')]"
+      ],
+      [
+        "module.DormInviteSharePanel.start_share_by_save_screen.save_screen_cb",
+        "co_freevars",
+        "('self', 'ShareUtil', 'url')",
+        "('url', 'ShareUtil', 'self')"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/0ac6e5f6.enc",
+    "category": "tuple folding candidate",
+    "issues": [
+      [
+        "module",
+        "instruction",
+        0,
+        "[('LOAD_CONST', ('str', \"'\\\\nEffect_7783 - \\\\xe9\\\\x9b\\\\xb7\\\\xe9\\\\x9c\\\\x86\\\\xe6\\\\x88\\\\x98\\\\xe6\\\\x9c\\\\xba\\\\xe5\\\\x89\\\\xaf\\\\xe5\\\\x83\\\\x9a\\\\xe6\\\\x9c\\\\xba\\\\xe6\\\\x8a\\\\x80\\\\xe8\\\\x83\\\\xbd\\\\xe6\\\\x9b\\\\xbf\\\\xe6\\\\x8d\\\\xa2\\\\xe6\\\\x95\\\\x88\\\\xe6\\\\x9e\\\\x9c\\\\n\\\\xe7\\\\x9b\\\\x91\\\\xe5\\\\x90\\\\xac ON_GET_THUNDER_SECONDARY_SKILL \\\\xe4\\\\xba\\\\x8b\\\\xe4\\\\xbb\\\\xb6\\\\xef\\\\xbc\\\\x8c\\\\xe6\\\\x9b\\\\xbf\\\\xe6\\\\x8d\\\\xa2\\\\xe6\\\\x8a\\\\x80\\\\xe8\\\\x83\\\\xbdID\\\\n\\\\nextra_params:\\\\n    [0]: replace_skill_id - \\\\xe6\\\\x9b\\\\xbf\\\\xe6\\\\x8d\\\\xa2\\\\xe5\\\\x90\\\\x8e\\\\xe7\\\\x9a\\\\x84\\\\xe6\\\\x8a\\\\x80\\\\xe8\\\\x83\\\\xbdID\\\\n    [1]: priority - \\\\xe4\\\\xbc\\\\x98\\\\xe5\\\\x85\\\\x88\\\\xe7\\\\xba\\\\xa7\\\\xef\\\\xbc\\\\x88\\\\xe9\\\\xbb\\\\x98",
+        "[('LOAD_CONST', ('int', '0')), ('LOAD_CONST', ('tuple', \"('absolute_import',)\"))]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/8cd7dc4b.enc",
+    "category": "closure ordering",
+    "issues": [
+      [
+        "module.BattleScenePVE.on_show_battle_victory_cb",
+        "co_cellvars",
+        "('self', 'victory_cb', 'extra_delay', 'extra')",
+        "('victory_cb', 'extra_delay', 'extra', 'self')"
+      ],
+      [
+        "module.BattleScenePVE.on_show_battle_victory_cb",
+        "instruction",
+        111,
+        "[('STORE_DEREF', 'extra'), ('LOAD_CLOSURE', 'self'), ('LOAD_CLOSURE', 'victory_cb')]",
+        "[('STORE_DEREF', 'extra'), ('LOAD_CLOSURE', 'victory_cb'), ('LOAD_CLOSURE', 'self')]"
+      ],
+      [
+        "module.BattleScenePVE.on_show_battle_victory_cb.<lambda>",
+        "co_freevars",
+        "('self', 'victory_cb', 'extra_delay', 'extra')",
+        "('victory_cb', 'self', 'extra_delay', 'extra')"
+      ],
+      [
+        "module.BattleScenePVE.on_show_battle_victory_cb.<lambda>",
+        "co_freevars",
+        "('self', 'victory_cb', 'extra_delay')",
+        "('victory_cb', 'self', 'extra_delay')"
+      ],
+      [
+        "module.BattleScenePVE.on_niffler_event",
+        "co_cellvars",
+        "('self', 'is_start', 'p', 'niffler_start')",
+        "('niffler_start', 'self', 'p', 'is_start')"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/44d2a203.enc",
+    "category": "control flow/other",
+    "issues": [
+      [
+        "module.n0_CBTRSequenceNode",
+        "instruction",
+        49,
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_FORWARD', ('target', 51)), ('END_FINALLY', None)]",
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_ABSOLUTE', ('target', 18)), ('END_FINALLY', None)]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/c0ed0c9f.enc",
+    "category": "control flow/other",
+    "issues": [
+      [
+        "module",
+        "instruction",
+        0,
+        "[('LOAD_CONST', ('str', \"'\\\\nserializer\\\\nAuthor: gzzhangjie@corp.netease.com\\\\n'\")), ('STORE_NAME', '__doc__')]",
+        "[('LOAD_CONST', ('str', \"'AbstractSerializer'\")), ('LOAD_NAME', 'object')]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/3f67487d.enc",
+    "category": "closure ordering",
+    "issues": [
+      [
+        "module.ZooFerretModel.start_play_anim",
+        "co_cellvars",
+        "('self', 'config', 'nx_model', 'start_anim', 'on_end_play_anim', 'play_anim', 'ori_pos')",
+        "('nx_model', 'start_anim', 'on_end_play_anim', 'play_anim', 'ori_pos', 'config', 'self')"
+      ],
+      [
+        "module.ZooFerretModel.start_play_anim",
+        "instruction",
+        9,
+        "[('STORE_DEREF', 'start_anim'), ('LOAD_CLOSURE', 'self'), ('LOAD_CLOSURE', 'nx_model')]",
+        "[('STORE_DEREF', 'start_anim'), ('LOAD_CLOSURE', 'nx_model'), ('LOAD_CLOSURE', 'config')]"
+      ],
+      [
+        "module.ZooFerretModel.start_play_anim.on_end_play_anim",
+        "co_freevars",
+        "('self', 'nx_model', 'config')",
+        "('nx_model', 'config', 'self')"
+      ],
+      [
+        "module.ZooFerretModel.start_play_anim.on_end_play_anim",
+        "instruction",
+        0,
+        "[('LOAD_CLOSURE', 'self'), ('LOAD_CLOSURE', 'nx_model')]",
+        "[('LOAD_CLOSURE', 'nx_model'), ('LOAD_CLOSURE', 'loop_idle_list')]"
+      ],
+      [
+        "module.ZooFerretModel.start_play_anim.on_end_play_anim.loop_idle_list",
+        "co_freevars",
+        "('self', 'nx_model', 'config', 'loop_idle_list')",
+        "('nx_model', 'loop_idle_list', 'self', 'config')"
+      ],
+      [
+        "module.ZooFerretModel.start_play_anim.after_general_born01",
+        "co_freevars",
+        "('nx_model', 'ori_pos', 'play_anim', 'on_end_play_anim')",
+        "('nx_model', 'ori_pos', 'on_end_play_anim', 'play_anim')"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/19584e4a.enc",
+    "category": "control flow/other",
+    "issues": [
+      [
+        "module.BattleEngineSnowFun.create_snow_man_by_sl",
+        "instruction",
+        76,
+        "[('JUMP_FORWARD', ('target', 76)), ('SETUP_LOOP', ('target', 142)), ('LOAD_FAST', 'role_ids')]",
+        "[('JUMP_FORWARD', ('target', 76)), ('SETUP_LOOP', ('target', 143)), ('LOAD_FAST', 'role_ids')]"
+      ],
+      [
+        "module.BattleEngineSnowFun.get_win_camp_id",
+        "length",
+        50,
+        48
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/99394a31.enc",
+    "category": "closure ordering",
+    "issues": [
+      [
+        "module.DiaryFinishNoticePanel.start",
+        "co_cellvars",
+        "('self', 'node', 'main_open', 'branch_open', 'play_loop')",
+        "('node', 'self', 'main_open', 'branch_open', 'play_loop')"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/bbad4efa.enc",
+    "category": "closure ordering",
+    "issues": [
+      [
+        "module.DressCheckPanel.create_btn",
+        "co_cellvars",
+        "('self', 'disable_attr_name', 'new_node')",
+        "('disable_attr_name', 'new_node', 'self')"
+      ],
+      [
+        "module.DressCheckPanel.create_btn",
+        "instruction",
+        44,
+        "[('POP_TOP', None), ('LOAD_CLOSURE', 'self'), ('LOAD_CLOSURE', 'disable_attr_name')]",
+        "[('POP_TOP', None), ('LOAD_CLOSURE', 'disable_attr_name'), ('LOAD_CLOSURE', 'new_node')]"
+      ],
+      [
+        "module.DressCheckPanel.create_btn.on_click_btn_cb",
+        "co_freevars",
+        "('self', 'disable_attr_name', 'new_node')",
+        "('disable_attr_name', 'new_node', 'self')"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/56ea7188.enc",
+    "category": "control flow/other",
+    "issues": [
+      [
+        "module.n0_CBTRSequenceNode",
+        "instruction",
+        48,
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_FORWARD', ('target', 50)), ('END_FINALLY', None)]",
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_ABSOLUTE', ('target', 17)), ('END_FINALLY', None)]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/a6f11335.enc",
+    "category": "closure ordering",
+    "issues": [
+      [
+        "module.AIFaceScene.init_character",
+        "instruction",
+        116,
+        "[('POP_TOP', None), ('LOAD_CLOSURE', 'self'), ('LOAD_CLOSURE', 'json_path')]",
+        "[('POP_TOP', None), ('LOAD_CLOSURE', 'json_path'), ('LOAD_CLOSURE', 'self')]"
+      ],
+      [
+        "module.AIFaceScene.init_character.camera_ready_cb",
+        "co_freevars",
+        "('self', 'json_path')",
+        "('json_path', 'self')"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/a0497817.enc",
+    "category": "closure ordering",
+    "issues": [
+      [
+        "module.Unit_10013._do_sign_index_change",
+        "instruction",
+        87,
+        "[('STORE_ATTR', 'cur_sign_sfx'), ('LOAD_CLOSURE', 'old_sfx'), ('LOAD_CLOSURE', 'self')]",
+        "[('STORE_ATTR', 'cur_sign_sfx'), ('LOAD_CLOSURE', 'self'), ('LOAD_CLOSURE', 'old_sfx')]"
+      ],
+      [
+        "module.Unit_10013._do_sign_index_change.on_sfx_loaded",
+        "co_freevars",
+        "('old_sfx', 'self')",
+        "('self', 'old_sfx')"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/cadf3130.enc",
+    "category": "tuple folding candidate",
+    "issues": [
+      [
+        "module",
+        "instruction",
+        0,
+        "[('LOAD_CONST', ('str', \"'\\\\n@File    : SpaceTeam.py\\\\n@Time    : 2024/04/29\\\\n@Author  : linqiang\\\\n'\")), ('STORE_NAME', '__doc__')]",
+        "[('LOAD_CONST', ('int', '0')), ('LOAD_CONST', ('tuple', \"('absolute_import',)\"))]"
+      ],
+      [
+        "module.SpaceTeam.is_has_partner",
+        "length",
+        14,
+        12
+      ],
+      [
+        "module.SpaceTeam.get_leader_name",
+        "length",
+        16,
+        14
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/ed728886.enc",
+    "category": "control flow/other",
+    "issues": [
+      [
+        "module.SecurityRecordNode.get_record_list",
+        "instruction",
+        70,
+        "[('STORE_FAST', 'chat_report_record'), ('SETUP_LOOP', ('target', 205)), ('LOAD_GLOBAL', 'six')]",
+        "[('STORE_FAST', 'chat_report_record'), ('SETUP_LOOP', ('target', 157)), ('LOAD_GLOBAL', 'six')]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/fc53419f.enc",
+    "category": "closure ordering",
+    "issues": [
+      [
+        "module.StageTip2Panel.init_main",
+        "instruction",
+        66,
+        "[('STORE_FAST', 'rope_atlas'), ('LOAD_CLOSURE', 'spine_node'), ('LOAD_CLOSURE', 'self')]",
+        "[('STORE_FAST', 'rope_atlas'), ('LOAD_CLOSURE', 'self'), ('LOAD_CLOSURE', 'spine_node')]"
+      ],
+      [
+        "module.StageTip2Panel.init_main.on_load_spine",
+        "co_freevars",
+        "('spine_node', 'self')",
+        "('self', 'spine_node')"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/d6b77701.enc",
+    "category": "control flow/other",
+    "issues": [
+      [
+        "module.n0_CBTRSequenceNode",
+        "instruction",
+        52,
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_FORWARD', ('target', 54)), ('END_FINALLY', None)]",
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_ABSOLUTE', ('target', 21)), ('END_FINALLY', None)]"
+      ],
+      [
+        "module.n00_CBTRSequenceNode",
+        "instruction",
+        66,
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_FORWARD', ('target', 68)), ('END_FINALLY', None)]",
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_ABSOLUTE', ('target', 35)), ('END_FINALLY', None)]"
+      ],
+      [
+        "module.n000_CBTRSequenceNode",
+        "instruction",
+        55,
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_FORWARD', ('target', 57)), ('END_FINALLY', None)]",
+        "[('STORE_FAST', 'c_abort_mode'), ('JUMP_ABSOLUTE', ('target', 24)), ('END_FINALLY', None)]"
+      ]
+    ]
+  },
+  {
+    "file": "/home/deer/HPMA_PROJECT/unpacked/script/_unnamed/d29ca7c1.enc",
+    "category": "closure ordering",
+    "issues": [
+      [
+        "module.DirectLinkProxy.to_bind_kcp",
+        "co_cellvars",
+        "('self', 'entity', 'eid', 'ip', 'port', 'token', 'link_type', 'battle_id', 'battle_uid', 'gate_engine_type', 'bind_info', 'entity_id')",
+        "('entity_id', 'ip', 'entity', 'port', 'battle_id', 'self', 'gate_engine_type', 'link_type', 'bind_info', 'token', 'eid', 'battle_uid')"
+      ],
+      [
+        "module.DirectLinkProxy.to_bind_kcp",
+        "instruction",
+        60,
+        "[('LOAD_ATTR', 'CLIENT_TIMEOUT'), ('LOAD_CLOSURE', 'self'), ('LOAD_CLOSURE', 'entity_id')]",
+        "[('LOAD_ATTR', 'CLIENT_TIMEOUT'), ('LOAD_CLOSURE', 'entity_id'), ('LOAD_CLOSURE', 'ip')]"
+      ],
+      [
+        "module.DirectLinkProxy.to_bind_kcp.bind_cb",
+        "co_freevars",
+        "('self', 'entity_id', 'link_type', 'ip', 'battle_id', 'gate_engine_type', 'entity', 'battle_uid', 'bind_info', 'eid', 'port', 'token')",
+        "('entity_id', 'ip', 'entity', 'port', 'battle_id', 'bind_info', 'self', 'gate_engine_type', 'eid', 'token', 'link_type', 'battle_uid')"
+      ],
+      [
+        "module.DirectLinkProxy.to_bind_tcp",
+        "co_cellvars",
+        "('self', 'entity', 'eid', 'ip', 'port', 'token', 'link_type', 'battle_id', 'battle_uid', 'gate_engine_type', 'bind_info', 'entity_id')",
+        "('entity_id', 'bind_info', 'ip', 'self', 'gate_engine_type', 'entity', 'token', 'eid', 'battle_uid', 'port', 'link_type', 'battle_id')"
+      ],
+      [
+        "module.DirectLinkProxy.to_bind_tcp",
+        "instruction",
+        41,
+        "[('LOAD_CONST', ('int', '0')), ('LOAD_CLOSURE', 'self'), ('LOAD_CLOSURE', 'entity_id')]",
+        "[('LOAD_CONST', ('int', '0')), ('LOAD_CLOSURE', 'entity_id'), ('LOAD_CLOSURE', 'bind_info')]"
+      ],
+      [
+        "module.DirectLinkProxy.to_bind_tcp.bind_cb",
+        "co_freevars",
+        "('self', 'entity_id', 'link_type', 'ip', 'battle_id', 'gate_engine_type', 'bind_info', 'entity', 'eid', 'port', 'token', 'battle_uid')",
+        "('entity_id', 'bind_info', 'ip', 'self', 'gate_engine_type', 'entity', 'token', 'eid', 'battle_uid', 'port', 'link_type', 'battle_id')"
+      ]
+    ]
+  }
+]
