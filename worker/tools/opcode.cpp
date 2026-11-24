@@ -1,5 +1,6 @@
 #include "opcode.h"
 #include "opcode_tables.h"
+#include "opcode_encode_tables.h"
 #include "marshal.h"
 
 #include <algorithm>
@@ -80,7 +81,7 @@ Slot read_slot(std::span<const std::uint8_t> data, std::size_t& offset)
     return {opcode, operand};
 }
 
-ExpandedCode expand(std::span<const std::uint8_t> data)
+ExpandedCode expand(std::span<const std::uint8_t> data, bool obfuscated)
 {
     if (data.size() > max_offset)
         throw std::runtime_error("bytecode exceeds Python 2.7's signed 32-bit offset range");
@@ -97,7 +98,7 @@ ExpandedCode expand(std::span<const std::uint8_t> data)
         auto [opcode, operand] = read_slot(data, offset);
         bool extended = false;
         std::uint32_t prefix = 0;
-        while (opcode == encoded_extended_arg) {
+        while (opcode == (obfuscated ? encoded_extended_arg : stock_extended_arg)) {
             // The final operand must fit CPython 2.7's signed 32-bit argument.
             // A second prefix is only valid when preceding high words are zero.
             if (prefix != 0 || operand > 0x7fff || offset == data.size())
@@ -112,9 +113,11 @@ ExpandedCode expand(std::span<const std::uint8_t> data)
         }
         operand |= prefix << 16;
 
-        const auto& row = decode[opcode];
+        if (!obfuscated && encode_direct[opcode] == unsupported_opcode)
+            invalid(start, "Unexpected instruction: undefined stock opcode " + std::to_string(opcode));
+        const auto& row = decode[obfuscated ? opcode : encode_direct[opcode]];
         if (!row.count)
-            invalid(start, "unexpected NeoX opcode " + std::to_string(opcode));
+            invalid(start, "Unexpected instruction: undefined NeoX opcode " + std::to_string(opcode));
         if (instructions.size() > max_offset - row.count)
             invalid(start, "too many expanded instructions");
         const auto boundary_start = boundaries.size();
@@ -131,9 +134,11 @@ ExpandedCode expand(std::span<const std::uint8_t> data)
         std::array<std::uint32_t, max_expansion_size> operands{operand};
         for (unsigned slot = 1; slot < slot_count; ++slot) {
             if (offset == data.size() || data[offset] != combo_filler)
-                invalid(offset, "missing combo continuation");
+                invalid(offset, "Unexpected instruction: expected 0xB2 combo continuation");
             boundaries.push_back({static_cast<std::uint32_t>(offset), 0, false});
-            operands[static_cast<std::size_t>(slot)] = read_slot(data, offset).operand;
+            if (data.size() - offset < 3)
+                invalid(offset, "Unexpected instruction: truncated 0xB2 combo continuation");
+            operands[slot] = read_slot(data, offset).operand;
         }
 
         for (unsigned i = 0; i < row.count; ++i) {
@@ -242,12 +247,206 @@ void append_operand(std::vector<std::uint8_t>& output, std::uint32_t value)
     output.push_back(static_cast<std::uint8_t>(value >> 8));
 }
 
+// A group cannot swallow a jump destination or a source-line transition. In
+// particular, a continuation slot must never become an independent entry point.
+std::vector<bool> fusion_boundaries(const ExpandedCode& code, std::span<const std::uint8_t> lines)
+{
+    if (lines.size() % 2)
+        throw std::runtime_error("odd-length Python 2.7 line table");
+    std::vector<bool> barriers(code.instructions.size() + 1, false);
+    for (const auto index : code.jumps)
+        barriers[code.instructions[index].target] = true;
+    std::uint64_t address = 0;
+    std::size_t boundary = 0;
+    for (std::size_t i = 0; i < lines.size(); i += 2) {
+        address += lines[i];
+        if (!lines[i + 1])
+            continue;
+        while (boundary + 1 < code.boundaries.size() && code.boundaries[boundary].encoded < address)
+            ++boundary;
+        barriers[code.boundaries[boundary].instruction] = true;
+    }
+    return barriers;
+}
+
+bool matches(const ExpandedCode& code, std::size_t first, const OpcodeRow& row,
+             const std::vector<bool>& barriers, bool& extended)
+{
+    if (row.count > code.instructions.size() - first)
+        return false;
+    extended = false;
+    for (unsigned i = 0; i < row.count; ++i) {
+        if (i && barriers[first + i])
+            return false;
+        const auto& instruction = code.instructions[first + i];
+        if (instruction.opcode != row.opcodes[i])
+            return false;
+        const auto slot = row.operand_slots[i];
+        if (instruction.opcode >= have_argument && slot < 0 && instruction.operand != 0)
+            return false; // Only LOAD_FAST 0 fits the implicit operand of 0xAD.
+        if (instruction.extended) {
+            if (slot != 0)
+                return false; // Continuations and implicit operands cannot carry prefixes.
+            extended = true;
+        }
+        if (instruction.jump != JumpKind::none && i + 1 != row.count)
+            return false; // A relative jump must still count from the group's end.
+    }
+    return true;
+}
+
+std::vector<std::uint8_t> choose_encodings(const ExpandedCode& code,
+                                          std::span<const std::uint8_t> lines)
+{
+    const auto barriers = fusion_boundaries(code, lines);
+    std::vector<std::uint8_t> choices(code.instructions.size());
+    struct Cost {
+        std::uint32_t bytes = 0;
+        std::uint32_t groups = 0;
+    };
+    // Patterns contain at most three instructions: only three future costs are
+    // needed. Keep one choice per instruction to reconstruct the best partition.
+    std::array<Cost, max_expansion_size + 1> costs{};
+    for (auto first = code.instructions.size(); first-- > 0;) {
+        const auto& instruction = code.instructions[first];
+        auto best = costs[(first + 1) % costs.size()];
+        best.bytes += instruction.get_width();
+        ++best.groups;
+        choices[first] = static_cast<std::uint8_t>(encode_direct[instruction.opcode]);
+        for (auto candidate = first_fused[instruction.opcode];
+             candidate < first_fused[instruction.opcode + 1]; ++candidate) {
+            const auto encoding = encode_fused[candidate];
+            const auto& row = decode[encoding.opcode];
+            bool extended;
+            if (!matches(code, first, row, barriers, extended))
+                continue;
+            auto cost = costs[(first + row.count) % costs.size()];
+            cost.bytes += std::uint32_t{encoding.width} + (extended ? 3u : 0u);
+            ++cost.groups;
+            if (cost.bytes < best.bytes || (cost.bytes == best.bytes && cost.groups < best.groups)) {
+                best = cost;
+                choices[first] = encoding.opcode;
+            }
+        }
+        costs[first % costs.size()] = best;
+    }
+    return choices;
+}
+
+DecodedInstructions assemble_encoded(ExpandedCode& code, const std::vector<std::uint8_t>& choices,
+                                     std::span<const std::uint8_t> lines)
+{
+    struct Group {
+        std::uint32_t first;
+        std::uint8_t opcode;
+        bool extended;
+    };
+    std::vector<Group> groups;
+    groups.reserve(code.instructions.size());
+    std::vector<std::uint32_t> locations(code.instructions.size() + 1);
+    std::vector<std::uint32_t> offsets;
+    offsets.reserve(code.instructions.size() + 1);
+    offsets.push_back(0);
+    for (std::size_t first = 0; first < code.instructions.size();) {
+        const auto opcode = choices[first];
+        const auto& row = decode[opcode];
+        bool extended = false;
+        unsigned slots = 0;
+        for (unsigned i = 0; i < row.count; ++i) {
+            extended |= code.instructions[first + i].extended;
+            locations[first + i] = static_cast<std::uint32_t>(groups.size());
+            if (row.operand_slots[i] >= 0)
+                slots = std::max(slots, static_cast<unsigned>(row.operand_slots[i]) + 1);
+        }
+        const auto width = (slots ? 3 * slots : 1) + (extended ? 3 : 0);
+        if (offsets.back() > max_offset - width)
+            throw std::runtime_error("encoded bytecode exceeds signed 32-bit offset range");
+        offsets.push_back(offsets.back() + width);
+        groups.push_back({static_cast<std::uint32_t>(first), opcode, extended});
+        first += row.count;
+    }
+    locations.back() = static_cast<std::uint32_t>(groups.size());
+
+    // Fusion only shortens intervals, and preserves existing prefixes. Therefore
+    // relocation cannot require a prefix that was not already present. Large
+    // operands in non-head slots were excluded during matching.
+    for (const auto index : code.jumps) {
+        auto& instruction = code.instructions[index];
+        const auto group = locations[index];
+        auto operand = static_cast<std::int64_t>(offsets[locations[instruction.target]]);
+        if (instruction.jump == JumpKind::relative)
+            operand -= offsets[group + 1];
+        if (operand < 0 || operand > max_offset || (operand > 0xffff && !instruction.extended))
+            throw std::runtime_error("relocated encoded jump operand out of range");
+        instruction.operand = static_cast<std::uint32_t>(operand);
+    }
+
+    DecodedInstructions result;
+    result.code.reserve(offsets.back());
+    for (const auto& group : groups) {
+        const auto& row = decode[group.opcode];
+        std::array<std::uint32_t, max_expansion_size> operands{};
+        unsigned slots = 0;
+        for (unsigned i = 0; i < row.count; ++i) {
+            const auto slot = row.operand_slots[i];
+            if (slot >= 0) {
+                operands[static_cast<std::size_t>(slot)] = code.instructions[group.first + i].operand;
+                slots = std::max(slots, static_cast<unsigned>(slot) + 1);
+            }
+        }
+        if (group.extended) {
+            result.code.push_back(encoded_extended_arg);
+            append_operand(result.code, operands[0] >> 16);
+        }
+        result.code.push_back(group.opcode);
+        if (slots)
+            append_operand(result.code, operands[0]);
+        for (unsigned slot = 1; slot < slots; ++slot) {
+            result.code.push_back(combo_filler);
+            append_operand(result.code, operands[slot]);
+        }
+    }
+    // Reuse the instruction-to-group buffer as an instruction-to-byte mapping.
+    for (auto& location : locations)
+        location = offsets[location];
+    const bool same_layout = std::ranges::all_of(code.boundaries, [&locations](const Boundary& boundary) {
+        return locations[boundary.instruction] == boundary.encoded;
+    });
+    if (same_layout)
+        result.lines.assign(lines.begin(), lines.end());
+    else
+        result.lines = relocate_lines(lines, code.boundaries, locations);
+    return result;
+}
+
+using InstructionTransform = DecodedInstructions (*)(std::span<const std::uint8_t>,
+                                                     std::span<const std::uint8_t>);
+
+std::vector<std::uint8_t> transform_code_objects(std::span<const std::uint8_t> payload,
+                                                InstructionTransform transform)
+{
+    marshal::MarshalCode module(payload);
+    std::vector<marshal::StringChange> changes;
+    changes.reserve(module.get_codes().size() * 2);
+    for (const auto& code : module.get_codes()) {
+        try {
+            auto result = transform(code.instructions.value, code.lines.value);
+            changes.push_back({code.instructions, std::move(result.code)});
+            changes.push_back({code.lines, std::move(result.lines)});
+        } catch (const std::runtime_error& error) {
+            const std::string name(code.name.value.begin(), code.name.value.end());
+            throw std::runtime_error("code object '" + name + "': " + error.what());
+        }
+    }
+    return module.replace_strings(std::move(changes));
+}
+
 } // namespace
 
 DecodedInstructions decode_instructions(std::span<const std::uint8_t> data,
                                         std::span<const std::uint8_t> lines)
 {
-    auto expanded = expand(data);
+    auto expanded = expand(data, true);
     const auto offsets = relocate(expanded);
     DecodedInstructions result;
     result.code.reserve(offsets.back());
@@ -275,20 +474,20 @@ DecodedInstructions decode_instructions(std::span<const std::uint8_t> data,
 
 std::vector<std::uint8_t> deobfuscate(std::span<const std::uint8_t> payload)
 {
-    marshal::MarshalCode module(payload);
-    std::vector<marshal::StringChange> changes;
-    changes.reserve(module.get_codes().size() * 2);
-    for (const auto& code : module.get_codes()) {
-        try {
-            auto decoded = decode_instructions(code.instructions.value, code.lines.value);
-            changes.push_back({code.instructions, std::move(decoded.code)});
-            changes.push_back({code.lines, std::move(decoded.lines)});
-        } catch (const std::runtime_error& error) {
-            const std::string name(code.name.value.begin(), code.name.value.end());
-            throw std::runtime_error("code object '" + name + "': " + error.what());
-        }
-    }
-    return module.replace_strings(std::move(changes));
+    return transform_code_objects(payload, decode_instructions);
+}
+
+DecodedInstructions encode_instructions(std::span<const std::uint8_t> data,
+                                        std::span<const std::uint8_t> lines)
+{
+    auto code = expand(data, false);
+    const auto choices = choose_encodings(code, lines);
+    return assemble_encoded(code, choices, lines);
+}
+
+std::vector<std::uint8_t> obfuscate(std::span<const std::uint8_t> payload)
+{
+    return transform_code_objects(payload, encode_instructions);
 }
 
 } // namespace nxscriptpp
