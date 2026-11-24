@@ -35,6 +35,7 @@ add_executable(nxscriptpp
     ipc/protocol.cpp
     worker/worker.cpp
     worker/job_io.cpp
+    worker/tools/python_tools.cpp
     worker/tools/pycdc.cpp
     worker/tools/rotor.cpp
     worker/tools/opcode.cpp
@@ -57,4 +58,13 @@ if(NXSCRIPTPP_BUILD_TESTS)
     target_compile_features(opcode_tests PRIVATE cxx_std_23)
     target_include_directories(opcode_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME opcode_restoration COMMAND opcode_tests)
+    add_executable(python_tests
+        tests/python_test.cpp
+        worker/tools/python_tools.cpp
+        worker/tools/marshal.cpp
+    )
+    target_compile_features(python_tests PRIVATE cxx_std_23)
+    target_include_directories(python_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(python_tests PRIVATE Python273::Python ZLIB::ZLIBSTATIC)
+    add_test(NAME python_tools COMMAND python_tests)
 endif()

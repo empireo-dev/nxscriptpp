@@ -15,9 +15,11 @@ compiler and marshal implementation are unchanged. config.c selects the builtin
 modules. Additional builtin modules can be linked when needed; no optional extension
 DLLs or shared objects are built by this target.
 
-The Python standard library is not yet embedded in the executable. Its resource
-packaging belongs with verification/decompiler integration; linking the core
-alone does not bundle Lib or third-party Python packages.
+The required standard-library and decompiler Python sources are now embedded in
+worker/tools/python_resources.h. Builtin extensions required by that runtime are
+statically compiled here, including platform-specific subprocess dependencies.
+A build-tree mathmodule.c copy renames the old private sinpi helper to avoid modern
+libc collisions; the source archive remains unchanged.
 
 Build reference: python-cmake-buildsystem, archived v2.7 branch:
 https://github.com/python-cmake-buildsystem/python-cmake-buildsystem/tree/v2.7

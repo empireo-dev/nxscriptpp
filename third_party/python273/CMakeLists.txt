@@ -132,3 +132,27 @@ else()
     find_package(Threads REQUIRED)
     target_link_libraries(python273 PRIVATE Threads::Threads m ${CMAKE_DL_LIBS})
 endif()
+
+# Builtins required by the embedded decompiler and standard library.
+set(runtime_modules
+    _struct _collectionsmodule _functoolsmodule itertoolsmodule operator
+    datetimemodule timemodule cStringIO binascii _randommodule cPickle _math
+    md5module md5 shamodule sha256module sha512module unicodedata arraymodule
+)
+list(TRANSFORM runtime_modules PREPEND "${python273_source}/Modules/")
+list(TRANSFORM runtime_modules APPEND ".c")
+target_sources(python273 PRIVATE ${runtime_modules})
+
+# Recent libc exports sinpi(); rename CPython's private helper in a build copy.
+file(READ "${python273_source}/Modules/mathmodule.c" math_source)
+string(REPLACE "sinpi(" "nx_python_sinpi(" math_source "${math_source}")
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/mathmodule.c" CONTENT "${math_source}" @ONLY)
+target_sources(python273 PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/mathmodule.c")
+if(WIN32)
+    target_sources(python273 PRIVATE "${python273_source}/PC/_subprocess.c")
+else()
+    target_sources(python273 PRIVATE
+        "${python273_source}/Modules/fcntlmodule.c"
+        "${python273_source}/Modules/selectmodule.c"
+    )
+endif()

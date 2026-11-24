@@ -1,7 +1,9 @@
 #include "worker.h"
 #include "tools/pycdc.h"
+#include "tools/python_tools.h"
 #include "tools/rotor.h"
 #include "tools/marshal.h"
+#include "tools/opcode.h"
 #include "keys.h"
 #include <zlib.h>
 #include <algorithm>
@@ -119,6 +121,12 @@ WorkerResult Worker::decrypt(Buffer data, const fs::path& encrypted_folder)
     try {
         if (data.empty()) throw std::runtime_error("empty encrypted input");
         if (data.front() != 'c') {
+            const bool marked = data.size() >= 2 &&
+                std::ranges::any_of(keys::wrapped_markers, [&data](const auto& marker) {
+                    return data[0] == marker[0] && data[1] == marker[1];
+                });
+            if (!marked)
+                throw std::runtime_error("missing encrypted script marker (expected 1D 04 or 15 23)");
             // Rotor decryption; key-derived tables are initialized only once.
             init_rotor();
             _rotor->decrypt(data);
@@ -197,7 +205,7 @@ WorkerResult Worker::encrypt(Buffer data, const fs::path& relative_path,
         uLongf size = compressBound(static_cast<uLong>(output.size()));
         Buffer compressed(size);
         if (compress2(compressed.data(), &size, output.data(), static_cast<uLong>(output.size()),
-                      Z_DEFAULT_COMPRESSION) != Z_OK)
+                      Z_BEST_COMPRESSION) != Z_OK)
             throw std::runtime_error("zlib compression failed");
         compressed.resize(size);
         // Rotor encryption uses the same persistent, lazily constructed tool.
@@ -209,10 +217,84 @@ WorkerResult Worker::encrypt(Buffer data, const fs::path& relative_path,
     }
 }
 
-WorkerResult Worker::deobfuscate(Buffer) { return {{}, {}, "draft: deobfuscate command flow is not implemented"}; }
-WorkerResult Worker::obfuscate(Buffer) { return {{}, {}, "draft: obfuscate command flow is not implemented"}; }
-WorkerResult Worker::decompile(Buffer) { return {{}, {}, "draft: decompile command flow is not implemented"}; }
-WorkerResult Worker::compile(Buffer, const fs::path&) { return {{}, {}, "draft: compile command flow is not implemented"}; }
+WorkerResult Worker::deobfuscate(Buffer data)
+{
+    try {
+        const auto payload = marshal_payload(data);
+        auto transformed = nxscriptpp::deobfuscate(payload);
+        // Preserve an existing Python 2.7 header, or supply one for bare marshal.
+        Buffer output;
+        output.reserve(8 + transformed.size());
+        if (payload.size() != data.size())
+            output.insert(output.end(), data.begin(), data.begin() + 8);
+        else
+            output.insert(output.end(), pyc_header.begin(), pyc_header.end());
+        output.insert(output.end(), transformed.begin(), transformed.end());
+        return {std::move(output), {}, {}};
+    } catch (const std::exception& error) {
+        return {{}, {}, error.what()};
+    }
+}
+
+WorkerResult Worker::obfuscate(Buffer data)
+{
+    try {
+        const auto payload = marshal_payload(data);
+        auto transformed = nxscriptpp::obfuscate(payload);
+        // Preserve an existing Python 2.7 header, or supply one for bare marshal.
+        Buffer output;
+        output.reserve(8 + transformed.size());
+        if (payload.size() != data.size())
+            output.insert(output.end(), data.begin(), data.begin() + 8);
+        else
+            output.insert(output.end(), pyc_header.begin(), pyc_header.end());
+        output.insert(output.end(), transformed.begin(), transformed.end());
+        return {std::move(output), {}, {}};
+    } catch (const std::exception& error) {
+        return {{}, {}, error.what()};
+    }
+}
+
+WorkerResult Worker::decompile(Buffer data)
+{
+    const auto payload = marshal_payload(data);
+    init_python();
+    init_pycdc();
+    // pycdc requires a .pyc header; input may be a bare marshal object.
+    Buffer bytecode;
+    if (payload.size() == data.size()) {
+        bytecode.assign(pyc_header.begin(), pyc_header.end());
+        bytecode.insert(bytecode.end(), data.begin(), data.end());
+    } else {
+        bytecode = std::move(data);
+    }
+    const auto original = std::span<const std::uint8_t>(bytecode).subspan(8);
+    const auto fast = _pycdc->decompile(bytecode);
+    Buffer source(fast.begin(), fast.end());
+    if (std::ranges::any_of(source, [](std::uint8_t byte) { return byte >= 128; })) {
+        constexpr std::string_view cookie = "# coding: utf-8\n";
+        source.insert(source.begin(), cookie.begin(), cookie.end());
+    }
+    if (_python_tools->verify(original, source))
+        return {std::move(source), {}, {}};
+    // Only a completed, negative comparison selects the fallback. Tool errors
+    // escape to the surrounding process loop and reject the job immediately.
+    source = _python_tools->decompile(original);
+    if (!_python_tools->verify(original, source))
+        throw std::runtime_error("verification failed after pycdc and uncompyle6; investigate this file");
+    return {std::move(source), {}, {}};
+}
+WorkerResult Worker::compile(Buffer data, const fs::path& script_path)
+{
+    init_python();
+    // Standalone compilation leaves archive-folder metadata empty.
+    auto payload = _python_tools->compile(data, "");
+    Buffer output(pyc_header.begin(), pyc_header.end());
+    output.insert(output.end(), payload.begin(), payload.end());
+    auto path = script_path;
+    path.replace_extension(".pyc");
+    return {std::move(output), std::move(path), {}};
+}
 WorkerResult Worker::unpack(Buffer, const fs::path&) { return {{}, {}, "draft: unpack command flow is not implemented"}; }
 WorkerResult Worker::pack(Buffer, const fs::path&, const std::optional<fs::path>&) { return {{}, {}, "draft: pack command flow is not implemented"}; }
 
@@ -220,21 +302,25 @@ Worker::Worker() = default;
 
 Worker::~Worker()
 {
+    _python_tools.reset();
     if (_python_loaded)
         Py_Finalize();
 }
 
 void Worker::init_python()
 {
-    if (_python_loaded)
+    if (_python_tools)
         return;
-    Py_IgnoreEnvironmentFlag = 1;
-    Py_NoSiteFlag = 1;
-    Py_DontWriteBytecodeFlag = 1;
-    // Keep signal handling with the worker process rather than the interpreter.
-    Py_InitializeEx(0);
-
-    _python_loaded = true;
+    if (!_python_loaded) {
+        Py_FrozenFlag = 1;
+        Py_IgnoreEnvironmentFlag = 1;
+        Py_NoSiteFlag = 1;
+        Py_DontWriteBytecodeFlag = 1;
+        // Keep signal handling with the worker process rather than the interpreter.
+        Py_InitializeEx(0);
+        _python_loaded = true;
+    }
+    _python_tools = std::make_unique<PythonTools>();
 }
 
 void Worker::init_pycdc()

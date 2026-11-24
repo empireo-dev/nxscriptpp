@@ -11,6 +11,7 @@
 namespace nxscriptpp {
 
 class Pycdc;
+class PythonTools;
 class Rotor;
 
 using Buffer = std::vector<std::uint8_t>;
@@ -52,6 +53,7 @@ private:
     // Set only after successful initialization. Reusable resources will be
     // owned here when their tools are added; job data belongs to the caller.
     bool _python_loaded = false;
+    std::unique_ptr<PythonTools> _python_tools;
     bool _pycdc_loaded = false;
     std::unique_ptr<Pycdc> _pycdc;
     bool _rotor_loaded = false;

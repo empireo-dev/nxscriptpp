@@ -86,9 +86,19 @@ void execute_job(Worker& worker, const WorkerJob& job, std::uint64_t id)
     switch (job.operation) {
     case Operation::decrypt: result = worker.decrypt(std::move(data), relative.parent_path()); break;
     case Operation::encrypt: result = worker.encrypt(std::move(data), relative, job.script_path); break;
-    case Operation::deobfuscate: result = worker.deobfuscate(std::move(data)); break;
-    case Operation::obfuscate: result = worker.obfuscate(std::move(data)); break;
-    case Operation::decompile: result = worker.decompile(std::move(data)); break;
+    case Operation::deobfuscate:
+        result = worker.deobfuscate(std::move(data));
+        result.path = relative;
+        break;
+    case Operation::obfuscate:
+        result = worker.obfuscate(std::move(data));
+        result.path = relative;
+        break;
+    case Operation::decompile:
+        result = worker.decompile(std::move(data));
+        result.path = relative;
+        result.path.replace_extension(".py");
+        break;
     case Operation::compile: result = worker.compile(std::move(data), job.script_path.value_or(relative)); break;
     case Operation::unpack: result = worker.unpack(std::move(data), relative.parent_path()); break;
     case Operation::pack: result = worker.pack(std::move(data), relative, job.script_path); break;

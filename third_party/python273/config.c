@@ -22,7 +22,57 @@ extern void initnt(void);
 extern void initposix(void);
 #endif
 
+extern void init_struct(void);
+extern void init_collections(void);
+extern void init_functools(void);
+extern void inititertools(void);
+extern void initoperator(void);
+extern void initmath(void);
+extern void initdatetime(void);
+extern void inittime(void);
+extern void initcStringIO(void);
+extern void initbinascii(void);
+extern void init_random(void);
+extern void initcPickle(void);
+
+extern void init_md5(void);
+extern void init_sha(void);
+extern void init_sha256(void);
+extern void init_sha512(void);
+extern void initunicodedata(void);
+#ifdef MS_WINDOWS
+extern void init_subprocess(void);
+#else
+extern void initfcntl(void);
+extern void initselect(void);
+#endif
+extern void initarray(void);
+
 struct _inittab _PyImport_Inittab[] = {
+    {"_struct", init_struct},
+    {"_collections", init_collections},
+    {"_functools", init_functools},
+    {"itertools", inititertools},
+    {"operator", initoperator},
+    {"math", initmath},
+    {"datetime", initdatetime},
+    {"time", inittime},
+    {"cStringIO", initcStringIO},
+    {"binascii", initbinascii},
+    {"_random", init_random},
+    {"cPickle", initcPickle},
+    {"_md5", init_md5},
+    {"_sha", init_sha},
+    {"_sha256", init_sha256},
+    {"_sha512", init_sha512},
+    {"unicodedata", initunicodedata},
+#ifdef MS_WINDOWS
+    {"_subprocess", init_subprocess},
+#else
+    {"fcntl", initfcntl},
+    {"select", initselect},
+#endif
+    {"array", initarray},
     {"marshal", PyMarshal_Init},
     {"imp", initimp},
     {"gc", initgc},

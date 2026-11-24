@@ -292,7 +292,7 @@ Worker worker;
 
 This is outside the message loop. Its lazy tools can survive across jobs. The transport loop does not recreate the processing object for every input file.
 
-Worker now exposes one buffer-based method for each command. Encryption and decryption are implemented; the other six command flows remain drafts. Worker does not perform filesystem I/O or depend on WorkerJob.
+Worker now exposes one buffer-based method for each command. Encryption, decryption, obfuscation, deobfuscation, compilation, and verified decompilation are implemented; pack and unpack remain drafts. Worker does not perform filesystem I/O or depend on WorkerJob.
 
 ### Step 4: block until a message arrives
 
