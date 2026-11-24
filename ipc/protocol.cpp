@@ -116,6 +116,7 @@ Buffer encode_job_frame(const JobWire& job)
     writer.integer(job.script_path.has_value(), 1);
     if (job.script_path)
         writer.path(*job.script_path);
+    writer.integer(job.force_uncompyle6, 1);
     return writer.finish();
 }
 
@@ -130,6 +131,25 @@ Buffer encode_result_frame(const ResultWire& result)
     }
     writer.integer(result.duration_us, 8);
     return writer.finish();
+}
+
+Buffer encode_progress_frame(const ProgressWire& progress)
+{
+    Writer writer(MessageType::progress);
+    writer.integer(progress.id, 8);
+    writer.integer(static_cast<std::uint8_t>(progress.stage), 1);
+    return writer.finish();
+}
+
+ProgressWire decode_progress(std::span<const std::uint8_t> payload)
+{
+    Reader reader(payload, MessageType::progress);
+    const auto id = reader.integer(8);
+    const auto stage = reader.integer(1);
+    if (stage > static_cast<std::uint8_t>(DecompileStage::complete))
+        throw std::runtime_error("invalid decompilation stage");
+    reader.finish();
+    return {id, static_cast<DecompileStage>(stage)};
 }
 
 Buffer encode_stop_frame()
@@ -149,7 +169,7 @@ std::uint32_t decode_frame_size(const FrameHeader& header)
 
 MessageType get_message_type(std::span<const std::uint8_t> payload)
 {
-    if (payload.empty() || payload.front() < 1 || payload.front() > 3)
+    if (payload.empty() || payload.front() < 1 || payload.front() > 4)
         throw std::runtime_error("invalid IPC message type");
     return static_cast<MessageType>(payload.front());
 }
@@ -169,6 +189,7 @@ JobWire decode_job(std::span<const std::uint8_t> payload)
     job.overwrite = reader.boolean();
     if (reader.boolean())
         job.script_path = reader.path();
+    job.force_uncompyle6 = reader.boolean();
     reader.finish();
     return job;
 }

@@ -255,12 +255,11 @@ WorkerResult Worker::obfuscate(Buffer data)
     }
 }
 
-WorkerResult Worker::decompile(Buffer data)
+WorkerResult Worker::decompile(Buffer data, bool force_uncompyle6,
+                               const DecompileProgress& progress)
 {
     const auto payload = marshal_payload(data);
     init_python();
-    init_pycdc();
-    // pycdc requires a .pyc header; input may be a bare marshal object.
     Buffer bytecode;
     if (payload.size() == data.size()) {
         bytecode.assign(pyc_header.begin(), pyc_header.end());
@@ -269,25 +268,38 @@ WorkerResult Worker::decompile(Buffer data)
         bytecode = std::move(data);
     }
     const auto original = std::span<const std::uint8_t>(bytecode).subspan(8);
-    const auto fast = _pycdc->decompile(bytecode);
-    Buffer source(fast.begin(), fast.end());
-    if (std::ranges::any_of(source, [](std::uint8_t byte) { return byte >= 128; })) {
-        constexpr std::string_view cookie = "# coding: utf-8\n";
-        source.insert(source.begin(), cookie.begin(), cookie.end());
+    if (!force_uncompyle6) {
+        // Notify before entering native code. IPC failures must escape this catch.
+        if (progress) progress(DecompileStage::pycdc);
+        std::optional<Buffer> accepted;
+        try {
+            init_pycdc();
+            const auto fast = _pycdc->decompile(bytecode);
+            Buffer source(fast.begin(), fast.end());
+            if (std::ranges::any_of(source, [](std::uint8_t byte) { return byte >= 128; })) {
+                constexpr std::string_view cookie = "# coding: utf-8\n";
+                source.insert(source.begin(), cookie.begin(), cookie.end());
+            }
+            if (_python_tools->verify(original, source))
+                accepted = std::move(source);
+        } catch (const std::exception&) {
+            // Backend errors and invalid generated source select the fallback.
+        }
+        if (accepted) {
+            if (progress) progress(DecompileStage::complete);
+            return {std::move(*accepted), {}, {}};
+        }
     }
-    const auto fast_verification = _python_tools->verify(original, source);
-    if (fast_verification)
-        return {std::move(source), {}, {}};
-    // Both different and inconclusive comparisons select the fallback. Tool
-    // errors escape to the process loop and reject the job immediately.
-    source = _python_tools->decompile(original);
-    const auto fallback_verification = _python_tools->verify(original, source);
-    if (!fallback_verification) {
-        const auto status = fallback_verification.status == VerificationStatus::inconclusive
+    if (progress) progress(DecompileStage::uncompyle6);
+    auto source = _python_tools->decompile(original);
+    const auto verification = _python_tools->verify(original, source);
+    if (!verification) {
+        const auto status = verification.status == VerificationStatus::inconclusive
             ? "inconclusive" : "failed";
         throw std::runtime_error(std::string("verification ") + status +
-            " after pycdc and uncompyle6: " + fallback_verification.reason + "; investigate this file");
+            " after uncompyle6: " + verification.reason + "; investigate this file");
     }
+    if (progress) progress(DecompileStage::complete);
     return {std::move(source), {}, {}};
 }
 WorkerResult Worker::compile(Buffer data, const fs::path& script_path)

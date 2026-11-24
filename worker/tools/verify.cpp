@@ -12,6 +12,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -111,6 +112,64 @@ Program decode(PyCodeObject* code)
         instruction.target = static_cast<std::size_t>(it - boundaries.begin());
     }
     return result;
+}
+
+// Slot order is representation; names and cell/free roles are bindings.
+// Reject ambiguous tables rather than guessing which duplicate name was meant.
+std::optional<std::vector<std::string_view>> binding_names(PyObject* tuple)
+{
+    std::vector<std::string_view> names;
+    names.reserve(PyTuple_GET_SIZE(tuple));
+    for (Py_ssize_t i = 0; i < PyTuple_GET_SIZE(tuple); ++i) {
+        auto* value = PyTuple_GET_ITEM(tuple, i);
+        if (!PyString_CheckExact(value)) return {};
+        names.emplace_back(PyString_AS_STRING(value), PyString_GET_SIZE(value));
+    }
+    std::sort(names.begin(), names.end());
+    if (std::adjacent_find(names.begin(), names.end()) != names.end()) return {};
+    return names;
+}
+
+// Canonicalize only compiler-shaped closure construction. The i-th supplied
+// cell belongs to the i-th name in the CHILD's freevars, not the parent's slots.
+// Loads are side-effect-free, but cannot be reordered across an incoming jump.
+bool normalize_closures(Program& code)
+{
+    const auto size = code.instructions.size();
+    std::vector<bool> targeted(size + 1, false);
+    for (const auto& instruction : code.instructions)
+        if (instruction.target != absent) targeted[instruction.target] = true;
+    for (std::size_t make = 0; make < size; ++make) {
+        if (code.instructions[make].opcode != 134) continue; // MAKE_CLOSURE
+        if (make < 2) return false;
+        const auto& constant = code.instructions[make - 1];
+        const auto& tuple = code.instructions[make - 2];
+        if (constant.opcode != 100 || !constant.value || !PyCode_Check(constant.value) ||
+            tuple.opcode != 102) return false; // BUILD_TUPLE
+        auto* child = reinterpret_cast<PyCodeObject*>(constant.value);
+        if (!PyTuple_Check(child->co_freevars)) return false;
+        const auto count = static_cast<std::size_t>(PyTuple_GET_SIZE(child->co_freevars));
+        if (tuple.argument != count || count > make - 2) return false;
+        const auto names = binding_names(child->co_freevars);
+        if (!names) return false;
+        const auto start = make - 2 - count;
+        std::vector<std::pair<std::string_view, Instruction>> captures;
+        captures.reserve(count);
+        for (std::size_t i = start; i <= make; ++i)
+            if (i != start && targeted[i]) return false;
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto& load = code.instructions[start + i];
+            if (load.opcode != 135) return false; // LOAD_CLOSURE
+            auto* name = PyTuple_GET_ITEM(child->co_freevars, i);
+            captures.emplace_back(std::string_view(PyString_AS_STRING(name), PyString_GET_SIZE(name)), load);
+        }
+        std::sort(captures.begin(), captures.end(), [](const auto& a, const auto& b) {
+            return a.first < b.first;
+        });
+        for (std::size_t i = 0; i < count; ++i)
+            code.instructions[start + i] = captures[i].second;
+    }
+    return true;
 }
 
 // Only compiler-style immutable constants are compared. In particular, equal
@@ -234,6 +293,8 @@ public:
 
 private:
     Result constant(PyObject* left, PyObject* right);
+    std::optional<unsigned> literal_depth(PyObject* value, unsigned depth = 0);
+    bool normalize_tuples(Program& code);
     Result operand(const Instruction& left, const Instruction& right);
     Result ordered(const Program& left, const Program& right);
     Result local(const Program& left, const Program& right);
@@ -243,6 +304,9 @@ private:
 
     std::unordered_map<PyCodeObject*, Program> _programs;
     std::unordered_map<Pair, Result, PairHash> _comparisons;
+    struct Release { void operator()(PyObject* object) const { Py_DECREF(object); } };
+    // Own synthesized constants until every cached comparison has finished.
+    std::vector<std::unique_ptr<PyObject, Release>> _tuple_constants;
     unsigned _depth = 0;
     std::size_t _remaining_work = slow_work_budget;
 };
@@ -261,6 +325,79 @@ bool Comparison::spend(std::size_t work)
 {
     if (work > _remaining_work) return false;
     _remaining_work -= work;
+    return true;
+}
+
+std::optional<unsigned> Comparison::literal_depth(PyObject* value, unsigned depth)
+{
+    if (depth >= max_depth || !spend(1)) return {};
+    if (scalar(value)) return 0;
+    if (!PyTuple_CheckExact(value)) return {};
+    unsigned height = 1;
+    for (Py_ssize_t i = 0; i < PyTuple_GET_SIZE(value); ++i) {
+        const auto child = literal_depth(PyTuple_GET_ITEM(value, i), depth + 1);
+        if (!child) return {};
+        height = std::max(height, *child + 1);
+    }
+    return height;
+}
+
+bool Comparison::normalize_tuples(Program& code)
+{
+    struct Literal {
+        std::size_t end;
+        PyObject* value;
+        std::optional<unsigned> depth;
+    };
+    const auto size = code.instructions.size();
+    std::vector<bool> targeted(size + 1, false);
+    for (const auto& instruction : code.instructions)
+        if (instruction.target != absent) targeted[instruction.target] = true;
+    std::vector<Literal> stack;
+    for (std::size_t i = 0; i < size; ++i) {
+        if (!spend(1)) return false;
+        auto& instruction = code.instructions[i];
+        // A target may start a new expression, but cannot enter one midway.
+        if (targeted[i]) stack.clear();
+        if (instruction.opcode == 100) {
+            stack.push_back({i, instruction.value, {}});
+            continue;
+        }
+        if (instruction.opcode != 102 || instruction.argument > stack.size()) {
+            stack.clear();
+            continue;
+        }
+        const auto count = instruction.argument;
+        const auto first = stack.size() - count;
+        unsigned depth = 1;
+        bool supported = true;
+        for (std::size_t j = first; j < stack.size(); ++j) {
+            auto& child = stack[j];
+            if (!child.depth) child.depth = literal_depth(child.value);
+            if (!child.depth) { supported = false; break; }
+            depth = std::max(depth, *child.depth + 1);
+        }
+        if (!supported || depth >= max_depth) {
+            stack.clear();
+            continue;
+        }
+        if (!spend(count + 1)) return false;
+        std::unique_ptr<PyObject, Release> tuple(PyTuple_New(count));
+        if (!tuple) { PyErr_Clear(); throw std::runtime_error("creating normalized tuple constant failed"); }
+        for (std::size_t j = 0; j < count; ++j) {
+            const auto& child = stack[first + j];
+            Py_INCREF(child.value);
+            PyTuple_SET_ITEM(tuple.get(), j, child.value);
+            // Only child roots remain live; their interiors were already erased.
+            // This makes even nested tuple normalization linear in instructions.
+            code.instructions[child.end] = Instruction{9, 0};
+        }
+        auto* value = tuple.get();
+        _tuple_constants.push_back(std::move(tuple));
+        instruction = Instruction{100, 0, absent, value};
+        stack.resize(first);
+        stack.push_back({i, value, depth});
+    }
     return true;
 }
 
@@ -457,12 +594,25 @@ Result Comparison::code(PyCodeObject* left, PyCodeObject* right)
     if (left->co_argcount != right->co_argcount || left->co_nlocals != right->co_nlocals || left->co_flags != right->co_flags)
         return finish({Status::different, Stage::exact, "code argument/local layout or flags differ"});
     Stage metadata_stage = Stage::exact;
-    for (const auto& [x, y] : {Pair{left->co_name, right->co_name}, Pair{left->co_varnames, right->co_varnames},
-                              Pair{left->co_freevars, right->co_freevars}, Pair{left->co_cellvars, right->co_cellvars}}) {
+    for (const auto& [x, y] : {Pair{left->co_name, right->co_name}, Pair{left->co_varnames, right->co_varnames}}) {
         const auto compared = constant(x, y);
         if (!compared) return finish(compared);
         metadata_stage = higher(metadata_stage, compared.stage);
     }
+    const auto ac = binding_names(left->co_cellvars), af = binding_names(left->co_freevars);
+    const auto bc = binding_names(right->co_cellvars), bf = binding_names(right->co_freevars);
+    const auto disjoint = [](const auto& cells, const auto& free) {
+        for (const auto name : cells)
+            if (std::binary_search(free.begin(), free.end(), name)) return false;
+        return true;
+    };
+    if (!ac || !af || !bc || !bf || !disjoint(*ac, *af) || !disjoint(*bc, *bf))
+        return finish({Status::inconclusive, Stage::normalized, "ambiguous closure binding tables"});
+    if (*ac != *bc || *af != *bf)
+        return finish({Status::different, Stage::normalized, "closure binding names or cell/free roles differ"});
+    for (const auto& [x, y] : {Pair{left->co_freevars, right->co_freevars},
+                              Pair{left->co_cellvars, right->co_cellvars}})
+        if (!constant(x, y)) metadata_stage = Stage::normalized;
     // Function docs are stored outside the instruction stream. Module/class docs
     // are ordinary STORE_NAME operations, not necessarily constant-pool slot zero.
     if (left->co_flags & CO_NEWLOCALS) {
@@ -474,17 +624,36 @@ Result Comparison::code(PyCodeObject* left, PyCodeObject* right)
         if (!compared) return finish(compared);
     }
     auto result = ordered(a, b);
-    if (result) { result.stage = higher(result.stage, metadata_stage); return finish(result); }
+    // A nested normalized comparison cannot certify its parent's capture tuple
+    // in isolation. Even if the raw parent loads match, check their associations.
+    if (result && result.stage == Stage::exact && metadata_stage == Stage::exact) return finish(result);
     if (a.instructions.size() > max_slow_instructions || b.instructions.size() > max_slow_instructions ||
         !spend(a.instructions.size() + b.instructions.size()))
         return finish({Status::inconclusive, Stage::normalized, "slow verification size/work limit reached"});
-    result = local(a, b);
+    std::optional<Program> closure_a, closure_b;
+    const auto normalized_view = [this](const Program& source, std::optional<Program>& storage) -> const Program* {
+        const auto has = [&](unsigned opcode) {
+            return std::any_of(source.instructions.begin(), source.instructions.end(),
+                [opcode](const auto& instruction) { return instruction.opcode == opcode; });
+        };
+        const bool closures = has(134), tuples = has(102);
+        if (!closures && !tuples) return &source;
+        storage = source;
+        if (closures && !normalize_closures(*storage)) return nullptr;
+        if (tuples && !normalize_tuples(*storage)) return nullptr;
+        return &*storage;
+    };
+    const auto* ca = normalized_view(a, closure_a);
+    const auto* cb = normalized_view(b, closure_b);
+    if (!ca || !cb)
+        return finish({Status::inconclusive, Stage::normalized, "unsupported closure construction or normalization work limit"});
+    result = local(*ca, *cb);
     if (result) { result.stage = higher(result.stage, metadata_stage); return finish(result); }
     if (!a.graph_supported || !b.graph_supported)
         return finish({Status::inconclusive, Stage::control_flow, "implicit block/exception/generator flow requires exact or local matching"});
     if (!spend(a.instructions.size() + b.instructions.size()))
         return finish({Status::inconclusive, Stage::control_flow, "verification work budget exhausted"});
-    result = graph(a, b);
+    result = graph(*ca, *cb);
     result.stage = higher(result.stage, metadata_stage);
     return finish(result);
 }

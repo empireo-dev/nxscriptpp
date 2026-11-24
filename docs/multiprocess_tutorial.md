@@ -200,7 +200,7 @@ This scheduling is safe because of the single-thread execution model, not becaus
 
 ### Step 3: construct and serialize the request
 
-The master creates a `JobWire` containing the job ID, operation, input path, roots, overwrite option, and optional script path.
+The master creates a `JobWire` containing the job ID, operation, input path, roots, overwrite option, optional script path, and force-uncompyle6 retry flag.
 
 `encode_job_frame()` serializes it into a byte vector. We do not write the memory representation of the C++ struct: it contains paths and optional values whose internal layout is unsuitable for communication between processes.
 
@@ -231,7 +231,7 @@ While this coroutine is waiting for its child, the event loop can serve every ot
 
 ### Step 6: validate and record the result
 
-`decode_result()` validates the payload. The master also checks that `result.id == job.id`.
+Progress payloads are decoded and their job IDs checked before updating the slot stage and reading the next frame. For the final result, `decode_result()` validates the payload. The master also checks that `result.id == job.id`.
 
 A different ID is a protocol failure. It would mean that the response does not belong to the one job this slot is waiting for.
 
@@ -362,6 +362,8 @@ script-path-present flag: 1 byte
 optional script path
 ```
 
+Job payloads also end with a one-byte force-uncompyle6 boolean. A progress payload contains its one-byte message type, eight-byte job ID and one-byte DecompileStage.
+
 A result payload contains:
 
 ```text
@@ -413,16 +415,15 @@ The worker catches the processing exception and returns a failure result. The ma
 
 ### A child crash or protocol/pipe failure
 
-An exception escaping `dispatch_worker()` reaches its `co_spawn` completion handler. The handler:
+The master now reads zero or more progress frames before the final result. Each contains the current job ID and a decompilation stage (`pycdc`, `uncompyle6`, or `complete`). The worker flushes an update before entering a backend. Worker itself only calls a transport-neutral callback; worker_main translates it into IPC.
 
-1. Saves the first infrastructure exception.
-2. Records a communication failure for this slot's current job, if any.
-3. Clears that current job.
-4. Closes its pipes and asks Boost.Process to terminate the child.
+When the response pipe breaks, dispatch_worker closes both endpoints, terminates and asynchronously reaps the child. If the last reported stage was pycdc and the job has not already been retried, it sets JobItem::force_uncompyle6, creates a replacement process and pipes in the same slot, and resends that job. JobWire and WorkerJob carry this flag; the new process rereads the original input and bypasses pycdc. Other queued jobs keep their normal backend choice.
 
-Other worker coroutines continue. If jobs remain after the event loop finishes, `run()` records them as failures with “no workers available”. It then rethrows the first infrastructure exception, if one occurred.
+A second crash during uncompyle6 is final for that job. The master records one communication failure, replaces the process, and continues dispatching. It also replaces workers lost outside the pycdc stage, but does not retry those jobs. Worker replacement never increases the configured worker count.
 
-There is no worker replacement, job retry, or timeout yet. A worker stuck indefinitely inside processing can therefore keep the master waiting indefinitely. The current slot failure path asks for termination; it does not run the same explicit asynchronous wait sequence as normal shutdown.
+The co_spawn completion handler remains a final safety net for errors escaping recovery, such as failure to launch a replacement or failure during shutdown. It records any in-flight job failure and retains the infrastructure exception. Other slots continue; any undispatched jobs left after all slots stop are recorded as failures.
+
+There is no processing timeout yet; a stuck tool can still keep the master waiting. The large-literal workaround is separate from crash recovery and remains deferred.
 
 ### A closed request pipe
 

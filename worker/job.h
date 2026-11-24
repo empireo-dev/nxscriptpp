@@ -14,6 +14,7 @@ struct WorkerJob {
     std::filesystem::path output_root;
     bool overwrite = false;
     std::optional<std::filesystem::path> script_path;
+    bool force_uncompyle6 = false;
 };
 
 } // namespace nxscriptpp

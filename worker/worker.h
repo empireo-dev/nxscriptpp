@@ -1,5 +1,6 @@
 #pragma once
 
+#include "decompile_stage.h"
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -35,7 +36,8 @@ public:
                          const std::optional<std::filesystem::path>& script_path = {});
     WorkerResult deobfuscate(Buffer data);
     WorkerResult obfuscate(Buffer data);
-    WorkerResult decompile(Buffer data);
+    WorkerResult decompile(Buffer data, bool force_uncompyle6 = false,
+                           const DecompileProgress& progress = {});
     WorkerResult compile(Buffer data, const std::filesystem::path& script_path);
     WorkerResult unpack(Buffer data, const std::filesystem::path& encrypted_folder = {});
     WorkerResult pack(Buffer data, const std::filesystem::path& relative_path,

@@ -179,6 +179,226 @@ void test_unsupported_and_nested()
     expect(parent.get(), nested.get(), Stage::normalized);
 }
 
+void test_closure_bindings()
+{
+    // Controlled fixtures only: permute compiler-produced slots, remap derefs,
+    // and (independently) reorder the cells supplied to each MAKE_CLOSURE.
+    const char* setup = R"PY(
+def rebuild(c, data=None, constants=None, cells=None, free=None):
+    return c.__class__(c.co_argcount, c.co_nlocals, c.co_stacksize, c.co_flags,
+        c.co_code if data is None else data,
+        c.co_consts if constants is None else constants, c.co_names, c.co_varnames,
+        c.co_filename, c.co_name, c.co_firstlineno, c.co_lnotab,
+        c.co_freevars if free is None else free,
+        c.co_cellvars if cells is None else cells)
+def instructions(data):
+    result = []
+    i = 0
+    while i < len(data):
+        op = ord(data[i]); arg = ord(data[i+1]) + 256*ord(data[i+2]) if op >= 90 else 0
+        result.append((i, op, arg)); i += 3 if op >= 90 else 1
+    return result
+def transform(c, cells, free, derefs=True, captures=True):
+    constants = tuple(transform(x,cells,free,derefs,captures) if isinstance(x,type(c)) else x for x in c.co_consts)
+    newcells = c.co_cellvars[::-1] if cells else c.co_cellvars
+    newfree = c.co_freevars[::-1] if free else c.co_freevars
+    oldnames = c.co_cellvars + c.co_freevars
+    newnames = newcells + newfree
+    data = list(c.co_code); ops = instructions(c.co_code)
+    if derefs:
+        for offset,op,arg in ops:
+            if op in (135,136,137):
+                slot = newnames.index(oldnames[arg]); data[offset+1:offset+3] = [chr(slot%256),chr(slot//256)]
+    if captures:
+        for i,(_,op,arg) in enumerate(ops):
+            if op != 134: continue
+            childindex = ops[i-1][2]
+            oldchild,newchild = c.co_consts[childindex],constants[childindex]
+            count = len(oldchild.co_freevars)
+            offsets = [ops[k][0] for k in range(i-2-count,i-2)]
+            loads = dict((name,data[offset:offset+3]) for name,offset in zip(oldchild.co_freevars,offsets))
+            for name,offset in zip(newchild.co_freevars,offsets): data[offset:offset+3] = loads[name]
+    return rebuild(c,''.join(data),constants,newcells,newfree)
+source = '''def outer(a, b):
+    def middle(c, d=3):
+        def first(e=4):
+            return a - b + c - d + e
+        def second():
+            return b - a + d - c
+        return first, second
+    a = a + 1
+    return middle
+'''
+original = compile(source, 'closure.py', 'exec', 0, True)
+cells = transform(original,True,False)
+free = transform(original,False,True)
+both = transform(original,True,True)
+wrong_capture = transform(original,False,True,True,False)
+wrong_deref = transform(original,True,False,False,True)
+# Verify a changed sibling is not hidden by another valid nested comparison.
+sibling_wrong = compile(source.replace('b - a + d - c','a - b + d - c'),'closure.py','exec',0,True)
+# Cell and free roles must stay distinct even if combined slot/name order agrees.
+# Find by name rather than depending on compiler constant-pool layout.
+def find(c, name):
+    if c.co_name == name: return c
+    for x in c.co_consts:
+        if isinstance(x,type(c)):
+            found = find(x,name)
+            if found is not None: return found
+leaf = find(original,'first')
+role_changed = rebuild(leaf,cells=leaf.co_freevars,free=())
+duplicate = rebuild(leaf,free=(leaf.co_freevars[0],)*len(leaf.co_freevars))
+renamed = rebuild(leaf,free=('other',)+leaf.co_freevars[1:])
+# Unknown tuple-producing instructions must not be guessed through.
+parent = find(original,'middle')
+parent_changed = find(free,'middle')
+ops = instructions(parent_changed.co_code)
+make = next(i for i,x in enumerate(ops) if x[1] == 134)
+tuple_offset = ops[make-2][0]
+data = list(parent_changed.co_code); data[tuple_offset] = chr(103)
+unknown_tuple = rebuild(parent_changed,''.join(data))
+# An incoming jump into a capture group makes reordering unsafe.
+first_load = ops[make-2-len(find(parent_changed,'first').co_freevars)][0]
+# Add an unreachable jump; its target must still prohibit the rewrite.
+target = first_load + 3
+data = parent_changed.co_code + chr(113) + chr(target%256) + chr(target//256)
+entered = rebuild(parent_changed,data)
+# Runtime sanity check of these controlled positive fixtures, including mutation,
+# defaults, sibling captures and a middle scope with both cells and freevars.
+def values(code):
+    namespace = {}
+    exec code in namespace
+    middle = namespace['outer'](11,2)
+    first,second = middle(7)
+    return first(),second()
+assert values(original) == values(cells) == values(free) == values(both)
+assert values(original) != values(wrong_capture)
+)PY";
+    auto globals = checked(PyDict_New());
+    require(PyDict_SetItemString(globals.get(), "__builtins__", PyEval_GetBuiltins()) == 0,
+            "setting fixture builtins failed");
+    auto execution = checked(PyRun_String(setup, Py_file_input, globals.get(), globals.get()));
+    const auto get = [&](const char* name) {
+        auto* value = PyDict_GetItemString(globals.get(), name);
+        require(value && PyCode_Check(value), "closure fixture missing"); return value;
+    };
+    auto* original = get("original");
+    expect(original, original, Stage::exact);
+    for (const auto* name : {"cells", "free", "both"}) expect(original, get(name), Stage::normalized);
+    for (const auto* name : {"wrong_capture", "wrong_deref", "sibling_wrong"}) reject(original, get(name));
+    for (const auto* name : {"role_changed", "duplicate", "renamed"}) reject(get("leaf"), get(name));
+    reject(get("parent"), get("unknown_tuple"));
+    reject(get("parent"), get("entered"));
+}
+
+void test_constant_tuples()
+{
+    const auto base = module({100, 0, 0, 83});
+    const auto a = checked(PyInt_FromLong(1)), b = checked(PyInt_FromLong(2));
+    const auto tuple = checked(PyTuple_Pack(2, a.get(), b.get()));
+    const auto pool = checked(PyTuple_Pack(3, tuple.get(), a.get(), b.get()));
+    const Bytes loads{100, 1, 0, 100, 2, 0, 102, 2, 0, 83};
+    const Bytes load{100, 0, 0, 83};
+    const auto expanded = clone(base.get(), loads, pool.get());
+    const auto folded = clone(base.get(), load, pool.get());
+    expect(expanded.get(), expanded.get(), Stage::exact);
+    expect(expanded.get(), folded.get(), Stage::normalized);
+    const auto reversed = clone(base.get(), {100, 2, 0, 100, 1, 0, 102, 2, 0, 83}, pool.get());
+    reject(reversed.get(), folded.get());
+    const auto wrong_count = clone(base.get(), {100, 1, 0, 100, 2, 0, 102, 1, 0, 83}, pool.get());
+    reject(wrong_count.get(), folded.get());
+
+    const auto empty = checked(PyTuple_New(0));
+    const auto singleton = checked(PyTuple_Pack(1, tuple.get()));
+    const auto nested = checked(PyTuple_Pack(2, tuple.get(), empty.get()));
+    const auto nested_pool = checked(PyTuple_Pack(6, nested.get(), a.get(), b.get(), empty.get(), singleton.get(), tuple.get()));
+    const auto nested_expanded = clone(base.get(), {100, 1, 0, 100, 2, 0, 102, 2, 0, 102, 0, 0, 102, 2, 0, 83}, nested_pool.get());
+    const auto nested_folded = clone(base.get(), load, nested_pool.get());
+    expect(nested_expanded.get(), nested_folded.get(), Stage::normalized);
+    const auto partially_folded = clone(base.get(), {100, 5, 0, 100, 3, 0, 102, 2, 0, 83}, nested_pool.get());
+    expect(partially_folded.get(), nested_folded.get(), Stage::normalized);
+    const auto single_expanded = clone(base.get(), {100, 5, 0, 102, 1, 0, 83}, nested_pool.get());
+    const auto single_folded = clone(base.get(), {100, 4, 0, 83}, nested_pool.get());
+    expect(single_expanded.get(), single_folded.get(), Stage::normalized);
+    const auto empty_expanded = clone(base.get(), {102, 0, 0, 83}, nested_pool.get());
+    const auto empty_folded = clone(base.get(), {100, 3, 0, 83}, nested_pool.get());
+    expect(empty_expanded.get(), empty_folded.get(), Stage::normalized);
+
+    // Jumps to a whole expression and jumps over it remain relocatable.
+    const auto jumped_expanded = clone(base.get(), {113, 3, 0, 100, 1, 0, 100, 2, 0, 102, 2, 0, 83}, pool.get());
+    const auto jumped_folded = clone(base.get(), {113, 3, 0, 100, 0, 0, 83}, pool.get());
+    expect(jumped_expanded.get(), jumped_folded.get(), Stage::normalized);
+    const auto over_expanded = clone(base.get(), {110, 9, 0, 100, 1, 0, 100, 2, 0, 102, 2, 0, 100, 1, 0, 83}, pool.get());
+    const auto over_folded = clone(base.get(), {110, 3, 0, 100, 0, 0, 100, 1, 0, 83}, pool.get());
+    expect(over_expanded.get(), over_folded.get(), Stage::normalized);
+    // Jumping into either a later load or BUILD_TUPLE prevents the fold.
+    for (unsigned target : {6, 9}) {
+        const auto entered = clone(base.get(), {113, static_cast<std::uint8_t>(target), 0,
+            100, 1, 0, 100, 2, 0, 102, 2, 0, 83}, pool.get());
+        reject(entered.get(), jumped_folded.get());
+    }
+    // Loads, calls, mutable containers and runtime arithmetic stay significant.
+    for (const Bytes& code : {Bytes{101, 0, 0, 100, 2, 0, 102, 2, 0, 83},
+                             Bytes{100, 1, 0, 100, 2, 0, 103, 2, 0, 83},
+                             Bytes{100, 1, 0, 100, 2, 0, 23, 102, 1, 0, 83},
+                             Bytes{101, 0, 0, 131, 0, 0, 100, 2, 0, 102, 2, 0, 83}})
+        reject(clone(base.get(), code, pool.get()).get(), folded.get());
+
+    // Reuse the unchanged typed/bit-exact constant comparator, not Python ==.
+    const auto zero = checked(PyFloat_FromDouble(0.0));
+    const auto negative_zero = checked(PyFloat_FromDouble(-0.0));
+    const auto floating = checked(PyFloat_FromDouble(1.0));
+    const auto long_int = checked(PyLong_FromLong(1));
+    const auto text = checked(PyString_FromString("x"));
+    const auto unicode = checked(PyUnicode_FromString("x"));
+    const auto complex = checked(PyComplex_FromDoubles(-0.0, 2.0));
+    const auto mutable_value = checked(PyList_New(0));
+    const auto code_value = checked(Py_CompileString("x=1\n", "fixture.py", Py_file_input));
+    const auto check = [&](PyObject* value, PyObject* expected, bool accept) {
+        const auto expected_tuple = checked(PyTuple_Pack(1, expected));
+        const auto constants = checked(PyTuple_Pack(2, expected_tuple.get(), value));
+        const auto lhs = clone(base.get(), {100, 1, 0, 102, 1, 0, 83}, constants.get());
+        const auto rhs = clone(base.get(), load, constants.get());
+        if (accept) expect(lhs.get(), rhs.get(), Stage::normalized);
+        else reject(lhs.get(), rhs.get());
+    };
+    for (PyObject* value : {a.get(), long_int.get(), text.get(), unicode.get(), complex.get(),
+                            Py_True, Py_None, Py_Ellipsis, negative_zero.get()}) check(value, value, true);
+    check(a.get(), floating.get(), false);
+    check(a.get(), long_int.get(), false);
+    check(a.get(), Py_True, false);
+    check(zero.get(), negative_zero.get(), false);
+    check(text.get(), unicode.get(), false);
+    check(mutable_value.get(), mutable_value.get(), false);
+    check(code_value.get(), code_value.get(), false);
+
+    // Nested code propagates tier 2 to its parent without requiring execution.
+    const auto parent = checked(Py_CompileString("def f():\n    return (1, 2)\n", "fixture.py", Py_file_input));
+    auto* parent_code = reinterpret_cast<PyCodeObject*>(parent.get());
+    auto left_pool = checked(PyTuple_New(PyTuple_GET_SIZE(parent_code->co_consts)));
+    auto right_pool = checked(PyTuple_New(PyTuple_GET_SIZE(parent_code->co_consts)));
+    for (Py_ssize_t i = 0; i < PyTuple_GET_SIZE(parent_code->co_consts); ++i) {
+        auto* value = PyTuple_GET_ITEM(parent_code->co_consts, i);
+        if (PyCode_Check(value)) {
+            auto lhs = clone(value, loads, pool.get()), rhs = clone(value, load, pool.get());
+            Py_INCREF(lhs.get()); PyTuple_SET_ITEM(left_pool.get(), i, lhs.get());
+            Py_INCREF(rhs.get()); PyTuple_SET_ITEM(right_pool.get(), i, rhs.get());
+        } else {
+            Py_INCREF(value); PyTuple_SET_ITEM(left_pool.get(), i, value);
+            Py_INCREF(value); PyTuple_SET_ITEM(right_pool.get(), i, value);
+        }
+    }
+    const auto nested_left = clone(parent.get(), raw(parent.get()), left_pool.get());
+    const auto nested_right = clone(parent.get(), raw(parent.get()), right_pool.get());
+    expect(nested_left.get(), nested_right.get(), Stage::normalized);
+
+    // Deep/untrusted construction is bounded; never recurse/allocate unchecked.
+    Bytes deep{100, 1, 0};
+    for (unsigned i = 0; i < 220; ++i) deep.insert(deep.end(), {102, 1, 0});
+    deep.push_back(83);
+    reject(clone(base.get(), deep, pool.get()).get(), single_folded.get());
+}
+
 void test_limits_and_errors()
 {
     const auto original = module({100, 0, 0, 83});
@@ -238,7 +458,7 @@ int main()
     Py_InitializeEx(0);
     int status = 0;
     try {
-        test_local(); test_graph(); test_unsupported_and_nested(); test_limits_and_errors();
+        test_constant_tuples(); test_closure_bindings(); test_local(); test_graph(); test_unsupported_and_nested(); test_limits_and_errors();
         std::cout << "Staged native verifier checks passed\n";
     } catch (const std::exception& error) { std::cerr << error.what() << '\n'; status = 1; }
     Py_Finalize();

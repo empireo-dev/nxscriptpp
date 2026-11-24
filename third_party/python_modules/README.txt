@@ -20,6 +20,28 @@ runtime.py and bootstrap.py are nxscriptpp integration code, not upstream patche
 The fallback calls uncompyle6's in-memory code-object API. Its old verifier is NOT
 used; verification is staged native C++ in worker/tools/verify.cpp.
 
+On lazy import, runtime.py replaces uncompyle6's docstring renderer with an exact
+escaped-literal renderer. Upstream expands tabs, normalizes CR/LF and reindents
+multiline documentation; those presentation changes alter the actual __doc__
+constant. The override preserves all whitespace, quotes, backslashes, byte values
+and Unicode characters. Explicit b/u prefixes preserve the type, including under
+"from __future__ import unicode_literals". A tuple-rendering override preserves
+byte-string types in nested constant tuples under that same future directive.
+These overrides change imported functions in memory; the vendored archive and
+installed/site packages are never modified.
+
+The integration reads code_deparse's complete output stream. The convenience
+API deparse_code2str returns only the body text and drops the separately emitted
+module docstring in this pinned version. Each call uses a fresh code_objects map.
+
+With NXSCRIPTPP_BUILD_TESTS enabled, decompiler_string_rendering recompiles both
+backends' output with embedded CPython 2.7.3 and checks it with the unchanged native
+verifier. Fixtures cover module/class/function/method/nested-function docs,
+ordinary strings and nested tuples, every byte value, Unicode including surrogate
+and supplementary characters, quotes/backslashes, mixed indentation, tabs,
+CR/LF/CRLF, empty strings and the unicode_literals future directive. pycdc already
+preserves the string values in these cases and needs no string patch.
+
 Regenerate worker/tools/python_resources.h with:
   python3 tools/generate_python_resources.py
 Use --check to verify it. Normal builds use the checked-in resource header without

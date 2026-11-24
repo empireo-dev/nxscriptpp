@@ -3,6 +3,7 @@
 
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/read.hpp>
+#include <boost/asio/redirect_error.hpp>
 #include <boost/asio/write.hpp>
 #include <boost/asio/use_awaitable.hpp>
 
@@ -30,6 +31,7 @@ struct Master::WorkerSlot {
     boost::asio::readable_pipe output;
     boost::process::v2::process child;
     std::optional<std::uint64_t> current_job;
+    DecompileStage stage = DecompileStage::complete;
 
     WorkerSlot(boost::asio::io_context& context, std::size_t worker_id,
                const std::filesystem::path& executable)
@@ -129,24 +131,65 @@ boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
     const auto output_root = std::filesystem::absolute(_options.output);
 
     while (_next_job < _jobs.size()) {
-        const auto& job = _jobs[_next_job++];
+        auto& job = _jobs[_next_job++];
         worker.current_job = job.id;
-        const ipc::JobWire request{job.id, _options.operation.value(),
-            std::filesystem::absolute(job.path), input_root, output_root,
-            _options.overwrite, _options.script_path};
-        const auto frame = ipc::encode_job_frame(request);
-        co_await asio::async_write(worker.input, asio::buffer(frame), asio::use_awaitable);
+        for (;;) {
+            worker.stage = DecompileStage::complete;
+            std::string communication_error;
+            try {
+                const ipc::JobWire request{job.id, _options.operation.value(),
+                    std::filesystem::absolute(job.path), input_root, output_root,
+                    _options.overwrite, _options.script_path, job.force_uncompyle6};
+                const auto frame = ipc::encode_job_frame(request);
+                co_await asio::async_write(worker.input, asio::buffer(frame), asio::use_awaitable);
+                for (;;) {
+                    ipc::FrameHeader header;
+                    co_await asio::async_read(worker.output, asio::buffer(header), asio::use_awaitable);
+                    ipc::Buffer payload(ipc::decode_frame_size(header));
+                    co_await asio::async_read(worker.output, asio::buffer(payload), asio::use_awaitable);
+                    if (ipc::get_message_type(payload) == ipc::MessageType::progress) {
+                        const auto update = ipc::decode_progress(payload);
+                        if (update.id != job.id)
+                            throw std::runtime_error("worker returned an unexpected progress job ID");
+                        worker.stage = update.stage;
+                        continue;
+                    }
+                    auto result = ipc::decode_result(payload);
+                    if (result.id != job.id)
+                        throw std::runtime_error("worker returned an unexpected job ID");
+                    _results.push_back(std::move(result));
+                    worker.current_job.reset();
+                    break;
+                }
+            } catch (const std::exception& error) {
+                communication_error = error.what();
+            }
+            if (communication_error.empty()) break;
 
-        ipc::FrameHeader header;
-        co_await asio::async_read(worker.output, asio::buffer(header), asio::use_awaitable);
-        ipc::Buffer payload(ipc::decode_frame_size(header));
-        co_await asio::async_read(worker.output, asio::buffer(payload), asio::use_awaitable);
-        auto result = ipc::decode_result(payload);
-        if (result.id != job.id)
-            throw std::runtime_error("worker returned an unexpected job ID");
-
-        _results.push_back(std::move(result));
-        worker.current_job.reset();
+            const bool retry = worker.stage == DecompileStage::pycdc &&
+                _options.operation == Operation::decompile && !job.force_uncompyle6;
+            // A dead process cannot report its own crash: EOF/broken IPC alerts us.
+            boost::system::error_code ignored;
+            worker.input.close(ignored);
+            worker.output.close(ignored);
+            worker.child.terminate(ignored);
+            co_await worker.child.async_wait(asio::redirect_error(asio::use_awaitable, ignored));
+            if (retry) {
+                job.force_uncompyle6 = true;
+            } else {
+                _results.push_back(ipc::ResultWire{job.id,
+                    ipc::Failure{ipc::FailureStage::communication, communication_error}});
+                worker.current_job.reset();
+            }
+            // Replace the process, keeping the same logical worker slot and cap.
+            worker.input = asio::writable_pipe(_io_context);
+            worker.output = asio::readable_pipe(_io_context);
+            const auto executable = boost::process::v2::ext::exe(boost::process::v2::current_pid());
+            worker.child = boost::process::v2::process(_io_context, executable,
+                {worker_mode_argument}, boost::process::v2::process_stdio{
+                    worker.input, worker.output, {}});
+            if (!retry) break;
+        }
     }
 
     const auto stop = ipc::encode_stop_frame();
@@ -197,7 +240,7 @@ void Master::run()
                 worker->input.close(ignored);
                 worker->output.close(ignored);
                 worker->child.terminate(ignored);
-                // TODO: Restart failed worker slots; do not retry jobs yet.
+                // Recovery itself failed; this slot cannot continue.
             });
     }
     _io_context.run();

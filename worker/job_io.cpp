@@ -78,7 +78,7 @@ void write_file(const fs::path& root, const WorkerResult& result, bool overwrite
 }
 } // namespace
 
-void execute_job(Worker& worker, const WorkerJob& job, std::uint64_t id)
+void execute_job(Worker& worker, const WorkerJob& job, std::uint64_t id, const DecompileProgress& progress)
 {
     auto data = read_file(job.input);
     const auto relative = job.input.lexically_relative(job.input_root);
@@ -95,7 +95,7 @@ void execute_job(Worker& worker, const WorkerJob& job, std::uint64_t id)
         result.path = relative;
         break;
     case Operation::decompile:
-        result = worker.decompile(std::move(data));
+        result = worker.decompile(std::move(data), job.force_uncompyle6, progress);
         result.path = relative;
         result.path.replace_extension(".py");
         break;
