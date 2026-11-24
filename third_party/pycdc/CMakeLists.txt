@@ -24,7 +24,8 @@ add_library(pycdc_embed STATIC
     ${opcode_sources}
 )
 add_library(Pycdc::Pycdc ALIAS pycdc_embed)
-target_compile_features(pycdc_embed PUBLIC cxx_std_11)
+target_compile_features(pycdc_embed PUBLIC cxx_std_17)
+target_include_directories(pycdc_embed PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(pycdc_embed SYSTEM PUBLIC "${pycdc_source_SOURCE_DIR}")
 if(MSVC)
     target_compile_definitions(pycdc_embed PRIVATE _CRT_SECURE_NO_WARNINGS)

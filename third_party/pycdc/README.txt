@@ -15,8 +15,11 @@ patches.cmake applies the following embedding changes to build-tree sources:
 - Add a memory-reader entry point for .pyc input.
 - Throw on truncated reads instead of terminating the worker process.
 - Reset decompiler globals between scripts, including after exceptions.
+- Preserve numeric constant types, floating precision, component sign bits and
+  negative-literal precedence; see docs/numeric_rendering.md.
+  numeric_patches.cmake reapplies the checked-in numeric templates idempotently.
 
 The worker retains its adapter and the library stays resident. Module data,
 intern tables and ASTs are per-script. Calls within one process must remain
-single-threaded. Decompiled output still requires Python recompilation and
-verification; those pipeline steps are not implemented here.
+single-threaded. The worker recompiles and verifies decompiled output before
+accepting it. The upstream archive and its checksum remain unchanged.

@@ -69,3 +69,5 @@ void reset_decompiler_state() noexcept
 }
 ]=])
 endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/numeric_patches.cmake")
