@@ -1,6 +1,10 @@
 #pragma once
 
-#include "job.h"
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <vector>
 
 #include <memory>
 
@@ -8,6 +12,14 @@ namespace nxscriptpp {
 
 class Pycdc;
 class Rotor;
+
+using Buffer = std::vector<std::uint8_t>;
+
+struct WorkerResult {
+    Buffer data;
+    std::filesystem::path path; // Relative to the output root, never an absolute path.
+    std::optional<std::string> error;
+};
 
 class Worker {
 public:
@@ -17,7 +29,16 @@ public:
     Worker(const Worker&) = delete;
     Worker& operator=(const Worker&) = delete;
 
-    void process(const WorkerJob& job);
+    WorkerResult decrypt(Buffer data, const std::filesystem::path& encrypted_folder = {});
+    WorkerResult encrypt(Buffer data, const std::filesystem::path& relative_path,
+                         const std::optional<std::filesystem::path>& script_path = {});
+    WorkerResult deobfuscate(Buffer data);
+    WorkerResult obfuscate(Buffer data);
+    WorkerResult decompile(Buffer data);
+    WorkerResult compile(Buffer data, const std::filesystem::path& script_path);
+    WorkerResult unpack(Buffer data, const std::filesystem::path& encrypted_folder = {});
+    WorkerResult pack(Buffer data, const std::filesystem::path& relative_path,
+                      const std::optional<std::filesystem::path>& script_path = {});
 
     bool get_python_loaded() const noexcept;
     bool get_pycdc_loaded() const noexcept;

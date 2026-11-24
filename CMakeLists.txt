@@ -34,6 +34,7 @@ add_executable(nxscriptpp
     core_count.cpp
     ipc/protocol.cpp
     worker/worker.cpp
+    worker/job_io.cpp
     worker/tools/pycdc.cpp
     worker/tools/rotor.cpp
     worker/tools/opcode.cpp

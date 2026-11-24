@@ -1,5 +1,6 @@
 #include "worker_main.h"
 #include "worker.h"
+#include "job_io.h"
 #include "ipc/protocol.h"
 
 #include <cerrno>
@@ -125,7 +126,7 @@ int worker_main()
         const auto started = std::chrono::steady_clock::now();
         ipc::ResultWire result{message.id, std::nullopt};
         try {
-            worker.process(job);
+            execute_job(worker, job, message.id);
         } catch (const std::exception& error) {
             result.failure = ipc::Failure{ipc::FailureStage::processing, error.what()};
         } catch (...) {
