@@ -18,7 +18,7 @@ python_modules.tar.gz SHA-256: 766ffd00121ddc1b685e1c12aea9ec2effddf69c4f996b72b
 
 runtime.py and bootstrap.py are nxscriptpp integration code, not upstream patches.
 The fallback calls uncompyle6's in-memory code-object API. Its old verifier is NOT
-used; verification is native C++ in worker/tools/python_tools.cpp.
+used; verification is staged native C++ in worker/tools/verify.cpp.
 
 Regenerate worker/tools/python_resources.h with:
   python3 tools/generate_python_resources.py

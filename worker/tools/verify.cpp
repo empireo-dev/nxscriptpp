@@ -1,0 +1,500 @@
+#include "verify.h"
+#include "opcode_encode_tables.h"
+
+#include <Python.h>
+#include <code.h>
+
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <stdexcept>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+namespace nxscriptpp {
+namespace {
+using Status = VerificationStatus;
+using Stage = VerificationStage;
+using Result = VerificationResult;
+constexpr std::size_t absent = std::numeric_limits<std::size_t>::max();
+constexpr unsigned max_depth = 200;
+constexpr std::size_t max_slow_instructions = 250'000;
+constexpr std::size_t slow_work_budget = 2'000'000;
+
+constexpr bool absolute(unsigned op) { return op == 111 || op == 112 || op == 113 || op == 114 || op == 115 || op == 119; }
+constexpr bool relative(unsigned op) { return op == 93 || op == 110 || op == 120 || op == 121 || op == 122 || op == 143; }
+constexpr bool unconditional(unsigned op) { return op == 110 || op == 113; }
+constexpr bool names(unsigned op) { return op == 90 || op == 91 || op == 95 || op == 96 || op == 97 || op == 98 || op == 101 || op == 106 || op == 108 || op == 109 || op == 116; }
+
+PyObject* item(PyObject* tuple, unsigned index)
+{
+    if (!PyTuple_Check(tuple) || index >= static_cast<std::size_t>(PyTuple_GET_SIZE(tuple)))
+        throw std::runtime_error("bytecode operand indexes outside its table");
+    return PyTuple_GET_ITEM(tuple, index);
+}
+
+struct Instruction {
+    unsigned opcode;
+    unsigned argument;
+    std::size_t target = absent;
+    PyObject* value = nullptr; // Borrowed, resolved table entry, if applicable.
+};
+
+struct Program {
+    std::vector<Instruction> instructions;
+    bool graph_supported = true;
+};
+
+Program decode(PyCodeObject* code)
+{
+    if (!PyString_Check(code->co_code) || !PyTuple_Check(code->co_consts) ||
+        !PyTuple_Check(code->co_names) || !PyTuple_Check(code->co_varnames) ||
+        !PyTuple_Check(code->co_freevars) || !PyTuple_Check(code->co_cellvars))
+        throw std::runtime_error("invalid code-object fields");
+    const auto* data = reinterpret_cast<const unsigned char*>(PyString_AS_STRING(code->co_code));
+    const auto size = static_cast<std::size_t>(PyString_GET_SIZE(code->co_code));
+    Program result;
+    result.instructions.reserve(size / 2);
+    std::vector<std::size_t> boundaries;
+    boundaries.reserve(size / 2 + 1);
+    for (std::size_t offset = 0; offset < size;) {
+        boundaries.push_back(offset);
+        unsigned prefix = 0, op, arg = 0;
+        bool extended = false;
+        do {
+            op = data[offset++];
+            if (opcode_tables::encode_direct[op] == opcode_tables::unsupported_opcode)
+                throw std::runtime_error("undefined stock opcode during verification");
+            arg = 0;
+            if (op >= 90) {
+                if (size - offset < 2) throw std::runtime_error("truncated verified operand");
+                arg = prefix | data[offset] | unsigned(data[offset + 1]) << 8;
+                offset += 2;
+            } else if (extended) throw std::runtime_error("invalid extended operand");
+            if (op == 145) {
+                if (arg > 32767 || offset == size) throw std::runtime_error("invalid extended argument");
+                prefix = arg << 16;
+                extended = true;
+            }
+        } while (op == 145);
+        Instruction instruction{op, arg};
+        if (absolute(op) || relative(op)) {
+            const auto target = std::uint64_t{arg} + (relative(op) ? offset : 0);
+            if (target > size) throw std::runtime_error("verified jump outside bytecode");
+            instruction.target = static_cast<std::size_t>(target);
+        } else if (op == 100) instruction.value = item(code->co_consts, arg);
+        else if (names(op)) instruction.value = item(code->co_names, arg);
+        else if (op >= 124 && op <= 126) instruction.value = item(code->co_varnames, arg);
+        else if (op >= 135 && op <= 137) {
+            const auto cells = static_cast<unsigned>(PyTuple_GET_SIZE(code->co_cellvars));
+            instruction.value = arg < cells ? item(code->co_cellvars, arg) : item(code->co_freevars, arg - cells);
+        }
+        if (op == 107 && arg > 11) throw std::runtime_error("invalid comparison operand");
+        if (op == 130 && arg > 3) throw std::runtime_error("invalid raise operand");
+        // Implicit block-stack/exception/resumption edges need a richer model.
+        if (op == 80 || op == 81 || op == 86 || op == 87 || op == 88 ||
+            op == 119 || op == 120 || op == 121 || op == 122 || op == 143)
+            result.graph_supported = false;
+        result.instructions.push_back(instruction);
+    }
+    boundaries.push_back(size);
+    for (auto& instruction : result.instructions) {
+        if (instruction.target == absent) continue;
+        const auto it = std::lower_bound(boundaries.begin(), boundaries.end(), instruction.target);
+        if (it == boundaries.end() || *it != instruction.target)
+            throw std::runtime_error("invalid verified jump target");
+        instruction.target = static_cast<std::size_t>(it - boundaries.begin());
+    }
+    return result;
+}
+
+// Only compiler-style immutable constants are compared. In particular, equal
+// mutable lists can have different aliasing behavior and must not certify code.
+bool scalar(PyObject* value)
+{
+    return value == Py_None || value == Py_Ellipsis || PyBool_Check(value) ||
+        PyInt_CheckExact(value) || PyLong_CheckExact(value) || PyFloat_CheckExact(value) ||
+        PyComplex_CheckExact(value) || PyString_CheckExact(value) || PyUnicode_CheckExact(value);
+}
+
+std::vector<PyObject*> set_items(PyObject* value)
+{
+    struct Release { void operator()(PyObject* object) const { Py_XDECREF(object); } };
+    std::unique_ptr<PyObject, Release> iterator(PyObject_GetIter(value));
+    if (!iterator) { PyErr_Clear(); throw std::runtime_error("cannot iterate frozen constant"); }
+    std::vector<PyObject*> items;
+    items.reserve(static_cast<std::size_t>(PySet_Size(value)));
+    while (PyObject* item = PyIter_Next(iterator.get())) {
+        items.push_back(item); // The immutable set retains ownership.
+        Py_DECREF(item);
+    }
+    if (PyErr_Occurred()) { PyErr_Clear(); throw std::runtime_error("frozen constant iteration failed"); }
+    return items;
+}
+
+std::optional<std::size_t> literal_hash(PyObject* value, std::size_t& work, unsigned depth = 0)
+{
+    if (depth >= max_depth || work == 0) return {};
+    --work;
+    auto hash = std::hash<PyTypeObject*>{}(Py_TYPE(value));
+    const auto mix = [](std::size_t a, std::size_t b) { return std::rotl(a, 7) ^ b; };
+    if (PyTuple_CheckExact(value)) {
+        for (Py_ssize_t i = 0; i < PyTuple_GET_SIZE(value); ++i) {
+            const auto element = literal_hash(PyTuple_GET_ITEM(value, i), work, depth + 1);
+            if (!element) return {};
+            hash = mix(hash, *element);
+        }
+    } else if (PyFrozenSet_CheckExact(value)) {
+        for (PyObject* item : set_items(value)) {
+            const auto element = literal_hash(item, work, depth + 1);
+            if (!element) return {};
+            hash ^= std::rotl(*element, 7); // Order-independent, still checked by exact comparison.
+        }
+    } else if (PyFloat_CheckExact(value)) {
+        hash = mix(hash, std::hash<std::uint64_t>{}(std::bit_cast<std::uint64_t>(PyFloat_AS_DOUBLE(value))));
+    } else if (PyComplex_CheckExact(value)) {
+        const auto number = PyComplex_AsCComplex(value);
+        hash = mix(mix(hash, std::hash<std::uint64_t>{}(std::bit_cast<std::uint64_t>(number.real))),
+                          std::hash<std::uint64_t>{}(std::bit_cast<std::uint64_t>(number.imag)));
+    } else if (scalar(value)) {
+        const auto native = PyObject_Hash(value);
+        if (native == -1 && PyErr_Occurred()) { PyErr_Clear(); throw std::runtime_error("constant hashing failed"); }
+        hash = mix(hash, static_cast<std::size_t>(native));
+    } else return {};
+    return hash;
+}
+
+struct Pair {
+    PyObject* left;
+    PyObject* right;
+    bool operator==(const Pair&) const = default;
+};
+struct PairHash {
+    std::size_t operator()(const Pair& pair) const noexcept
+    {
+        return std::hash<PyObject*>{}(pair.left) ^ std::rotl(std::hash<PyObject*>{}(pair.right), 1);
+    }
+};
+
+// A view maps original instruction indices to canonical node indices. Only the
+// graph tier removes arbitrary unconditional transfers; the local tier removes
+// just NOPs and jumps that already target the next physical instruction.
+struct View {
+    std::vector<std::size_t> resolve;
+    std::vector<std::size_t> nodes;
+    bool acyclic_transfers = true;
+};
+
+View normalize(const Program& code, bool graph)
+{
+    const auto size = code.instructions.size();
+    View view;
+    view.resolve.assign(size + 1, absent);
+    view.resolve[size] = size;
+    std::vector<std::uint8_t> state(size, 0);
+    std::vector<std::size_t> chain;
+    for (std::size_t start = 0; start < size; ++start) {
+        if (view.resolve[start] != absent) continue;
+        auto current = start;
+        chain.clear();
+        while (view.resolve[current] == absent) {
+            if (state[current]) {
+                view.acyclic_transfers = false;
+                return view; // Never erase an infinite jump/NOP cycle.
+            }
+            const auto& instruction = code.instructions[current];
+            const bool skip = instruction.opcode == 9 || (unconditional(instruction.opcode) &&
+                              (graph || instruction.target == current + 1));
+            if (!skip) {
+                view.resolve[current] = current;
+                break;
+            }
+            state[current] = 1;
+            chain.push_back(current);
+            current = instruction.opcode == 9 ? current + 1 : instruction.target;
+        }
+        for (const auto index : chain) view.resolve[index] = view.resolve[current];
+    }
+    if (!graph) {
+        view.nodes.reserve(size);
+        for (std::size_t i = 0; i < size; ++i)
+            if (view.resolve[i] == i) view.nodes.push_back(i);
+    }
+    return view;
+}
+
+class Comparison {
+public:
+    Result code(PyCodeObject* left, PyCodeObject* right);
+
+private:
+    Result constant(PyObject* left, PyObject* right);
+    Result operand(const Instruction& left, const Instruction& right);
+    Result ordered(const Program& left, const Program& right);
+    Result local(const Program& left, const Program& right);
+    Result graph(const Program& left, const Program& right);
+    const Program& program(PyCodeObject* code);
+    bool spend(std::size_t work);
+
+    std::unordered_map<PyCodeObject*, Program> _programs;
+    std::unordered_map<Pair, Result, PairHash> _comparisons;
+    unsigned _depth = 0;
+    std::size_t _remaining_work = slow_work_budget;
+};
+
+Result same(Stage stage) { return {Status::same, stage, "matched supported operations and control flow"}; }
+Result mismatch(Stage stage) { return {Status::inconclusive, stage, "instruction structures do not match supported rules"}; }
+Stage higher(Stage a, Stage b) { return std::max(a, b); }
+
+const Program& Comparison::program(PyCodeObject* code)
+{
+    if (const auto it = _programs.find(code); it != _programs.end()) return it->second;
+    return _programs.emplace(code, decode(code)).first->second;
+}
+
+bool Comparison::spend(std::size_t work)
+{
+    if (work > _remaining_work) return false;
+    _remaining_work -= work;
+    return true;
+}
+
+Result Comparison::constant(PyObject* left, PyObject* right)
+{
+    if (_depth >= max_depth)
+        return {Status::inconclusive, Stage::exact, "constant/code comparison nesting limit reached"};
+    ++_depth;
+    struct Pop { unsigned& depth; ~Pop() { --depth; } } pop{_depth};
+    if (Py_TYPE(left) != Py_TYPE(right))
+        return {Status::different, Stage::exact, "constant types differ"};
+    if (PyCode_Check(left))
+        return code(reinterpret_cast<PyCodeObject*>(left), reinterpret_cast<PyCodeObject*>(right));
+    if (PyTuple_CheckExact(left)) {
+        if (PyTuple_GET_SIZE(left) != PyTuple_GET_SIZE(right))
+            return {Status::different, Stage::exact, "constant tuples differ"};
+        auto result = same(Stage::exact);
+        for (Py_ssize_t i = 0; i < PyTuple_GET_SIZE(left); ++i) {
+            const auto compared = constant(PyTuple_GET_ITEM(left, i), PyTuple_GET_ITEM(right, i));
+            if (!compared) return compared;
+            result.stage = higher(result.stage, compared.stage);
+        }
+        return result;
+    }
+    if (PyFrozenSet_CheckExact(left)) {
+        if (PySet_Size(left) != PySet_Size(right))
+            return {Status::different, Stage::exact, "frozen constant sets differ"};
+        std::unordered_multimap<std::size_t, PyObject*> candidates;
+        for (PyObject* value : set_items(right)) {
+            if (!spend(1)) return {Status::inconclusive, Stage::exact, "constant comparison budget exhausted"};
+            const auto hash = literal_hash(value, _remaining_work);
+            if (!hash) return {Status::inconclusive, Stage::exact, "unsupported frozen constant element or comparison limit reached"};
+            candidates.emplace(*hash, value);
+        }
+        for (PyObject* value : set_items(left)) {
+            const auto hash = literal_hash(value, _remaining_work);
+            if (!hash) return {Status::inconclusive, Stage::exact, "unsupported frozen constant element or comparison limit reached"};
+            const auto range = candidates.equal_range(*hash);
+            auto matched = candidates.end();
+            for (auto it = range.first; it != range.second; ++it) {
+                if (!spend(1)) return {Status::inconclusive, Stage::exact, "constant comparison budget exhausted"};
+                const auto compared = constant(value, it->second);
+                if (compared) { matched = it; break; }
+                if (compared.status == Status::inconclusive) return compared;
+            }
+            if (matched == candidates.end()) return {Status::different, Stage::exact, "frozen constant values/types differ"};
+            candidates.erase(matched);
+        }
+        return same(Stage::exact);
+    }
+    if (!scalar(left)) return {Status::inconclusive, Stage::exact, "unsupported or mutable constant type"};
+    bool equal;
+    if (PyFloat_Check(left)) {
+        const double a = PyFloat_AS_DOUBLE(left), b = PyFloat_AS_DOUBLE(right);
+        equal = std::memcmp(&a, &b, sizeof(double)) == 0;
+    } else if (PyComplex_Check(left)) {
+        const auto a = PyComplex_AsCComplex(left), b = PyComplex_AsCComplex(right);
+        equal = std::memcmp(&a.real, &b.real, sizeof(double)) == 0 &&
+                std::memcmp(&a.imag, &b.imag, sizeof(double)) == 0;
+    } else {
+        const int compared = PyObject_RichCompareBool(left, right, Py_EQ);
+        if (compared < 0) {
+            PyErr_Clear();
+            throw std::runtime_error("Python constant comparison failed");
+        }
+        equal = compared != 0;
+    }
+    return equal ? same(Stage::exact) : Result{Status::different, Stage::exact, "constant or referenced name differs"};
+}
+
+Result Comparison::operand(const Instruction& left, const Instruction& right)
+{
+    if (left.value && right.value) return constant(left.value, right.value);
+    if (left.value || right.value) return mismatch(Stage::exact);
+    if (left.target != absent && right.target != absent) return same(Stage::exact); // Caller compares destinations.
+    return left.argument == right.argument ? same(Stage::exact) :
+        Result{Status::different, Stage::exact, "instruction operands differ"};
+}
+
+Result Comparison::ordered(const Program& left, const Program& right)
+{
+    if (left.instructions.size() != right.instructions.size()) return mismatch(Stage::exact);
+    auto result = same(Stage::exact);
+    for (std::size_t i = 0; i < left.instructions.size(); ++i) {
+        const auto& a = left.instructions[i];
+        const auto& b = right.instructions[i];
+        if (a.opcode != b.opcode || a.target != b.target) return mismatch(Stage::exact);
+        const auto compared = operand(a, b);
+        if (!compared) return compared;
+        result.stage = higher(result.stage, compared.stage);
+    }
+    return result;
+}
+
+Result Comparison::local(const Program& left, const Program& right)
+{
+    const auto a = normalize(left, false), b = normalize(right, false);
+    if (!a.acyclic_transfers || !b.acyclic_transfers || a.nodes.size() != b.nodes.size())
+        return mismatch(Stage::normalized);
+    const auto ranks = [](const View& view, std::size_t size) {
+        std::vector<std::size_t> rank(size + 1, absent);
+        rank[size] = view.nodes.size();
+        for (std::size_t i = 0; i < view.nodes.size(); ++i) rank[view.nodes[i]] = i;
+        return rank;
+    };
+    const auto ar = ranks(a, left.instructions.size()), br = ranks(b, right.instructions.size());
+    auto result = same(Stage::normalized);
+    for (std::size_t i = 0; i < a.nodes.size(); ++i) {
+        const auto& x = left.instructions[a.nodes[i]];
+        const auto& y = right.instructions[b.nodes[i]];
+        const auto xop = unconditional(x.opcode) ? 113 : x.opcode;
+        const auto yop = unconditional(y.opcode) ? 113 : y.opcode;
+        if (xop != yop) return mismatch(Stage::normalized);
+        if (x.target != absent && y.target != absent && ar[a.resolve[x.target]] != br[b.resolve[y.target]])
+            return mismatch(Stage::normalized);
+        const auto compared = operand(x, y);
+        if (!compared) return {compared.status, higher(Stage::normalized, compared.stage), compared.reason};
+        result.stage = higher(result.stage, compared.stage);
+    }
+    return result;
+}
+
+struct Successors {
+    std::array<std::size_t, 2> nodes{};
+    unsigned count = 0;
+};
+
+Successors successors(const Program& code, std::size_t index, const View& view)
+{
+    const auto& instruction = code.instructions[index];
+    const auto next = view.resolve[index + 1];
+    if (instruction.opcode == 83 || instruction.opcode == 130) return {};
+    if (instruction.opcode == 114) return {{{view.resolve[instruction.target], next}}, 2}; // False, true.
+    if (instruction.opcode == 115) return {{{next, view.resolve[instruction.target]}}, 2};
+    // Keep short-circuit and iterator edge roles, including their distinct stack effects.
+    if (instruction.opcode == 111 || instruction.opcode == 112 || instruction.opcode == 93)
+        return {{{next, view.resolve[instruction.target]}}, 2}; // Fallthrough, taken.
+    return {{{next, 0}}, 1};
+}
+
+Result Comparison::graph(const Program& left, const Program& right)
+{
+    const auto a = normalize(left, true), b = normalize(right, true);
+    if (!a.acyclic_transfers || !b.acyclic_transfers)
+        return {Status::inconclusive, Stage::control_flow, "cyclic jump-only detour is not normalized"};
+    const auto an = left.instructions.size(), bn = right.instructions.size();
+    std::vector<std::size_t> forward(an + 1, absent), reverse(bn + 1, absent);
+    std::vector<std::pair<std::size_t, std::size_t>> pending;
+    pending.emplace_back(a.resolve[0], b.resolve[0]);
+    auto result = same(Stage::control_flow);
+    while (!pending.empty()) {
+        const auto [i, j] = pending.back(); pending.pop_back();
+        if (!spend(1)) return {Status::inconclusive, Stage::control_flow, "verification work budget exhausted"};
+        if (forward[i] != absent || reverse[j] != absent) {
+            if (forward[i] != j || reverse[j] != i) return mismatch(Stage::control_flow);
+            continue;
+        }
+        forward[i] = j; reverse[j] = i;
+        if (i == an || j == bn) {
+            if (i != an || j != bn) return mismatch(Stage::control_flow);
+            continue;
+        }
+        const auto& x = left.instructions[i];
+        const auto& y = right.instructions[j];
+        // POP_JUMP_IF_TRUE/FALSE have identical stack effects; compare false/true
+        // successors instead of physical taken/fallthrough spelling.
+        const auto xop = x.opcode == 115 ? 114 : x.opcode;
+        const auto yop = y.opcode == 115 ? 114 : y.opcode;
+        if (xop != yop) return mismatch(Stage::control_flow);
+        const auto compared = operand(x, y);
+        if (!compared) return {compared.status, higher(Stage::control_flow, compared.stage), compared.reason};
+        result.stage = higher(result.stage, compared.stage);
+        const auto xs = successors(left, i, a), ys = successors(right, j, b);
+        if (xs.count != ys.count) return mismatch(Stage::control_flow);
+        for (unsigned edge = 0; edge < xs.count; ++edge)
+            pending.emplace_back(xs.nodes[edge], ys.nodes[edge]);
+    }
+    return result;
+}
+
+Result Comparison::code(PyCodeObject* left, PyCodeObject* right)
+{
+    const Pair pair{reinterpret_cast<PyObject*>(left), reinterpret_cast<PyObject*>(right)};
+    if (const auto it = _comparisons.find(pair); it != _comparisons.end()) return it->second;
+    if (_depth >= max_depth)
+        return {Status::inconclusive, Stage::exact, "nested-code verification depth limit reached"};
+    ++_depth;
+    struct Pop { unsigned& depth; ~Pop() { --depth; } } pop{_depth};
+    const auto& a = program(left);
+    const auto& b = program(right);
+    // A pending entry also prevents recursive constant/code cycles from succeeding.
+    _comparisons.emplace(pair, Result{Status::inconclusive, Stage::exact, "recursive code constants"});
+    const auto finish = [&](Result result) { _comparisons[pair] = result; return result; };
+    if (left->co_argcount != right->co_argcount || left->co_nlocals != right->co_nlocals || left->co_flags != right->co_flags)
+        return finish({Status::different, Stage::exact, "code argument/local layout or flags differ"});
+    Stage metadata_stage = Stage::exact;
+    for (const auto& [x, y] : {Pair{left->co_name, right->co_name}, Pair{left->co_varnames, right->co_varnames},
+                              Pair{left->co_freevars, right->co_freevars}, Pair{left->co_cellvars, right->co_cellvars}}) {
+        const auto compared = constant(x, y);
+        if (!compared) return finish(compared);
+        metadata_stage = higher(metadata_stage, compared.stage);
+    }
+    // Function docs are stored outside the instruction stream. Module/class docs
+    // are ordinary STORE_NAME operations, not necessarily constant-pool slot zero.
+    if (left->co_flags & CO_NEWLOCALS) {
+        const auto doc = [](PyCodeObject* code) -> PyObject* {
+            PyObject* value = PyTuple_GET_SIZE(code->co_consts) ? item(code->co_consts, 0) : Py_None;
+            return PyString_Check(value) || PyUnicode_Check(value) ? value : Py_None;
+        };
+        const auto compared = constant(doc(left), doc(right));
+        if (!compared) return finish(compared);
+    }
+    auto result = ordered(a, b);
+    if (result) { result.stage = higher(result.stage, metadata_stage); return finish(result); }
+    if (a.instructions.size() > max_slow_instructions || b.instructions.size() > max_slow_instructions ||
+        !spend(a.instructions.size() + b.instructions.size()))
+        return finish({Status::inconclusive, Stage::normalized, "slow verification size/work limit reached"});
+    result = local(a, b);
+    if (result) { result.stage = higher(result.stage, metadata_stage); return finish(result); }
+    if (!a.graph_supported || !b.graph_supported)
+        return finish({Status::inconclusive, Stage::control_flow, "implicit block/exception/generator flow requires exact or local matching"});
+    if (!spend(a.instructions.size() + b.instructions.size()))
+        return finish({Status::inconclusive, Stage::control_flow, "verification work budget exhausted"});
+    result = graph(a, b);
+    result.stage = higher(result.stage, metadata_stage);
+    return finish(result);
+}
+} // namespace
+
+VerificationResult verify_code_objects(PyObject* original, PyObject* rebuilt)
+{
+    if (!original || !rebuilt || !PyCode_Check(original) || !PyCode_Check(rebuilt))
+        throw std::invalid_argument("verification requires two code objects");
+    Comparison comparison;
+    return comparison.code(reinterpret_cast<PyCodeObject*>(original), reinterpret_cast<PyCodeObject*>(rebuilt));
+}
+} // namespace nxscriptpp

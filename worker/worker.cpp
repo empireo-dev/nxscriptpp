@@ -275,13 +275,19 @@ WorkerResult Worker::decompile(Buffer data)
         constexpr std::string_view cookie = "# coding: utf-8\n";
         source.insert(source.begin(), cookie.begin(), cookie.end());
     }
-    if (_python_tools->verify(original, source))
+    const auto fast_verification = _python_tools->verify(original, source);
+    if (fast_verification)
         return {std::move(source), {}, {}};
-    // Only a completed, negative comparison selects the fallback. Tool errors
-    // escape to the surrounding process loop and reject the job immediately.
+    // Both different and inconclusive comparisons select the fallback. Tool
+    // errors escape to the process loop and reject the job immediately.
     source = _python_tools->decompile(original);
-    if (!_python_tools->verify(original, source))
-        throw std::runtime_error("verification failed after pycdc and uncompyle6; investigate this file");
+    const auto fallback_verification = _python_tools->verify(original, source);
+    if (!fallback_verification) {
+        const auto status = fallback_verification.status == VerificationStatus::inconclusive
+            ? "inconclusive" : "failed";
+        throw std::runtime_error(std::string("verification ") + status +
+            " after pycdc and uncompyle6: " + fallback_verification.reason + "; investigate this file");
+    }
     return {std::move(source), {}, {}};
 }
 WorkerResult Worker::compile(Buffer data, const fs::path& script_path)

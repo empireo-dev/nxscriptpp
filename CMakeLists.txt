@@ -35,6 +35,7 @@ add_executable(nxscriptpp
     ipc/protocol.cpp
     worker/worker.cpp
     worker/job_io.cpp
+    worker/tools/verify.cpp
     worker/tools/python_tools.cpp
     worker/tools/pycdc.cpp
     worker/tools/rotor.cpp
@@ -60,6 +61,7 @@ if(NXSCRIPTPP_BUILD_TESTS)
     add_test(NAME opcode_restoration COMMAND opcode_tests)
     add_executable(python_tests
         tests/python_test.cpp
+        worker/tools/verify.cpp
         worker/tools/python_tools.cpp
         worker/tools/marshal.cpp
     )
@@ -67,4 +69,9 @@ if(NXSCRIPTPP_BUILD_TESTS)
     target_include_directories(python_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(python_tests PRIVATE Python273::Python ZLIB::ZLIBSTATIC)
     add_test(NAME python_tools COMMAND python_tests)
+    add_executable(verify_tests tests/verify_test.cpp worker/tools/verify.cpp)
+    target_compile_features(verify_tests PRIVATE cxx_std_23)
+    target_include_directories(verify_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(verify_tests PRIVATE Python273::Python)
+    add_test(NAME staged_verification COMMAND verify_tests)
 endif()

@@ -1,4 +1,5 @@
 #pragma once
+#include "verify.h"
 #include <cstdint>
 #include <memory>
 #include <span>
@@ -10,7 +11,7 @@ public:
     PythonTools();
     ~PythonTools();
     std::vector<std::uint8_t> compile(std::span<const std::uint8_t> source, const std::string& filename);
-    bool verify(std::span<const std::uint8_t> original, std::span<const std::uint8_t> source);
+    VerificationResult verify(std::span<const std::uint8_t> original, std::span<const std::uint8_t> source);
     std::vector<std::uint8_t> decompile(std::span<const std::uint8_t> original);
 private:
     struct State;

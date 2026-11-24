@@ -7,6 +7,9 @@
 using Bytes = std::vector<std::uint8_t>;
 Bytes data(const std::string& text) { return {text.begin(), text.end()}; }
 void require(bool value, const char* message) { if (!value) throw std::runtime_error(message); }
+void require(nxscriptpp::VerificationResult value, const char* message) {
+    require(static_cast<bool>(value), message);
+}
 int main() {
     Py_FrozenFlag = 1; Py_IgnoreEnvironmentFlag = 1; Py_NoSiteFlag = 1; Py_DontWriteBytecodeFlag = 1;
     Py_InitializeEx(0);
