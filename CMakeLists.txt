@@ -36,9 +36,24 @@ add_executable(nxscriptpp
     worker/worker.cpp
     worker/tools/pycdc.cpp
     worker/tools/rotor.cpp
+    worker/tools/opcode.cpp
+    worker/tools/marshal.cpp
     third_party/rotor/rotor_core.c
     worker/worker_main.cpp
 )
 target_compile_features(nxscriptpp PRIVATE cxx_std_23)
 target_include_directories(nxscriptpp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(nxscriptpp PRIVATE CLI11::CLI11 Boost::asio Boost::process Python273::Python Pycdc::Pycdc ZLIB::ZLIBSTATIC)
+
+option(NXSCRIPTPP_BUILD_TESTS "Build focused native transformation tests" OFF)
+if(NXSCRIPTPP_BUILD_TESTS)
+    enable_testing()
+    add_executable(opcode_tests
+        tests/opcode_test.cpp
+        worker/tools/opcode.cpp
+        worker/tools/marshal.cpp
+    )
+    target_compile_features(opcode_tests PRIVATE cxx_std_23)
+    target_include_directories(opcode_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME opcode_restoration COMMAND opcode_tests)
+endif()
