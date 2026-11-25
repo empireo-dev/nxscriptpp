@@ -1,11 +1,13 @@
 #include "master.h"
 #include "ipc/protocol.h"
+#include "run_observer.h"
 
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/read.hpp>
 #include <boost/asio/redirect_error.hpp>
 #include <boost/asio/write.hpp>
 #include <boost/asio/use_awaitable.hpp>
+#include <boost/asio/detached.hpp>
 
 #include <boost/asio/readable_pipe.hpp>
 #include <boost/asio/writable_pipe.hpp>
@@ -22,6 +24,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <iostream>
 
 namespace nxscriptpp {
 
@@ -29,6 +32,7 @@ struct Master::WorkerSlot {
     std::size_t id;
     boost::asio::writable_pipe input;
     boost::asio::readable_pipe output;
+    std::shared_ptr<boost::asio::readable_pipe> diagnostics;
     boost::process::v2::process child;
     std::optional<std::uint64_t> current_job;
     DecompileStage stage = DecompileStage::complete;
@@ -37,8 +41,9 @@ struct Master::WorkerSlot {
     WorkerSlot(boost::asio::io_context& context, std::size_t worker_id,
                const std::filesystem::path& executable)
         : id(worker_id), input(context), output(context),
+          diagnostics(std::make_shared<boost::asio::readable_pipe>(context)),
           child(context, executable, {worker_mode_argument},
-                boost::process::v2::process_stdio{input, output, {}})
+                boost::process::v2::process_stdio{input, output, *diagnostics})
     {
     }
 };
@@ -138,11 +143,29 @@ void Master::record_result(ipc::ResultWire result, std::optional<std::size_t> wo
 {
     _statistics.complete(worker, _jobs.at(result.id).path, result);
     _results.push_back(std::move(result));
+    if (_observer) _observer->completed(_statistics, worker, _results.back().failure.has_value());
+}
+
+boost::asio::awaitable<void> Master::drain_diagnostics(
+    std::shared_ptr<boost::asio::readable_pipe> pipe, std::size_t worker)
+{
+    std::array<char, 4096> buffer;
+    for (;;) {
+        boost::system::error_code error;
+        const auto size = co_await pipe->async_read_some(boost::asio::buffer(buffer),
+            boost::asio::redirect_error(boost::asio::use_awaitable, error));
+        if (size) {
+            if (_observer) _observer->diagnostic(worker, std::string_view(buffer.data(), size));
+            else std::cerr.write(buffer.data(), static_cast<std::streamsize>(size));
+        }
+        if (error) break;
+    }
 }
 
 boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
 {
     namespace asio = boost::asio;
+    asio::co_spawn(_io_context, drain_diagnostics(worker.diagnostics, worker.id), asio::detached);
     const auto input = std::filesystem::absolute(_options.input);
     const auto input_root = std::filesystem::is_directory(input) ? input : input.parent_path();
     const auto output_root = std::filesystem::absolute(_options.output);
@@ -234,10 +257,12 @@ boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
             // Replace the process, keeping the same logical worker slot and cap.
             worker.input = asio::writable_pipe(_io_context);
             worker.output = asio::readable_pipe(_io_context);
+            worker.diagnostics = std::make_shared<asio::readable_pipe>(_io_context);
             const auto executable = boost::process::v2::ext::exe(boost::process::v2::current_pid());
             worker.child = boost::process::v2::process(_io_context, executable,
                 {worker_mode_argument}, boost::process::v2::process_stdio{
-                    worker.input, worker.output, {}});
+                    worker.input, worker.output, *worker.diagnostics});
+            asio::co_spawn(_io_context, drain_diagnostics(worker.diagnostics, worker.id), asio::detached);
             _statistics.record_restart(worker.id);
             if (!retry) break;
         }
@@ -252,12 +277,12 @@ boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
         throw std::runtime_error("worker exited with status " + std::to_string(exit_code));
 }
 
-void Master::run()
+void Master::run(RunObserver* observer)
 {
     if (_jobs.empty()) {
         _statistics.start();
         _statistics.finish();
-        // TODO: Report that no inputs qualify when the UI is added.
+        if (observer) { observer->start(_io_context, _statistics); observer->stop(); observer->finish(_statistics); }
         return;
     }
     if (!_workers_initialized)
@@ -282,13 +307,17 @@ void Master::run()
         _unverified_root = reserve("_unverified");
     _results.reserve(_jobs.size());
     _statistics.start();
+    _observer = observer;
+    if (_observer) _observer->start(_io_context, _statistics);
 
     std::exception_ptr first_worker_error;
+    auto active_workers = _workers.size();
     // All queue and result updates happen on this single Asio event-loop thread.
     for (const auto& slot : _workers) {
         auto* worker = slot.get();
         boost::asio::co_spawn(_io_context, dispatch_worker(*worker),
-            [this, worker, &first_worker_error](std::exception_ptr error) {
+            [this, worker, &first_worker_error, &active_workers](std::exception_ptr error) {
+                if (--active_workers == 0 && _observer) _observer->stop();
                 if (!error)
                     return;
                 if (!first_worker_error)
@@ -321,6 +350,8 @@ void Master::run()
             ipc::Failure{ipc::FailureStage::communication, "no workers available"}}, std::nullopt);
     }
     _statistics.finish();
+    if (_observer) _observer->finish(_statistics);
+    _observer = nullptr;
     if (first_worker_error)
         std::rethrow_exception(first_worker_error);
 }

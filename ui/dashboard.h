@@ -1,0 +1,28 @@
+#pragma once
+#include "run_observer.h"
+#include "heartbeat.h"
+#include "terminal.h"
+#include <boost/asio/steady_timer.hpp>
+#include <memory>
+namespace nxscriptpp::ui {
+// Pure layout function also used by deterministic tests and preview tooling.
+std::vector<std::string> render_dashboard(const RunStatistics&, const std::vector<HeartbeatUI>&,
+    std::size_t width, bool unicode, bool color, bool final);
+class Dashboard : public RunObserver {
+public:
+    void start(boost::asio::io_context&,const RunStatistics&) noexcept override;
+    void completed(const RunStatistics&,std::optional<std::size_t>,bool) noexcept override;
+    void diagnostic(std::size_t,std::string_view) noexcept override;
+    void stop() noexcept override;
+    void finish(const RunStatistics&) noexcept override;
+private:
+    void schedule();
+    void draw(bool final);
+    Terminal _terminal;
+    std::unique_ptr<boost::asio::steady_timer> _timer;
+    const RunStatistics* _statistics=nullptr;
+    std::vector<HeartbeatUI> _hearts;
+    std::vector<std::string> _diagnostics;
+    bool _calibrated=false, _stopped=false;
+};
+}

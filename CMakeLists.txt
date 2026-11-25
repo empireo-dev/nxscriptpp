@@ -32,6 +32,10 @@ add_executable(nxscriptpp
     options.cpp
     master.cpp
     core_count.cpp
+    ui/dashboard.cpp
+    ui/heartbeat.cpp
+    ui/terminal.cpp
+    ui/text.cpp
     ipc/protocol.cpp
     worker/worker.cpp
     worker/job_io.cpp
@@ -46,12 +50,24 @@ add_executable(nxscriptpp
     worker/worker_main.cpp
 )
 target_compile_features(nxscriptpp PRIVATE cxx_std_23)
+target_compile_options(nxscriptpp PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
 target_include_directories(nxscriptpp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(nxscriptpp PRIVATE CLI11::CLI11 Boost::asio Boost::process Python273::Python Pycdc::Pycdc ZLIB::ZLIBSTATIC)
 
 option(NXSCRIPTPP_BUILD_TESTS "Build focused native transformation tests" OFF)
 if(NXSCRIPTPP_BUILD_TESTS)
     enable_testing()
+    add_executable(ui_tests tests/ui_test.cpp ui/dashboard.cpp ui/heartbeat.cpp ui/terminal.cpp ui/text.cpp)
+    target_compile_features(ui_tests PRIVATE cxx_std_23)
+    target_compile_options(ui_tests PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
+    target_include_directories(ui_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(ui_tests PRIVATE Boost::asio)
+    add_test(NAME terminal_dashboard COMMAND ui_tests)
+    add_executable(ui_preview tools/preview_ui.cpp ui/dashboard.cpp ui/heartbeat.cpp ui/terminal.cpp ui/text.cpp)
+    target_compile_features(ui_preview PRIVATE cxx_std_23)
+    target_compile_options(ui_preview PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
+    target_include_directories(ui_preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(ui_preview PRIVATE Boost::asio)
     add_executable(statistics_tests tests/statistics_test.cpp)
     target_compile_features(statistics_tests PRIVATE cxx_std_23)
     target_include_directories(statistics_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")

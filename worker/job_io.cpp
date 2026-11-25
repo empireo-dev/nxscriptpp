@@ -93,20 +93,21 @@ ipc::ResultWire execute_job(Worker& worker, const WorkerJob& job, std::uint64_t 
         if (progress) progress(stage, path);
     };
     try {
+        update(ProcessingStage::read, {});
         auto data = read_file(job.input);
         WorkerResult result;
         switch (job.operation) {
         case Operation::decrypt:
-            current = ProcessingStage::decrypt;
+            update(ProcessingStage::decrypt, {});
             result = worker.decrypt(std::move(data), relative.parent_path()); break;
         case Operation::encrypt:
-            current = ProcessingStage::encrypt;
+            update(ProcessingStage::encrypt, {});
             result = worker.encrypt(std::move(data), relative, job.script_path); break;
         case Operation::deobfuscate:
-            current = ProcessingStage::deobfuscate;
+            update(ProcessingStage::deobfuscate, relative);
             result = worker.deobfuscate(std::move(data)); result.path = relative; break;
         case Operation::obfuscate:
-            current = ProcessingStage::obfuscate;
+            update(ProcessingStage::obfuscate, relative);
             result = worker.obfuscate(std::move(data)); result.path = relative; break;
         case Operation::decompile:
             current = ProcessingStage::pycdc;
@@ -115,8 +116,8 @@ ipc::ResultWire execute_job(Worker& worker, const WorkerJob& job, std::uint64_t 
             result.path = report.output_path;
             break;
         case Operation::compile:
-            current = ProcessingStage::compile;
             report.output_path = relative; report.output_path.replace_extension(".pyc");
+            update(ProcessingStage::compile, report.output_path);
             result = worker.compile(std::move(data), job.script_path.value_or(relative)); break;
         case Operation::unpack:
             result = worker.unpack(std::move(data), relative.parent_path(), job.force_uncompyle6,
@@ -152,7 +153,7 @@ ipc::ResultWire execute_job(Worker& worker, const WorkerJob& job, std::uint64_t 
             }
             return report;
         }
-        current = ProcessingStage::write;
+        update(ProcessingStage::write, report.output_path);
         report.skipped = !write_file(job.output_root, result, job.overwrite, id);
     } catch (const VerificationRejected& error) {
         report.failure = ipc::Failure{ipc::FailureStage::processing, error.what(), ProcessingStage::verify_uncompyle6};

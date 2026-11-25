@@ -1,8 +1,8 @@
 # Master statistics for the UI
 
 `Master::get_statistics()` returns a const reference to the run's `RunStatistics`.
-Read it on the same Asio event-loop thread that dispatches jobs, for example in a
-future UI refresh timer. It is live state, not a thread-safe snapshot. No rendering
+Read it on the same Asio event-loop thread that dispatches jobs, as the
+dashboard refresh timer does. It is live state, not a thread-safe snapshot. No rendering
 or heartbeat code is implemented here.
 
 - `get_total()`, `get_counts()` and `get_progress()` provide discovered jobs,

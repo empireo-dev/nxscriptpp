@@ -4,7 +4,8 @@
 
 Finish the complete nxscriptpp application flow before further decompiler fixes.
 Pack/unpack, artifact routing and their master/IPC integration are implemented.
-Shared run statistics are implemented; next: lifecycle review, then UI last.
+Shared run statistics and the terminal UI are implemented; next: lifecycle and
+final integration/release review.
 Once the app works end to end, resume pycdcplus fixes toward 85% verified direct
 acceptance, then prioritize uncompyle6 repairs and investigate verifier limits.
 Use compile-plus-native-verification acceptance, not merely syntactically valid
@@ -79,7 +80,7 @@ Earlier audit outputs and cached prepared inputs stay under ignored build/audits
   fail verification. No standalone `_failed` intermediates. Existing trees stay.
 - Resolved output/artifact paths, stage/category and explicit skipped status in
   results and IPC; progress carries the recovered script path.
-- Idle worker exits on IPC EOF, normal stop/reap path, eleven focused CTest suites,
+- Idle worker exits on IPC EOF, normal stop/reap path, twelve focused CTest suites,
   including real multiprocess compound flows and bounded crash recovery.
 
 These are implemented foundations, not a claim of final cross-platform release
@@ -119,7 +120,7 @@ See [path/artifact contracts](worker_paths.md) and the updated
 - Shared total/per-worker/folder counts, retry-inclusive average times, current
   files/stages, errors, progress, elapsed time and recent-throughput ETA are now
   exposed by Master::get_statistics(). See [statistics.md](statistics.md).
-  UI rendering and heartbeat observation remain to be implemented.
+  The UI observes these statistics on the same event loop; see [ui.md](ui.md).
 - Keep empty input a normal completion and display the explanatory message later.
 - Review graceful shutdown/parent loss on both platforms. EOF works when idle;
   prompt termination of a busy worker after hard parent death is not an explicit
@@ -127,11 +128,13 @@ See [path/artifact contracts](worker_paths.md) and the updated
 
 ### 4. Implement UI last
 
-The ui directory/rendering dependency is absent. Design.md describes a terminal
-dashboard: logo, overall progress/ETA, worker rows, folder totals, stage errors,
-heartbeat animation/calibration and independent Asio refresh timing. FTXUI remains
-only a candidate, not an installed dependency. Ordinary worker diagnostics
-currently inherit stderr; integrate their routing with the dashboard.
+Implemented in `ui/`: adaptive terminal dashboard, totals/ETA, stable worker rows,
+all folder rows, retained final errors, automatic plain reporting, independent
+50 ms refresh and weighted heartbeat animation with one-time calibration at 64
+completions. Master supplies a transport-neutral RunObserver and drains worker
+stderr separately. No FTXUI dependency or second event loop was needed. A simulated
+`ui_preview` target supports visual tuning. Native Windows validation and broader
+final integration remain. See [UI behavior and checks](ui.md).
 
 ### 5. Final integration/release checks
 

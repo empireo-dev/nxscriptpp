@@ -2,6 +2,7 @@
 #include "core_count.h"
 #include "options.h"
 #include "worker/worker_main.h"
+#include "ui/dashboard.h"
 
 #include <CLI11.hpp>
 
@@ -26,7 +27,8 @@ int main(int argc, char** argv)
         nxscriptpp::Master master{std::move(options), max_core_count};
         const auto core_count = nxscriptpp::eval_core_count(master.get_jobs(), max_core_count);
         master.init_workers(core_count);
-        master.run();
+        nxscriptpp::ui::Dashboard dashboard;
+        master.run(&dashboard);
         return std::any_of(master.get_results().begin(), master.get_results().end(),
             [](const auto& result) { return result.failure.has_value(); }) ? 1 : 0;
     } 

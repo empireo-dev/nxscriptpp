@@ -44,7 +44,7 @@ The application-specific **IPC protocol** defines what the bytes mean. IPC means
 
 ### The communication channels
 
-Each child has its own pair of one-way pipes:
+Each child has two one-way framed IPC pipes and a separate diagnostic pipe:
 
 ```mermaid
 flowchart LR
@@ -52,7 +52,8 @@ flowchart LR
     I --> W[Worker process]
     W -->|Result frames through saved output handle| O[Master readable pipe]
     O --> M
-    W -->|Diagnostics through stderr| T[Terminal]
+    W -->|Diagnostics through stderr| D[Master diagnostic pipe]
+    D -->|Captured by UI or forwarded to stderr| M
 ```
 
 The names `worker.input` and `worker.output` describe the child's direction:
@@ -61,8 +62,9 @@ The names `worker.input` and `worker.output` describe the child's direction:
 | --- | --- | --- | --- |
 | `input` | `writable_pipe` | Write requests | Child stdin |
 | `output` | `readable_pipe` | Read results | Initially child stdout; then a private saved handle |
+| `diagnostics` | `readable_pipe` | Drain tool output | Child stderr |
 
-The master's own stdin and stdout are not consumed by these connections. A future master UI can still use the terminal.
+The master's own stdin and stdout are not consumed by these connections. The master dashboard uses the terminal independently of worker IPC.
 
 ## 2. How `init_workers()` sets up the pool
 
@@ -124,7 +126,7 @@ child(context, executable, {worker_mode_argument},
       boost::process::v2::process_stdio{input, output, {}})
 ```
 
-Constructing `child` launches the OS process. `process_stdio` connects stdin and stdout to the pipes; the default third binding inherits stderr from the parent. Boost handles the corresponding pipe connections during launch.
+Constructing `child` launches the OS process. `process_stdio` connects stdin and stdout to the pipes; the third binding connects stderr to its own diagnostic pipe. A separate coroutine drains it, preventing verbose tools from blocking on a full pipe. Boost handles the corresponding pipe connections during launch.
 
 The child starts immediately. It does not wait for the master to call `_io_context.run()` before entering its own `main()`.
 
@@ -280,8 +282,8 @@ The resulting routing is:
 
 ```text
 protocol writer -> private ostream -> saved descriptor -> master
-ordinary stdout -> stderr                             -> terminal
-ordinary stderr                                       -> terminal
+ordinary stdout -> stderr                             -> diagnostic pipe
+ordinary stderr                                       -> diagnostic pipe
 ```
 
 The custom stream buffer is an adapter between two I/O interfaces. It is not an additional process or communication channel.
@@ -369,7 +371,7 @@ stop-before-present flag: 1 byte
 optional stop-before stage: 1 byte
 ```
 
-A progress payload contains its one-byte message type, eight-byte job ID, one-byte ProcessingStage, and output-relative path (empty until known). Compound commands report before each tool stage; standalone decompile reports its backend. The uncompyle6 stage includes recompilation and verification inside PythonTools.
+A progress payload contains its one-byte message type, eight-byte job ID, one-byte ProcessingStage, and output-relative path (empty until known). Compound commands report before each tool stage; standalone commands report reads, their tool stage/backend and publication. The uncompyle6 stage includes recompilation and verification inside PythonTools.
 
 A result payload contains:
 
@@ -470,3 +472,7 @@ The completion lambda captures `[this, worker, &first_worker_error]`:
 That reference remains valid because `run()` stays inside `_io_context.run()` while these tasks and completion handlers execute. The slots and `Master` also remain alive throughout this interval.
 
 A useful reading order in the editor is `main()` -> `init_workers()` -> `WorkerSlot` constructor -> `Master::run()` -> `dispatch_worker()` -> `worker_main()` -> protocol helpers. Follow one job from serialization to result validation before tracing several workers at once.
+
+## 10. UI observer and refresh timer
+
+`main()` passes a Dashboard observer to `Master::run()`. It starts a 50 ms timer on the same Asio context and reads the live statistics there. Result notifications update the heartbeat state without drawing. When the last dispatch coroutine exits, its completion handler stops the observer timer so it cannot keep the loop alive. The final report follows loop completion and final statistics. The diagnostic-pipe coroutine supplies bounded worker log tails to the observer; without an observer, it forwards bytes to stderr. See [ui.md](ui.md) for animation, resize and plain-output behavior.

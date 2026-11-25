@@ -1,5 +1,6 @@
 #include "master.h"
 #include "ipc/protocol.h"
+#include "run_observer.h"
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -24,6 +25,7 @@ int fake_worker() {
         if (ipc::get_message_type(*payload) == ipc::MessageType::stop) return 0;
         const auto job = ipc::decode_job(*payload);
         const auto name = job.input.stem().string();
+        if (name == "normal") std::cerr << std::string(131072, 'd') << '\n';
         std::ofstream(job.input.string() + ".attempts", std::ios::app) << "attempt\n";
         const auto resolved = std::filesystem::path("qa") / (name + ".py");
         if (job.stop_before) {
@@ -73,7 +75,18 @@ void check(const std::filesystem::path& root, Operation operation,
         std::ofstream(root / "in" / (std::string(name) + extension)) << "fixture";
     Options options; options.operation = operation;
     options.input = root / "in"; options.output = root / "out";
-    Master master(options, 1); master.init_workers(1); master.run();
+    struct Observer : RunObserver {
+        std::size_t completions=0, bytes=0;
+        bool started=false, stopped=false, finished=false;
+        void start(boost::asio::io_context&,const RunStatistics&) noexcept override { started=true; }
+        void completed(const RunStatistics&,std::optional<std::size_t>,bool) noexcept override { ++completions; }
+        void diagnostic(std::size_t,std::string_view text) noexcept override { bytes+=text.size(); }
+        void stop() noexcept override { stopped=true; }
+        void finish(const RunStatistics&) noexcept override { finished=true; }
+    } observer;
+    Master master(options, 1); master.init_workers(1); master.run(&observer);
+    require(observer.started && observer.stopped && observer.finished && observer.completions==names.size(),"observer lifecycle lost events");
+    if(operation==Operation::decompile) require(observer.bytes>=131072,"worker diagnostics were blocked or dropped");
     require(master.get_results().size() == names.size(), "lost or duplicate job results");
     require(master.get_core_count() == 1, "replacement exceeded worker cap");
     const auto& stats = master.get_statistics();

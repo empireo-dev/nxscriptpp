@@ -142,9 +142,11 @@ static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND")
             worker.output.close();
             worker.input = asio::writable_pipe(_io_context);
             worker.output = asio::readable_pipe(_io_context);
+            worker.diagnostics = std::make_shared<asio::readable_pipe>(_io_context);
             const auto executable = boost::process::v2::ext::exe(boost::process::v2::current_pid());
             worker.child = boost::process::v2::process(_io_context, executable,
-                {worker_mode_argument}, boost::process::v2::process_stdio{worker.input, worker.output, {}});
+                {worker_mode_argument}, boost::process::v2::process_stdio{worker.input, worker.output, *worker.diagnostics});
+            asio::co_spawn(_io_context, drain_diagnostics(worker.diagnostics, worker.id), asio::detached);
             std::fprintf(stderr, "AUDIT RECYCLE %u\n", completed_jobs);
         }
     }
@@ -177,7 +179,7 @@ static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND")
     command += ['-lm', '-ldl', '-pthread', '-o', str(work/'probe')]
     subprocess.run(command, cwd=build, check=True)
     files = ['worker/worker.cpp', 'worker/worker_main.cpp', 'worker/job_io.cpp', 'worker/tools/python_tools.cpp',
-             'master.cpp', 'master.h', 'statistics.h', 'processing_stage.h', 'decompile_stage.h',
+             'master.cpp', 'master.h', 'statistics.h', 'run_observer.h', 'processing_stage.h', 'decompile_stage.h',
              'ipc/protocol.cpp', 'ipc/job_wire.h', 'ipc/result_wire.h', 'ipc/failure.h',
              'worker/tools/verify.cpp', 'worker/tools/literal_compaction.cpp', 'worker/tools/opcode.cpp',
              'worker/tools/pycdc.cpp', 'worker/tools/python_resources.h', 'tools/audit/probe.cpp',
@@ -385,7 +387,7 @@ def collect(work):
         attempt = attempts[job][-1]
         if kind == 'STAGE': attempt['stages'].append(int(fields[3]))
         elif kind == 'VERIFY':
-            stage = next((s for s in reversed(attempt['stages']) if s != 2), None)
+            stage = next((s for s in reversed(attempt['stages']) if s in (0, 1)), None)
             attempt['verifications'].append(dict(backend='pycdc' if stage == 0 else 'uncompyle6',
                 status=int(fields[3]), tier=int(fields[4])+1))
         elif kind == 'VERIFY_REASON' and attempt['verifications']:

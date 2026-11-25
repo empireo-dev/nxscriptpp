@@ -7,12 +7,14 @@
 
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/awaitable.hpp>
+#include <boost/asio/readable_pipe.hpp>
 
 #include <cstddef>
 #include <memory>
 #include <vector>
 
 namespace nxscriptpp {
+class RunObserver;
 
 class Master {
 public:
@@ -20,7 +22,7 @@ public:
     ~Master();
 
     void init_workers(std::size_t count);
-    void run();
+    void run(RunObserver* observer = nullptr);
 
     const std::vector<JobItem>& get_jobs() const noexcept;
     std::size_t get_max_core_count() const noexcept;
@@ -32,6 +34,7 @@ private:
     struct WorkerSlot;
     boost::asio::awaitable<void> dispatch_worker(WorkerSlot& worker);
     void record_result(ipc::ResultWire result, std::optional<std::size_t> worker);
+    boost::asio::awaitable<void> drain_diagnostics(std::shared_ptr<boost::asio::readable_pipe>, std::size_t);
 
     Options _options;
     const std::size_t _max_core_count;
@@ -43,6 +46,7 @@ private:
     std::size_t _next_job = 0;
     std::vector<ipc::ResultWire> _results;
     RunStatistics _statistics;
+    RunObserver* _observer = nullptr; // Borrowed only while run() executes.
     std::filesystem::path _failed_root;
     std::filesystem::path _unverified_root;
 };
