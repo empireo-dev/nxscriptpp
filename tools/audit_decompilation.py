@@ -360,6 +360,29 @@ def unhex(text):
     return bytes.fromhex(text).decode('utf-8', errors='replace')
 
 
+AUDIT_EVENT = re.compile(
+    r'AUDIT (BEGIN|STAGE|VERIFY|VERIFY_REASON|FAST_ERROR|JOB_ERROR|MEMORY_ERROR|END) (\d+) ([^\r\n]*?)'
+    r'(?=AUDIT (?:BEGIN|STAGE|VERIFY|VERIFY_REASON|FAST_ERROR|JOB_ERROR|MEMORY_ERROR|END) |\r?$)')
+
+
+def audit_events(path):
+    # The master can forward adjacent chunks from different diagnostic pipes on
+    # one line. Track each event separately. A split hex detail can be partial;
+    # stage, result and verification events are still checked independently.
+    with path.open(errors='replace') as stream:
+        for line in stream:
+            for event in AUDIT_EVENT.finditer(line):
+                kind, job, value = event.groups()
+                fields = value.split()
+                if kind in ('VERIFY_REASON', 'FAST_ERROR', 'JOB_ERROR', 'MEMORY_ERROR'):
+                    hex_prefix = re.match(r'[0-9a-f]*', fields[0] if fields else '')[0]
+                    yield kind, int(job), [hex_prefix[:len(hex_prefix) // 2 * 2]]
+                else:
+                    count = 2 if kind == 'VERIFY' else 1
+                    if len(fields) >= count and all(field.isdecimal() for field in fields[:count]):
+                        yield kind, int(job), [int(field) for field in fields[:count]]
+
+
 def collect(work):
     manifest = json.loads((work/'manifest.json').read_text())
     run = json.loads((work/'run.json').read_text())
@@ -376,30 +399,25 @@ def collect(work):
         elif fields[0] == 'FINAL': final[int(fields[1])] = (bool(int(fields[2])), unhex(fields[3]))
         elif fields[0] == 'RETRY': retries.add(int(fields[1]))
     attempts = collections.defaultdict(list)
-    for line in (work/'stderr.txt').read_text().splitlines():
-        match = re.search(r'AUDIT (BEGIN|STAGE|VERIFY|VERIFY_REASON|FAST_ERROR|JOB_ERROR|MEMORY_ERROR|END) (\d+) (.*)', line)
-        if not match: continue
-        fields = ('AUDIT ' + match.group(1) + ' ' + match.group(2) + ' ' + match.group(3)).split()
-        if len(fields) < 4: continue
-        kind, job = fields[1], int(fields[2])
+    for kind, job, fields in audit_events(work/'stderr.txt'):
         if kind == 'BEGIN':
-            attempts[job].append(dict(pid=int(fields[3]), stages=[], verifications=[], errors=[]))
+            attempts[job].append(dict(pid=fields[0], stages=[], verifications=[], errors=[]))
             continue
         if not attempts[job]: continue
         attempt = attempts[job][-1]
-        if kind == 'STAGE': attempt['stages'].append(int(fields[3]))
+        if kind == 'STAGE': attempt['stages'].append(fields[0])
         elif kind == 'VERIFY':
             stage = next((s for s in reversed(attempt['stages']) if s in (0, 1)), None)
             attempt['verifications'].append(dict(backend='pycdc' if stage == 0 else 'uncompyle6',
-                status=int(fields[3]), tier=int(fields[4])+1))
+                status=fields[0], tier=fields[1]+1))
         elif kind == 'VERIFY_REASON' and attempt['verifications']:
-            attempt['verifications'][-1]['reason'] = unhex(fields[3])
-        elif kind == 'FAST_ERROR': attempt['errors'].append(unhex(fields[3]))
-        elif kind == 'END': attempt['failed'] = bool(int(fields[3]))
+            attempt['verifications'][-1]['reason'] = unhex(fields[0])
+        elif kind == 'FAST_ERROR': attempt['errors'].append(unhex(fields[0]))
+        elif kind == 'END': attempt['failed'] = bool(fields[0])
         elif kind == 'MEMORY_ERROR':
             attempt['resource_failure'] = True
             attempt['memory_stage'] = next((s for s in reversed(attempt['stages']) if s != 2), None)
-        elif kind == 'JOB_ERROR': attempt['error_message'] = unhex(fields[3])
+        elif kind == 'JOB_ERROR': attempt['error_message'] = unhex(fields[0])
     for event in run['timeout_attempts']:
         matching = [a for a in attempts[event['job']] if a['pid'] == event['pid']]
         if matching: matching[-1]['timeout_stage'] = event['stage']

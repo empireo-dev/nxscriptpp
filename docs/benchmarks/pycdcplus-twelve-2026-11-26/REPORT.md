@@ -26,7 +26,8 @@ reconstruction repairs.
 The native verifier is unchanged. Reduced cases for each issue failed on the
 starting revision and pass on the patched one. The integration suite includes 21
 new round trips. The fixed 3,500-file regression set retained 3,500 direct pycdc
-acceptances with no fallback.
+acceptances with no fallback. The previous 2,574-file pycdc failure pool gained
+304 direct acceptances (11.81%). Three inputs still crashed in pycdc.
 
 The full runs use the same 47,438 encrypted inputs and pinned baseline/patched
 revisions. They run the default pycdc-first pipeline, including fallback and
