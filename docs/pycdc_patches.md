@@ -41,7 +41,7 @@ Two further Python 2.7 branch repairs are installed in
 
 Direct tests in `tests/branch_test.cpp` cover nested/looping branches, shared
 cleanup, returning arms, and genuine positive/negated/mixed Boolean expressions.
-Value-returning `and/or` expressions and lost loop breaks remain separate targets.
+The value-returning `and/or` and lost-break repairs below address separate paths.
 
 Implementation: [embedding](../third_party/pycdc/patches.cmake),
 [numerics](../third_party/pycdc/numeric_patches.cmake),
@@ -58,3 +58,48 @@ separate shared mechanisms. Experiments that were not installed (including
 function-decorator and extra verifier prototypes) are not listed as repairs.
 
 The corresponding fallback repairs are tracked in [the uncompyle6 patch log](uncompyle6_patches.md).
+
+
+## Python 2.7 expression values and loop exits (2026-11-25)
+
+- `value_patches.cmake`: JUMP_IF_FALSE_OR_POP / JUMP_IF_TRUE_OR_POP preserve a
+  selected operand, unlike statement-condition jumps. Track expression joins
+  with their left value and stack depth instead of emitting empty if blocks.
+  Lift tested prefixes for mixed forms such as `(a and b) or c`; retain operand
+  identity, order and single evaluation. Unsupported cleanup/ternary shapes
+  still go through verification/fallback. The initial 2,907-file failure pool
+  gained 311 direct pycdc successes, including six previously rejected by both
+  routes. Tests also cover literal None and other false-valued operands: pycdc
+  represents None as a null AST reference, so operand presence must be checked
+  through stack depth, not pointer truthiness. For uncompyle6, check operand
+  preservation in call arguments, assignments, closures and Boolean chains;
+  do not normalize value-producing jumps into statement tests.
+- `loop_patches.cmake`: POP_BLOCK cleanup removed any final keyword, including
+  an actual break. Preserve KW_BREAK for Python 2.7 while retaining existing
+  pass/continue cleanup. Cover first-match lookup, for/else, nested loops and
+  while loops. For uncompyle6, check whether loop exits and else suppression
+  survive; a break is not redundant loop-back scaffolding.
+  Rerunning the remaining 2,596 failures added eight direct successes; all 16
+  already accepted regression inputs passed. These eight already passed fallback.
+
+- `lambda_patches.cmake`: cleanup treated a lambda's sole `return None` as an
+  implicit function return, deleted it and emitted `lambda: pass`. Keep that
+  expression for Python 2.7 when the code is a lambda with a sole ordinary
+  None return. Normal function cleanup and generator returns retain their
+  existing paths. Cover direct/default lambdas, call arguments, default arguments
+  and staticmethod callbacks. For uncompyle6, check empty callbacks preserve
+  None as an expression; no corresponding failure was established in that tool.
+  The final 2,588-file failure-only pass added two direct successes, both already
+  accepted through fallback. It also included the new expression path's None
+  correction. The corpus scan found 24 modules with pure None lambdas; fixing
+  that expression alone does not resolve their other decompilation defects.
+
+Forty direct pycdc/compile/native-verifier round trips cover these three changes,
+including 31 Boolean/literal cases, four loop cases and five lambda cases. A
+changed AND-to-OR result remains rejected. All nine CTest suites pass. Fresh
+archive patching, repeat application and equality with built sources were checked;
+the upstream archive is unchanged. The verifier was not relaxed.
+
+The 10,000-file sample moves from 7,093 to 7,414 direct pycdc successes and from
+9,723 to 9,729 accepted overall. See the [large-sample report](benchmarks/verification-10000-2026-11-24/REPORT.md)
+for per-patch workloads, resource limits and retained failure-only manifests.

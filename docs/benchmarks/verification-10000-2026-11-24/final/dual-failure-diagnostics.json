@@ -1,0 +1,27 @@
+[
+  {
+    "status": 2,
+    "reason": "implicit block/exception/generator flow requires exact or local matching",
+    "inputs": 214
+  },
+  {
+    "status": 2,
+    "reason": "instruction structures do not match supported rules",
+    "inputs": 33
+  },
+  {
+    "status": 1,
+    "reason": "constant or referenced name differs",
+    "inputs": 10
+  },
+  {
+    "status": 1,
+    "reason": "constant types differ",
+    "inputs": 2
+  },
+  {
+    "status": 1,
+    "reason": "code argument/local layout or flags differ",
+    "inputs": 1
+  }
+]

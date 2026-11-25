@@ -81,3 +81,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/return_patches.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/import_patches.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/branch_patches.cmake")
+
+include("${CMAKE_CURRENT_LIST_DIR}/value_patches.cmake")
+
+include("${CMAKE_CURRENT_LIST_DIR}/loop_patches.cmake")
+
+include("${CMAKE_CURRENT_LIST_DIR}/lambda_patches.cmake")

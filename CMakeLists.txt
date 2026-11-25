@@ -102,6 +102,13 @@ if(NXSCRIPTPP_BUILD_TESTS)
     target_include_directories(branch_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(branch_tests PRIVATE Python273::Python Pycdc::Pycdc ZLIB::ZLIBSTATIC)
     add_test(NAME pycdc_branch_reconstruction COMMAND branch_tests)
+    add_executable(pycdc_tests tests/pycdc_test.cpp worker/tools/pycdc.cpp
+        worker/tools/python_tools.cpp worker/tools/verify.cpp
+        worker/tools/literal_compaction.cpp worker/tools/marshal.cpp)
+    target_compile_features(pycdc_tests PRIVATE cxx_std_23)
+    target_include_directories(pycdc_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(pycdc_tests PRIVATE Python273::Python Pycdc::Pycdc ZLIB::ZLIBSTATIC)
+    add_test(NAME pycdc_tool_regressions COMMAND pycdc_tests)
     add_executable(recovery_tests tests/recovery_test.cpp master.cpp ipc/protocol.cpp)
     target_compile_features(recovery_tests PRIVATE cxx_std_23)
     target_include_directories(recovery_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")

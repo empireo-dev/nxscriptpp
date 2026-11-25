@@ -24,6 +24,9 @@ patches.cmake applies the following embedding changes to build-tree sources:
 - Preserve explicit relative import levels and local/global/cell from-import bindings.
 - Use actual branch edges when folding Python 2.7 tested conditions; retain
   common elif-chain joins so returning alternate arms preserve shared cleanup.
+- Preserve Python 2.7 value-producing Boolean expressions with expression joins.
+- Retain actual break keywords during loop-block cleanup.
+- Keep a sole None expression in a Python 2.7 lambda instead of emitting pass.
 - Preserve numeric constant types, floating precision, component sign bits and
   negative-literal precedence; see docs/numeric_rendering.md.
   numeric_patches.cmake reapplies the checked-in numeric templates idempotently.

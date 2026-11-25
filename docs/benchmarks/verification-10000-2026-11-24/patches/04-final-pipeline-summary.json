@@ -1,0 +1,50 @@
+{
+  "inputs": 262,
+  "accepted": 0,
+  "failed": 262,
+  "pycdc": {
+    "verification_rejected": 163,
+    "compile_error": 67,
+    "tool_error": 32
+  },
+  "uncompyle6": {
+    "verification_rejected": 260,
+    "tool_error": 2
+  },
+  "preparation_failed": 0,
+  "restarted_jobs": 0,
+  "run": {
+    "returncode": 0,
+    "elapsed_seconds": 948.8926431960135,
+    "backend": "pipeline",
+    "workers": 1,
+    "recycle_after": 32,
+    "stage_timeout_seconds": 180.0,
+    "timeout_attempts": [],
+    "per_process_address_space_mib": 768,
+    "group_rss_limit_mib": 1024,
+    "peak_monitored_group_rss_mib": 86.0625,
+    "memory_limit_events": []
+  },
+  "successful_tiers": {
+    "pycdc": [
+      0,
+      0,
+      0
+    ],
+    "uncompyle6": [
+      0,
+      0,
+      0
+    ]
+  },
+  "failure_sets": {
+    "pycdc_failed": 262,
+    "pycdc_only_failed": 0,
+    "uncompyle6_failed": 262,
+    "unresolved": 262,
+    "both_failed": 262,
+    "incomplete": 0,
+    "preparation_failed": 0
+  }
+}
