@@ -27,6 +27,7 @@ private:
     const RunStatistics* _statistics=nullptr;
     std::vector<HeartbeatUI> _hearts;
     std::vector<std::string> _diagnostics;
-    bool _calibrated=false, _stopped=false;
+    HeartbeatUI::Clock::time_point _last_heartbeat_tick;
+    bool _stopped=false;
 };
 }

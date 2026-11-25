@@ -130,11 +130,11 @@ See [path/artifact contracts](worker_paths.md) and the updated
 
 Implemented in `ui/`: adaptive terminal dashboard, totals/ETA, stable worker rows,
 all folder rows, retained final errors, automatic plain reporting, independent
-50 ms refresh and weighted heartbeat animation with one-time calibration at 64
-completions. Master supplies a transport-neutral RunObserver and drains worker
+50 ms refresh and steady-clock heartbeat animation with a three-second loop and one-second error
+overlay. Master supplies a transport-neutral RunObserver and drains worker
 stderr separately. FTXUI DOM/screen are bundled and statically linked; Asio remains the only event loop.
 The live viewport does not accumulate frames in scrollback; folders use two
-columns, regular heartbeats have a 7.5-second target period, and displayed timing
+columns, regular heartbeats have a steady three-second period independent of completions, and displayed timing
 estimates sample once per second. A simulated
 `ui_preview` target supports visual tuning. Native Windows validation and broader
 final integration remain. See [UI behavior and checks](ui.md).

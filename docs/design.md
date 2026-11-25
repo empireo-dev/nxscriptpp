@@ -945,79 +945,12 @@ Randomness is used only for initialization, not every frame.
 
 The goal is to prevent synchronized heartbeat animations across CPU rows.
 
-## 7.6 Heartbeat calibration
+## 7.6 Steady heartbeat timing
 
-The heartbeat uses two timing modes during a run.
-
-### 7.6.1 Before calibration
-
-For the first **64 completed jobs globally**, heartbeat animation is driven by the UI refresh timer.
-
-For example, with a 20 FPS display and a desired 7.5-second cycle, the initial cycle length is approximately 150 virtual units.
-
-Every render tick advances the running heartbeats.
-
-The same regular animation is used; there is no separate loading-spinner animation.
-
-### 7.6.2 Global one-time calibration
-
-After the first 64 jobs complete, calculate a single global calibration scale.
-
-Let:
-
-- `elapsed` = elapsed processing time over the calibration interval.
-
-- `completed` = completed jobs.
-
-- `workers` = number of participating worker processes.
-
-- `targetCycleTime` = desired visual heartbeat period (7.5 seconds, five times slower than the initial version).
-
-Approximate average processing time per worker:
-
-```
-globalAvg = elapsed / completedperWorkerAvg = globalAvg * workers
-```
-
-Determine completed jobs per heartbeat cycle:
-
-```
-cycleJobs = targetCycleTime / perWorkerAvg
-```
-
-Round and clamp the result to a valid cycle length.
-
-This estimates the number of jobs one worker should complete during a full heartbeat.
-
-The estimate assumes the worker pool is substantially occupied during calibration. It is sufficient for visual animation purposes.
-
-### 7.6.3 After calibration
-
-Call:
-
-```
-heartbeat.calibrate_time(cycleJobs);
-```
-
-for each heartbeat.
-
-From this point onward:
-
-- UI timer ticks no longer advance regular heartbeat time.
-
-- Each completed job advances the corresponding worker heartbeat.
-
-- Faster workers naturally pulse faster.
-
-- Slower workers pulse more slowly.
-
-- The scale is shared across all workers.
-
-**Calibration is performed only once. No periodic recalibration.**
-
-Preserve the current animation phase when switching from timed to completion-driven progression to avoid visible discontinuities.
-
-If the workload contains fewer than 64 files, the heartbeat remains time-driven until processing finishes.
+Use elapsed `steady_clock` milliseconds to advance each running heartbeat on UI
+refresh. Both regular size and color schedules repeat every three seconds.
+Do not calibrate from throughput or advance animation on script completions.
+This supersedes the earlier completion-driven calibration proposal.
 
 ## 7.7 Skipped heartbeat on error
 
@@ -1033,7 +966,7 @@ The desired effect is:
 Current size     ↓Small dot, red     ↓Large dot, bright red     ↓Recovery at maximum regular size     ↓Resume regular heartbeat
 ```
 
-The error animation should be short and noticeable, approximately 400–500 ms initially.
+The error animation should be short and noticeable, one second.
 
 Exact timings will be tuned visually.
 
@@ -1123,7 +1056,7 @@ When a worker reports a result:
 
 4. Add error details if necessary.
 
-5. Advance the corresponding heartbeat when in completion-driven mode.
+5. Leave regular heartbeat progression to the steady refresh timer.
 
 6. Trigger `skip_beat()` for failures.
 
@@ -1133,7 +1066,7 @@ When a worker reports a result:
 
 Every approximately 50 ms:
 
-1. Advance timed heartbeats if calibration is incomplete.
+1. Advance running heartbeats by elapsed steady-clock milliseconds.
 
 2. Read the current UI state.
 

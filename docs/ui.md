@@ -52,24 +52,20 @@ fallbacks. Unicode paths are sanitized before FTXUI sees them.
 
 ## Heartbeats
 
-`HeartbeatUI` owns the five-size weighted animation, an independent color cycle,
-a randomized initial phase, a stopped state and a 450 ms error overlay. Its clock
-can be supplied by tests. Before 64 global completions, each refresh advances
-running heartbeats (an initial 150-step cycle at 20 FPS, or 7.5 seconds). Calibration runs once:
+`HeartbeatUI` owns the weighted dot and color animations, a randomized initial
+phase, a stopped state and a one-second error overlay. The UI advances it using
+elapsed steady-clock milliseconds on every refresh. Its regular size and color
+schedules repeat every three seconds. Script completions never advance or
+calibrate the animation, so throughput changes do not affect pulse speed.
 
-```
-average per worker = elapsed * worker count / completed jobs
-jobs per cycle = 5 * clamp(round(1.5 seconds / average per worker), 1, 4096)
-```
+A failure briefly shows the current size, a small red dot, a large bright red dot
+and recovery at maximum size, over one second total. Repeated failures do not
+restart an active overlay. Stopped workers display a dim hollow circle. Slot
+animations survive process replacement.
 
-Both regular timing modes are five times slower than the initial implementation.
-Changing the scale preserves size and color phase. The short 450 ms failure
-overlay is independent of that regular pulse speed. Afterwards only completed
-jobs advance regular animation time; refresh ticks still evaluate error-overlay
-expiry. A failure briefly shows the current size, a small red dot, a large bright
-red dot and recovery at maximum size. Repeated failures do not restart an active
-overlay. Stopped workers display a dim hollow circle. Slot animations survive
-process replacement.
+The live error panel uses the terminal height remaining below workers and folders.
+It shows as many recent errors as fit, each with message, original path and stage,
+with no fixed one-error cap. The final report still retains all error details.
 
 ## Worker diagnostics
 
@@ -86,8 +82,7 @@ messages and diagnostic tails are sanitized before display.
 
 With `NXSCRIPTPP_BUILD_TESTS=ON`, build and run `build/ui_preview` (or the
 corresponding Windows executable). It simulates 96 jobs across three slots, including
-skips and verification failures, without touching game data. It exercises timed
-animation, calibration and completion-driven animation on the same loop. Redirect
+skips and verification failures, without touching game data. It exercises the steady heartbeat and failure overlay on the same loop. Redirect
 its output to see the plain report. It is a development tool, not an app command.
 
 `terminal_dashboard` checks animation timing/recovery/calibration, stop/start,

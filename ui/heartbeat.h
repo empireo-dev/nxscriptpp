@@ -22,7 +22,7 @@ public:
 private:
     Now _now;
     long double _time;
-    Time _cycle = 150;
+    Time _cycle = 3000; // Milliseconds: one steady three-second loop.
     bool _running = true;
     std::optional<Clock::time_point> _skipped;
     std::string_view _skip_initial;

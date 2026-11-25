@@ -178,7 +178,6 @@ std::vector<std::string> render_dashboard(const RunStatistics& stats, const std:
     const bool compact = width < 62;
     const bool show_stage = width >= 110;
     const auto worker_lines = compact ? 3 : 1;
-    const bool live_errors = height >= 30 && !stats.get_errors().empty();
     const auto available = height > 10 ? height - 10 : 6;
     const auto worker_limit = height ? std::max<std::size_t>(1, available / (3 * worker_lines)) : stats.get_workers().size();
     const auto shown_workers = std::min(stats.get_workers().size(), worker_limit);
@@ -224,6 +223,7 @@ std::vector<std::string> render_dashboard(const RunStatistics& stats, const std:
     CompletionStatistics unresolved; unresolved.failed = stats.get_unresolved_failures();
     folders.push_back({"[unresolved]", unresolved, true});
     const auto worker_height = shown_workers * worker_lines + (compact ? 2 : 4) + (shown_workers < stats.get_workers().size());
+    const bool live_errors = height >= 3 + 6 + worker_height + 6 + 5 && !stats.get_errors().empty();
     const auto used = 3 + 6 + worker_height + (live_errors ? 5 : 0);
     auto folder_limit = height ? std::max<std::size_t>(1, height > used + 4 ? height - used - 4 : 1) : folders.size();
     const auto folder_rows = width >= 78 ? (folders.size() + 1) / 2 : folders.size();
@@ -256,7 +256,11 @@ std::vector<std::string> render_dashboard(const RunStatistics& stats, const std:
             else for (const auto& part : wrap(label + safe, content_width)) entries.push_back(ft::text(part) | ft::color(color));
         };
         if (errors.empty()) entries.push_back(ft::text(" No failures.") | ft::dim);
-        const auto first = final || errors.empty() ? 0 : errors.size() - 1;
+        const auto folder_height = std::min(folder_rows, folder_limit) + 4 + (hidden_folders != 0);
+        const auto occupied = 3 + 6 + worker_height + folder_height + 2;
+        const auto error_slots = height > occupied ? (height - occupied) / 3 : 1;
+        const auto visible_errors = std::min(errors.size(), std::max<std::size_t>(1, error_slots));
+        const auto first = final ? 0 : errors.size() - visible_errors;
         for (std::size_t i = first; i < errors.size(); ++i) {
             const auto& error = errors[i];
             detail(error.failure.stage == ipc::FailureStage::communication ? "Crash / IPC: " :
@@ -269,7 +273,7 @@ std::vector<std::string> render_dashboard(const RunStatistics& stats, const std:
                 entries.push_back(ft::text(""));
             } else detail("Stage: ", std::string(stage(error.failure.processing_stage)));
         }
-        sections.push_back(panel(final ? "ERRORS" : "LATEST ERROR", ft::vbox(std::move(entries))));
+        sections.push_back(panel(final ? "ERRORS" : "RECENT ERRORS", ft::vbox(std::move(entries))));
     }
     auto document = ft::vbox(std::move(sections));
     auto screen = ft::Screen::Create(ft::Dimension::Fixed(static_cast<int>(width)),
@@ -279,6 +283,7 @@ std::vector<std::string> render_dashboard(const RunStatistics& stats, const std:
 }
 void Dashboard::start(boost::asio::io_context& context,const RunStatistics& stats) noexcept {
     try {
+        _last_heartbeat_tick = HeartbeatUI::Clock::now();
         _statistics=&stats;_hearts.reserve(stats.get_workers().size());_diagnostics.resize(stats.get_workers().size());
         const auto seed=static_cast<std::uint32_t>(HeartbeatUI::Clock::now().time_since_epoch().count());
         for(std::size_t i=0;i<stats.get_workers().size();++i) _hearts.emplace_back(seed+static_cast<std::uint32_t>(i)*0x9e3779b9U);
@@ -295,19 +300,12 @@ void Dashboard::start(boost::asio::io_context& context,const RunStatistics& stat
         }
     } catch(...) {stop();}
 }
-void Dashboard::completed(const RunStatistics& stats,std::optional<std::size_t> worker,bool failed) noexcept {
+void Dashboard::completed(const RunStatistics&,std::optional<std::size_t> worker,bool failed) noexcept {
     if(worker && *worker<_hearts.size()) {
         auto& heart=_hearts[*worker];heart.start();
-        if(_calibrated) heart.advance_time();
         if(failed) heart.skip_beat();
     }
-    if(!_calibrated && stats.get_counts().completed>=64 && !stats.get_workers().empty()) {
-        const auto elapsed=std::chrono::duration<double>(stats.get_elapsed()).count();
-        const auto average=elapsed*stats.get_workers().size()/stats.get_counts().completed;
-        const auto cycle=static_cast<HeartbeatUI::Time>(std::clamp(average>0?std::round(1.5/average):4096.0,1.0,4096.0))*5;
-        for(auto& heart:_hearts) heart.calibrate_time(cycle);
-        _calibrated=true;
-    }
+
 }
 void Dashboard::diagnostic(std::size_t worker,std::string_view text) noexcept {
     try {if(worker<_diagnostics.size()) {auto& tail=_diagnostics[worker];tail.append(text);if(tail.size()>8192) tail.erase(0,tail.size()-8192);}}
@@ -327,10 +325,13 @@ void Dashboard::schedule() {
     });
 }
 void Dashboard::draw(bool final) {
+    const auto now = HeartbeatUI::Clock::now();
+    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - _last_heartbeat_tick);
+    _last_heartbeat_tick += elapsed;
     for(std::size_t i=0;i<_hearts.size();++i) {
         auto& heart=_hearts[i];
         if(final || !_statistics->get_workers()[i].current_job) heart.stop();
-        else {heart.start();heart.advance_time(_calibrated?0:1);}
+        else {heart.start();heart.advance_time(static_cast<HeartbeatUI::Time>(elapsed.count()));}
     }
     _timings.sample(*_statistics, RunStatistics::Clock::now(), final);
     const auto size = _terminal.get_size();

@@ -13,21 +13,16 @@ int main() {
         const auto before=h.symbol();const auto color=h.color();
         h.calibrate_time(100);require(h.symbol()==before && h.color()==color,"calibration changed phase");
         h.skip_beat();require(h.symbol()==before,"skip didn't preserve initial size");
-        now+=100ms;require(h.symbol()=="·" && h.color()==Color::red,"missing small red beat");
-        h.skip_beat();now+=100ms;require(h.symbol()=="⬤" && h.color()==Color::bright_red,"skip restarted active overlay");
-        now+=300ms;require(h.symbol()=="⬤" && h.color()==Color::bright_green,"lazy recovery missing");
+        now+=200ms;require(h.symbol()=="·" && h.color()==Color::red,"missing small red beat");
+        h.skip_beat();now+=300ms;require(h.symbol()=="⬤" && h.color()==Color::bright_red,"skip restarted active overlay");
+        now+=600ms;require(h.symbol()=="⬤" && h.color()==Color::bright_green,"lazy recovery missing");
         h.advance_time(0);require(h.symbol()=="⬤","recovery didn't position regular phase");
         h.stop();h.advance_time(100);require(h.symbol()=="○" && h.color()==Color::dim,"stopped heartbeat animates");
         h.start();require(h.symbol()=="⬤","start lost stored phase");
         h.calibrate_time(1);h.advance_time(1000000);require(!h.symbol().empty(),"small-cycle overflow");
-        HeartbeatUI slow(42), period(42);
-        slow.advance_time(150);
-        require(slow.symbol()==period.symbol(),"regular heartbeat isn't a 150-frame (7.5 second) cycle");
-        HeartbeatUI old_speed(42), new_speed(42);old_speed.calibrate_time(30);
-        for(unsigned i=0;i<40;++i) {
-            require(old_speed.symbol()==new_speed.symbol() && old_speed.color()==new_speed.color(),"heartbeat speed isn't exactly five times slower");
-            old_speed.advance_time();new_speed.advance_time(5);
-        }
+        HeartbeatUI loop(42), initial(42);
+        loop.advance_time(3000);
+        require(loop.symbol()==initial.symbol() && loop.color()==initial.color(),"heartbeat is not a three-second loop");
         HeartbeatUI other(111);require(other.symbol()!=HeartbeatUI(42).symbol() || other.color()!=HeartbeatUI(42).color(),"initial phases synchronize");
         require(columns("世界") == 4 && columns("e\xcc\x81")==1,"UTF-8 cell widths wrong");
         require(columns(fit("世界abcdef",5))==5 && fit("abcdef",2,false)=="ab","text truncation wrong");
@@ -95,6 +90,10 @@ int main() {
         std::size_t repeated_headers=0;
         for(const auto& line:wide) if(line.find("Folder")!=std::string::npos && line.find("Folder",line.find("Folder")+1)!=std::string::npos) ++repeated_headers;
         require(repeated_headers==1,"folder list isn't displayed in two columns");
+        auto tall=render_dashboard(stats,hearts,120,true,false,false,nullptr,100);
+        std::size_t visible_errors=0;
+        for(const auto& line:tall) if(line.find("Original:")!=std::string::npos) ++visible_errors;
+        require(visible_errors>1,"remaining viewport doesn't show multiple errors");
         auto live=render_dashboard(stats,hearts,100,true,false,false,nullptr,23);
         require(live.size()==23,"live frame exceeds viewport");
         std::cout<<"Heartbeat timing, terminal text and dashboard layout passed\n";
