@@ -29,7 +29,7 @@ def run(interrupt=False):
     stop=pending.index(b'\x1b[J')+3;frame=bytes(pending[:stop]);del pending[:stop]
     if b'\x1b[?1049l' in frame:raise RuntimeError('unexpected live-screen leave')
     stream.feed(frame.decode('utf-8'));frames+=1
-    
+
     if len(screen.history.top):
      (root/'build/ui-scroll-failure.log').write_bytes(data)
      print('SCROLL',frames,width,height,screen.cursor,time.monotonic()-start,flush=True)
