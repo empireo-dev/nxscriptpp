@@ -258,10 +258,11 @@ std::vector<std::string> render_dashboard(const RunStatistics& stats, const std:
         if (errors.empty()) entries.push_back(ft::text(" No failures.") | ft::dim);
         const auto folder_height = std::min(folder_rows, folder_limit) + 4 + (hidden_folders != 0);
         const auto occupied = 3 + 6 + worker_height + folder_height + 2;
-        const auto error_slots = height > occupied ? (height - occupied) / 3 : 1;
+        const auto error_slots = height > occupied ? (height - occupied + 1) / 4 : 1;
         const auto visible_errors = std::min(errors.size(), std::max<std::size_t>(1, error_slots));
         const auto first = final ? 0 : errors.size() - visible_errors;
         for (std::size_t i = first; i < errors.size(); ++i) {
+            if (i != first) entries.push_back(ft::text(""));
             const auto& error = errors[i];
             detail(error.failure.stage == ipc::FailureStage::communication ? "Crash / IPC: " :
                 error.failure.kind == FailureKind::unverified ? "Unverified: " : "Error: ", error.failure.message, ft::Color::RedLight);
@@ -270,7 +271,6 @@ std::vector<std::string> render_dashboard(const RunStatistics& stats, const std:
                 if (!error.output_path.empty()) detail("Resolved: ", path_text(error.output_path));
                 detail("Stage: ", std::string(stage(error.failure.processing_stage)));
                 if (!error.artifact_path.empty()) detail("Artifact: ", path_text(error.artifact_path), ft::Color::Yellow);
-                entries.push_back(ft::text(""));
             } else detail("Stage: ", std::string(stage(error.failure.processing_stage)));
         }
         sections.push_back(panel(final ? "ERRORS" : "RECENT ERRORS", ft::vbox(std::move(entries))));

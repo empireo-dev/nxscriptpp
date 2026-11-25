@@ -30,7 +30,24 @@ int main() {
         require(s.get_root().completed==2 && s.get_root().skipped==1 && s.get_unresolved_failures()==1 && s.get_folders().begin()->first=="a", "folder grouping/order wrong");
         require(s.get_errors().size()==2 && s.get_errors()[0].failure.stage==ipc::FailureStage::communication && s.get_errors()[1].artifact_path=="_unverified/a/b.py", "error detail lost");
         require(s.get_failures_by_stage().at(ProcessingStage::decrypt)==1 && s.get_progress()==0.5,"failure/progress totals wrong");
-        require(s.get_eta(t+6s)==5s && !s.get_eta(t+40s),"ETA sampling/stale window wrong");
+        require(s.get_eta(t+6s)==6s, "ETA should include time from run start");
+        require(s.get_eta(t+40s)>6s && !s.get_eta(t+161s), "ETA stall weighting/window expiry wrong");
+        RunStatistics weighted(100); weighted.start(t);
+        for(std::uint64_t i=0;i<10;++i) weighted.complete({},"input",{i,{},0,"output"},t+1s);
+        require(weighted.get_eta(t+1s)==9s,"constant-rate ETA wrong");
+        require(weighted.get_eta(t+2s)==19s,"ETA doesn't use quadratic time weights");
+        require(!weighted.get_eta(t+121s),"expired throughput still contributes to ETA");
+        RunStatistics steady(10000);steady.start(t);
+        std::uint64_t id=0;
+        for(int second=1;second<=125;++second) {
+            for(int file=0;file<10;++file) steady.complete({},"input",{id++,{},0,"output"},t+std::chrono::seconds(second));
+            const auto estimate=*steady.get_eta(t+std::chrono::seconds(second));
+            const auto expected=std::chrono::seconds((10000-id+9)/10);
+            require(estimate>=expected-1s && estimate<=expected+1s,"steady throughput drifts as deque rolls");
+        }
+        const auto before_stall=*steady.get_eta(t+125s);
+        for(int second=126;second<=130;++second) steady.get_eta(t+std::chrono::seconds(second));
+        require(*steady.get_eta(t+130s)<before_stall*12/10,"short stall moves ETA too sharply");
         s.finish(t+7s);
         require(!s.get_running() && s.get_elapsed(t+20s)==7s && s.get_eta(t+20s)==0s,"finished clock keeps running");
         RunStatistics empty;empty.start(t);empty.finish(t);

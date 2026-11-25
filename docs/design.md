@@ -715,7 +715,9 @@ The progress bar advances when jobs finish, successfully or unsuccessfully.
 
 #### ETA
 
-Estimate ETA from recent or smoothed global completion throughput.
+Estimate ETA from global completed-script throughput sampled once per second
+into a two-minute deque. Weight interval work and elapsed time by
+`(max(0, 1 - age / 120 seconds))²`, including intervals with no completions.
 
 Avoid erratic changes from individual job durations.
 

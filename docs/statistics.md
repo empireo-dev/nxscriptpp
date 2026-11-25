@@ -38,12 +38,20 @@ or heartbeat code is implemented here.
 - `get_errors()` retains every final error with job/worker IDs, original input,
   resolved output, artifact path, message, processing stage and failure kind. It
   includes both tool errors and communication failures; the UI can distinguish them.
-- `get_elapsed()` freezes at completion. `get_eta()` uses up to 64 recent completion
-  timestamps within 30 seconds, with at least five samples and one second of run
-  time before estimating. It uses global wall-clock throughput, so it accounts
-  for parallel workers. A stalled window eventually returns no estimate. The UI
-  can display a placeholder for no estimate, and zero after completion. It does
-  not derive ETA by multiplying per-file average by remaining jobs.
+- `get_elapsed()` freezes at completion. `get_eta()` samples cumulative completed
+  jobs and wall-clock time at most once per second into a `std::deque`, retaining
+  two minutes and one preceding baseline. Each interval receives weight
+  `(max(0, 1 - age / 120 seconds))²`, using its ending timestamp. The estimated
+  global rate is weighted completed jobs divided by weighted elapsed seconds;
+  ETA is remaining jobs divided by that rate. This is the same method used by
+  npkextpp, adapted from bytes-plus-file work to completed scripts and a two-minute
+  window. Zero-completion intervals are included, so short large-file stalls
+  reduce the rate gradually rather than discarding the previous history.
+  At least five completions and one second of data are required. Once no progress
+  remains in the window, show a placeholder; completion reports zero. Queries
+  update only the estimator's observation cache, not job counters or processing
+  timing. Displayed estimates still refresh once per second.
+
 
 All completion paths, including terminal crashes and undispatched jobs after
 infrastructure failure, pass through `Master::record_result()`. Retry attempts do

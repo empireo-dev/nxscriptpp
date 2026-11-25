@@ -68,18 +68,37 @@ public:
     }
     std::optional<std::chrono::seconds> get_eta(Clock::time_point now = Clock::now()) const {
         if (_finished || _counts.completed == _total) return std::chrono::seconds{0};
-        if (!_started || _recent.size() < 5 || now - *_started < std::chrono::seconds{1}) return {};
-        // At most 64 completions, excluding samples older than 30 seconds.
-        const auto oldest = std::lower_bound(_recent.begin(), _recent.end(), now - std::chrono::seconds{30});
-        if (std::distance(oldest, _recent.end()) < 5) return {};
-        const auto seconds = std::chrono::duration<double>(now - *oldest).count();
-        if (seconds <= 0) return {};
-        return std::chrono::seconds{static_cast<long long>(std::ceil(
-            seconds * (_total - _counts.completed) / (std::distance(oldest, _recent.end()) - 1)))};
+        if (!_started) return {};
+        // Sample elapsed wall time, including seconds with no completed files.
+        // This matches npkextpp's rate estimator, with a two-minute window.
+        if (now - _eta_samples.back().at >= std::chrono::seconds{1}) {
+            _eta_samples.push_back({now, _counts.completed});
+            const auto age = [&](const EtaSample& sample) {
+                return std::chrono::duration<double>(now - sample.at).count();
+            };
+            // Keep one baseline immediately preceding the window.
+            while (_eta_samples.size() > 2 && age(_eta_samples[1]) > 120)
+                _eta_samples.pop_front();
+            double work = 0, seconds = 0;
+            for (std::size_t i = 1; i < _eta_samples.size(); ++i) {
+                const auto fresh = std::max(0.0, 1.0 - age(_eta_samples[i]) / 120.0);
+                const auto weight = fresh * fresh;
+                work += weight * (_eta_samples[i].completed - _eta_samples[i - 1].completed);
+                seconds += weight * std::chrono::duration<double>(_eta_samples[i].at - _eta_samples[i - 1].at).count();
+            }
+            _eta_rate = seconds > 0 ? work / seconds : 0;
+        }
+        if (_counts.completed < 5 || now - *_started < std::chrono::seconds{1} || _eta_rate <= 0) return {};
+        return std::chrono::seconds{static_cast<long long>(std::ceil((_total - _counts.completed) / _eta_rate))};
     }
 
     void set_worker_count(std::size_t count) { _workers.resize(count); _job_started.resize(count); }
-    void start(Clock::time_point now = Clock::now()) { _started = now; }
+    void start(Clock::time_point now = Clock::now()) {
+        _started = now;
+        _eta_samples.clear();
+        _eta_samples.push_back({now, _counts.completed});
+        _eta_rate = 0;
+    }
     void finish(Clock::time_point now = Clock::now()) { _finished = now; }
     void begin_job(std::size_t worker, std::uint64_t job, const std::filesystem::path& input,
                    const std::filesystem::path& output, Clock::time_point now = Clock::now()) {
@@ -117,8 +136,6 @@ public:
             ++_failures_by_stage[result.failure->processing_stage];
             _errors.push_back({result.id, worker, input, output, result.artifact_path, *result.failure});
         }
-        _recent.push_back(now);
-        if (_recent.size() > 64) _recent.pop_front();
     }
 
 private:
@@ -141,6 +158,9 @@ private:
     std::size_t _unresolved = 0, _restarts = 0;
     std::vector<ErrorRecord> _errors;
     std::optional<Clock::time_point> _started, _finished;
-    std::deque<Clock::time_point> _recent;
+    struct EtaSample { Clock::time_point at; std::size_t completed; };
+    // Mutable observation cache: get_eta() samples at most once per second.
+    mutable std::deque<EtaSample> _eta_samples;
+    mutable double _eta_rate = 0;
 };
 } // namespace nxscriptpp

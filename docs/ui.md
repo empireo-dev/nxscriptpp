@@ -42,7 +42,8 @@ The pinned, unmodified MIT source archive and license are bundled under
 
 Average times (global and per worker) and ETA are sampled for display only once
 per second. Counts, progress, file names and heartbeats still update at 20 FPS.
-Completion forces a final timing sample. The statistics themselves remain live.
+ETA uses a two-minute deque of one-second throughput samples, quadratically
+weighted toward recent time, following npkextpp’s method. Completion forces a final timing sample. The statistics themselves remain live.
 
 When stdout is redirected, `TERM` is absent/dumb on Linux, or the Windows console
 cannot enable VT output, only one plain final report is emitted. It retains table
@@ -65,7 +66,7 @@ animations survive process replacement.
 
 The live error panel uses the terminal height remaining below workers and folders.
 It shows as many recent errors as fit, each with message, original path and stage,
-with no fixed one-error cap. The final report still retains all error details.
+with an empty line between entries and no fixed one-error cap. The final report still retains all error details.
 
 ## Worker diagnostics
 
