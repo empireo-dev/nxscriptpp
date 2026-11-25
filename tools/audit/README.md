@@ -124,3 +124,25 @@ to refresh nxscriptpp's bundled source archive and pin. Configure with
 Historical audit snapshots describe the old CMake patch pipeline; new builds
 apply no source transformations. Benchmark drivers and native verification stay
 in nxscriptpp.
+
+
+## Required good-file regression set
+
+Every pycdcplus patch must also retain all 3,500 successes in
+`docs/benchmarks/pycdc-regression-3500-2026-11-25/manifest.json`.
+The fixed selection, verified baseline and rerun command are documented in that
+directory. Run with `--backend pycdc` so fallback cannot hide a fast-path regression.
+
+For memory containment on this Linux host, run builds/audits in their own transient
+systemd scope as well as using the audit's worker limits, for example:
+
+```sh
+systemd-run --user --scope --collect \
+  -p MemoryHigh=512M -p MemoryMax=768M -p MemorySwapMax=128M \
+  cmake --build build --parallel 1
+```
+
+This caps the entire child scope, including the compiler. Existing per-worker
+address-space/RSS limits do not constrain the desktop app or all tool/build
+processes. Scope limits contain our jobs; system-wide pressure policy can still
+terminate other app groups. Do not infer desktop memory usage from worker RSS.

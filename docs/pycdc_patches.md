@@ -105,3 +105,37 @@ the upstream archive is unchanged. The verifier was not relaxed.
 The 10,000-file sample moves from 7,093 to 7,414 direct pycdc successes and from
 9,723 to 9,729 accepted overall. See the [large-sample report](benchmarks/verification-10000-2026-11-24/REPORT.md)
 for per-patch workloads, resource limits and retained failure-only manifests.
+
+
+## Python 2.7 terminal exception handlers (pycdcplus)
+
+Commit `f1fa9c6ce4c1bee8310ded2824789322c2ff2155` closes terminal return/raise
+handler arms and preserves the following else/shared join. Opening an else
+requires a new saved stack entry after the handler's entry has been consumed.
+The upstream PR #578 served as a reference; its broad instruction-skipping loop
+was not adopted. For uncompyle6, inspect handler exits, subsequent handler
+selection and continuation independently of exception-join scope.
+
+Seven focused native round trips and a compiled fork fixture pass. The 2,586-file
+failure pool gained no new accepted modules; all 32 known-good anchors stayed
+accepted and the three original crash inputs were unchanged. See the
+[handler-exit report](benchmarks/pycdcplus-handler-exits-2026-11-25/REPORT.md).
+
+
+## Python 2.7 generator expressions (pycdcplus)
+
+Commit `7f84595890db7e19a759cc3ac8a5602bd886b2fb` reconstructs <genexpr>
+creation calls as lazy comprehension expressions, replacing invalid lambda .0
+output. It preserves eager outer-iterator evaluation, closures, tuple targets,
+nested loops and supported filters. Unsupported body/filter shapes reject; the
+native verifier remains unchanged. For uncompyle6, check hidden iterator binding,
+laziness, filter polarity and closure capture rather than treating generators as
+ordinary lambdas or lists.
+
+Sixteen focused round trips and the fork fixture pass. The failure pool adds 12
+pycdc acceptances, all formerly handled by fallback. All 3,500 good regression
+inputs remain accepted, with the same three pre-existing crash cases in the
+failure pool. The incremental totals are 7,426 pycdc and 2,303 fallback successes.
+See the [generator report](benchmarks/pycdcplus-generators-2026-11-25/REPORT.md).
+All future patches should run the fixed 3,500-file corpus alongside their failure
+pool; targeted anchors alone are insufficient.

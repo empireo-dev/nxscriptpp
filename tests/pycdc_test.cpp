@@ -87,6 +87,120 @@ int main()
         check(python, pycdc, "None lambda 4", R"PY(class C(object):
     f = staticmethod(lambda: None)
 )PY");
+        check(python, pycdc, "exception handler_return", R"PY(def f(call):
+    try:
+        call()
+    except ValueError:
+        return 0
+    except Exception:
+        x=1
+    return 2
+)PY");
+        check(python, pycdc, "exception handler_raise", R"PY(def f(call):
+    try:
+        call()
+    except ValueError:
+        raise TypeError("bad")
+    except Exception:
+        return 1
+    return 2
+)PY");
+        check(python, pycdc, "exception handler_else", R"PY(def f(call):
+    try:
+        call()
+    except ValueError:
+        return 0
+    except Exception:
+        return 1
+    else:
+        call(3)
+    return 2
+)PY");
+        check(python, pycdc, "exception bare_handler", R"PY(def f(call):
+    try:
+        call()
+    except:
+        return 1
+    return 2
+)PY");
+        check(python, pycdc, "exception nested", R"PY(def f(call):
+    try:
+        call()
+    except ValueError:
+        try:
+            call(1)
+        except TypeError:
+            return 3
+        return 1
+    return 2
+)PY");
+        check(python, pycdc, "exception finally", R"PY(def f(call):
+    try:
+        call()
+    except ValueError:
+        return 1
+    finally:
+        call(2)
+    return 3
+)PY");
+        check(python, pycdc, "nested try terminal handler", R"PY(def nested_try_return(call):
+    try:
+        result = call(0)
+    except KeyError:
+        try:
+            return call(1)
+        except TypeError:
+            return call(2)
+    return result()
+)PY");
+        check(python, pycdc, "generator 0", R"PY(def f(xs,a,call):
+    return (x*x for x in xs)
+)PY");
+        check(python, pycdc, "generator 1", R"PY(def f(xs,a,call):
+    return sum(x*x for x in xs)
+)PY");
+        check(python, pycdc, "generator 2", R"PY(def f(xs,a,call):
+    return sum(x for x in xs if x)
+)PY");
+        check(python, pycdc, "generator 3", R"PY(def f(xs,a,call):
+    return sum(x for x in xs if not x)
+)PY");
+        check(python, pycdc, "generator 4", R"PY(def f(xs,a,call):
+    return sum(x for x in xs if x if x>1)
+)PY");
+        check(python, pycdc, "generator 5", R"PY(def f(xs,a,call):
+    return sum(x*y for x,y in xs)
+)PY");
+        check(python, pycdc, "generator 6", R"PY(def f(xs,a,call):
+    return sum(x*y for x in xs for y in xs)
+)PY");
+        check(python, pycdc, "generator 7", R"PY(def f(xs,a,call):
+    return sum(x*a for x in xs)
+)PY");
+        check(python, pycdc, "generator 9", R"PY(def f(xs,a,call):
+    return sum(y for x in xs if x for y in xs if y)
+)PY");
+        check(python, pycdc, "generator 10", R"PY(def f(xs,a,call):
+    return call((x for x in xs), a)
+)PY");
+        check(python, pycdc, "generator 11", R"PY(def f(xs,a,call):
+    return call(value=(x for x in xs))
+)PY");
+        check(python, pycdc, "generator 12", R"PY(def f(xs,a,call):
+    return sum(y for y in (x for x in xs))
+)PY");
+        check(python, pycdc, "generator 13", R"PY(def f(xs,a,call):
+    return (call(x) for x in call(xs))
+)PY");
+        check(python, pycdc, "generator None body", R"PY(def f(xs,a):
+    return (None for x in xs)
+)PY");
+        check(python, pycdc, "generator None iterable", R"PY(def f(xs,a):
+    return (x for x in None)
+)PY");
+        check(python, pycdc, "generator Boolean body", R"PY(def f(xs,a):
+    return (x or a for x in xs)
+)PY");
         const auto original = python.compile(bytes("def f(a,b):\n    return a and b\n"), "wrong-operator");
         if (python.verify(original, bytes("def f(a,b):\n    return a or b\n")))
             throw std::runtime_error("verifier accepted a changed short-circuit operator");
