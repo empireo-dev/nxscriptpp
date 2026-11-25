@@ -161,14 +161,20 @@ static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND")
     command += [str(build/name) for name in ['_deps/boost-build/libs/process/libboost_process.a',
         '_deps/boost-build/libs/date_time/libboost_date_time.a', '_deps/boost-build/libs/container/libboost_container.a',
         '_deps/boost-build/libs/context/libboost_context.a', 'third_party/python273/libpython273.a',
-        'third_party/pycdc/libpycdc_embed.a', '_deps/zlib_source-build/libz.a']]
+        '_deps/pycdc_source-build/libpycdc_embed.a', '_deps/zlib_source-build/libz.a']]
     command += ['-lm', '-ldl', '-pthread', '-o', str(work/'probe')]
     subprocess.run(command, cwd=build, check=True)
     files = ['worker/worker.cpp', 'worker/worker_main.cpp', 'worker/tools/python_tools.cpp',
              'worker/tools/verify.cpp', 'worker/tools/literal_compaction.cpp', 'worker/tools/opcode.cpp',
              'worker/tools/pycdc.cpp', 'worker/tools/python_resources.h', 'tools/audit/probe.cpp',
              'tools/audit_decompilation.py']
-    files += [str(p.relative_to(ROOT)) for p in sorted((ROOT/'third_party/pycdc').glob('*.cmake'))]
+    files += ['third_party/pycdc/CMakeLists.txt', 'third_party/pycdc/SOURCE.json']
+    # Hash the actual compiled fork sources, including a development checkout.
+    # A repository pin alone would miss uncommitted edits in that checkout.
+    fork_source = Path(next(c['file'] for c in commands if Path(c['file']).name == 'ASTree.cpp')).parent
+    files += [str(fork_source/'CMakeLists.txt')]
+    files += [str(p) for p in sorted(fork_source.rglob('*'))
+              if p.is_file() and p.suffix in ('.cpp', '.h', '.inl') and 'CMakeFiles' not in p.parts]
     write_json(work/'source_hashes.json', {name: digest(ROOT/name) for name in files})
 
 

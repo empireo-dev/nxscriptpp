@@ -4,8 +4,11 @@ This ledger records our installed pycdc changes so the same failure patterns can
 be checked when improving uncompyle6. It is a checklist of symptoms, not a claim
 that both backends have the same bugs. Add a row whenever another repair lands.
 
-The bundled upstream archive is unchanged. CMake applies patches to extracted
-build sources; Python 2.7-specific algorithm changes are version-guarded.
+The repairs now live directly in the [pycdcplus fork](https://github.com/empireo-dev/pycdcplus),
+as 15 separate commits. See [migration details](pycdcplus_migration.md) and
+[the pinned source revision](../third_party/pycdc/SOURCE.json). CMake builds the
+fork's own static-library target without transforming its sources.
+Python 2.7-specific algorithm changes remain version-guarded.
 Every candidate still has to compile and pass the native verifier.
 
 | Repair | Symptom and cause | Installed change | What to check in uncompyle6 |
@@ -20,8 +23,8 @@ Every candidate still has to compile and pass the native verifier.
 | Explicit relative imports | Import level is popped and discarded: `from .pkg import x` becomes absolute, and `from . import x` becomes invalid. | Keep level on each `ASTImport`, independently of the shared name table; print dots in both from-import renderers. Preserve ordinary/absolute imports and reject invalid level operands. | Compare level operands (`-1`, `0`, positive), empty module names, aliases, multiple names and star imports. Current corpus fallback already handles many of these; no uncompyle6 patch is implied. |
 | Function-scope import bindings | `from .pkg import x as y` inside a function becomes `y = x` followed by a plain import. Module-scope binding aggregation existed, but local/global/cell stores lacked it. | Append `IMPORT_FROM` bindings to the retained import AST for `STORE_FAST`, `STORE_GLOBAL` and `STORE_DEREF`, matching the existing module-scope path. | Test local aliases, explicit globals and imported names captured by closures; preserve their storage classes. |
 
-Two further Python 2.7 branch repairs are installed in
-[branch_patches.cmake](../third_party/pycdc/branch_patches.cmake):
+Two further Python 2.7 branch repairs live in the fork's `ASTree.cpp` and
+`ASTNode.h` (formerly `branch_patches.cmake`):
 
 - **Condition edges:** an empty conditional block is not sufficient evidence of
   an `and/or` expression. For pairs of pop-before-test conditions, combine only
@@ -43,12 +46,11 @@ Direct tests in `tests/branch_test.cpp` cover nested/looping branches, shared
 cleanup, returning arms, and genuine positive/negated/mixed Boolean expressions.
 The value-returning `and/or` and lost-break repairs below address separate paths.
 
-Implementation: [embedding](../third_party/pycdc/patches.cmake),
-[numerics](../third_party/pycdc/numeric_patches.cmake),
-[closures and block guards](../third_party/pycdc/closure_patches.cmake),
-[decorators](../third_party/pycdc/decorator_patches.cmake),
-[returns](../third_party/pycdc/return_patches.cmake),
-[imports](../third_party/pycdc/import_patches.cmake).
+Implementation lives in the fork's `ASTree.cpp`, `ASTNode.h`, `FastStack.h`,
+`pyc_module.*`, `data.cpp`, `bytecode.cpp`, `pyc_numeric.cpp` and `numeric_render.h`.
+The old CMake filenames below identify the original repairs historically; those
+scripts are no longer present or needed. The fork's `PATCHES.md` maps each repair
+to its migration commit.
 Direct reconstruction fixtures live in `tests/string_test.cpp`; numeric stress
 fixtures live in `tests/numeric_test.cpp`.
 

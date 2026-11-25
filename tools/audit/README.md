@@ -109,19 +109,18 @@ evidence, and rejects a rerun that regresses an already accepted backend. The
 ordered transitions identify which patch added each accepted output. This is an
 incremental result, not a claim that every input was rerun with the final build.
 
-## Emit a reviewed upstream patch
+## Work on pycdcplus
 
-`make_source_patch.py` converts reviewed before/after source trees into guarded,
-idempotent CMake replacements. The before tree must include all earlier patches
-in the intended order. For example:
+Decompiler repairs now live directly in the separate pycdcplus repository. To
+work against that checkout, configure nxscriptpp with
+`-DNXSCRIPTPP_PYCDCPLUS_SOURCE_DIR=/path/to/pycdcplus`, build, then run the same
+failure-only audits. The audit links the fork's library and hashes its actual
+compiled sources, including uncommitted checkout edits.
 
-```sh
-python3 tools/audit/make_source_patch.py \
-  --base /tmp/pycdc-before --patched /tmp/pycdc-after \
-  --files FastStack.h ASTree.cpp --name value \
-  --output third_party/pycdc/value_patches.cmake
-```
-
-Review the emitted replacement code, then check fresh archive application,
-repeat application, and equality with the actual build sources. This helper is
-for development; building the project consumes the checked-in CMake patches.
+After committing the fork changes, run
+`python3 tools/update_pycdcplus.py --source /path/to/pycdcplus --revision HEAD`
+to refresh nxscriptpp's bundled source archive and pin. Configure with
+`-DNXSCRIPTPP_PYCDCPLUS_SOURCE_DIR=` to return to the bundled version.
+Historical audit snapshots describe the old CMake patch pipeline; new builds
+apply no source transformations. Benchmark drivers and native verification stay
+in nxscriptpp.

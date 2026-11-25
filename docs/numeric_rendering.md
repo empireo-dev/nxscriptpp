@@ -1,11 +1,11 @@
 # pycdc numeric rendering patch
 
-The patch is applied by `third_party/pycdc/numeric_patches.cmake` to extracted
-build-tree files only. The pinned upstream archive and SHA-256 remain unchanged.
-The helper is `third_party/pycdc/numeric_render.h`; the two replacement templates
-are numeric_cases.inc and numeric_repr.inc. Reconfiguration updates the patched
-blocks from those templates without repeatedly changing the files. The helper uses
-C++17 locale-independent char conversion (the application already requires C++23).
+The numeric renderer now lives directly in the pycdcplus fork: `numeric_render.h`,
+`bytecode.cpp` and `pyc_numeric.cpp`, introduced by commit `bb2b76c3fc82`.
+The old CMake patch and replacement templates have been removed from nxscriptpp.
+The bundled fork revision and archive checksum are recorded in
+[the source pin](../third_party/pycdc/SOURCE.json). The helper uses C++17
+locale-independent char conversion (the application already requires C++23).
 
 ## Rendering rules
 
