@@ -22,7 +22,7 @@ public:
 private:
     Now _now;
     long double _time;
-    Time _cycle = 30;
+    Time _cycle = 150;
     bool _running = true;
     std::optional<Clock::time_point> _skipped;
     std::string_view _skip_initial;

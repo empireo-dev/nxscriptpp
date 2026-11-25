@@ -12,10 +12,12 @@ public:
     bool get_unicode() const noexcept { return _unicode; }
     bool get_color() const noexcept { return _color; }
     TerminalSize get_size() const noexcept;
-    void present(const std::vector<std::string>& lines, bool final);
+    void restore() noexcept;
+    void present(const std::vector<std::string>& lines, bool final, TerminalSize rendered_size);
 private:
     bool _interactive=false, _unicode=false, _color=false;
-    std::size_t _drawn=0;
+    void leave_live() noexcept;
+    bool _alternate = false;
     TerminalSize _previous_size{};
 #ifdef _WIN32
     unsigned long _old_mode=0;

@@ -2,7 +2,8 @@
 
 `Master::get_statistics()` returns a const reference to the run's `RunStatistics`.
 Read it on the same Asio event-loop thread that dispatches jobs, as the
-dashboard refresh timer does. It is live state, not a thread-safe snapshot. No rendering
+dashboard refresh timer does. It is live state, not a thread-safe snapshot. The UI samples displayed average
+times and ETA once per second; this does not throttle these underlying statistics. No rendering
 or heartbeat code is implemented here.
 
 - `get_total()`, `get_counts()` and `get_progress()` provide discovered jobs,

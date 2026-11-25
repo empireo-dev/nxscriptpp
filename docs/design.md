@@ -639,7 +639,7 @@ Its visual goal is to emphasize high processing throughput through rapidly chang
 
 - Rendering must never intentionally delay job dispatch.
 
-FTXUI is a candidate for rendering, layouts, colors, and tables.
+Use FTXUI DOM/screen for framed panels, layouts, colors, and tables.
 
 Boost.Asio remains the master event loop. Avoid introducing a second event loop for the UI.
 
@@ -677,7 +677,9 @@ The values are illustrative.
 
 **The layout should remain flexible.** Core statistics may be displayed as rows or arranged in columns if the terminal is sufficiently wide. A multi-column core layout is not a requirement.
 
-The folder table is allowed to grow vertically as new folders are discovered. The error section naturally moves downward as the folder table expands.
+Display folders in two side-by-side table columns on normal-width terminals,
+falling back to one column on very narrow terminals. Keep the live dashboard
+inside a fixed terminal viewport; overflow is retained in the final report.
 
 There is **no requirement to keep the error section permanently visible** at the bottom of the screen. Users are expected to review errors primarily after processing finishes.
 
@@ -719,7 +721,9 @@ Avoid erratic changes from individual job durations.
 
 Show a temporary placeholder until sufficient data exists for a meaningful estimate.
 
-Average processing time may be reported separately from ETA throughput.
+Average processing time may be reported separately from ETA throughput. Refresh
+displayed global/per-worker averages and ETA once per second, while keeping counts
+and animation live at the normal rendering rate.
 
 ### 7.2.3 Per-core statistics
 
@@ -803,15 +807,17 @@ Folder-name width should adjust dynamically:
 
 When a new folder appears, insert it in alphabetical order and reflect the updated table on the next redraw.
 
-### 7.3.4 Vertical growth
+### 7.3.4 Viewport and final report
 
-**Do not impose a fixed row limit on the folder table merely to preserve visibility of the error section.**
+The live dashboard redraws in place without adding old frames to scrollback.
+Its visible worker/folder rows adapt to terminal dimensions, with an overflow note
+when needed. The complete final report includes every worker, folder and error
+and is printed once after restoring the ordinary screen. There is no fixed row
+limit on that final report.
 
-As new folders appear, the folder table grows and pushes subsequent sections downward.
-
-This behavior is intentional.
-
-The terminal's natural scrolling behavior is acceptable. A more sophisticated viewport or scrolling interface is not required for the initial implementation.
+`Skipped` counts existing output files preserved when overwrite is disabled.
+It is separate from new good outputs and failures. `[unresolved]` counts failures
+before an output path could be recovered, not a directory on disk.
 
 ## 7.4 Error list
 
@@ -947,7 +953,7 @@ The heartbeat uses two timing modes during a run.
 
 For the first **64 completed jobs globally**, heartbeat animation is driven by the UI refresh timer.
 
-For example, with a 20 FPS display and a desired 1.5-second cycle, the initial cycle length is approximately 30 virtual units.
+For example, with a 20 FPS display and a desired 7.5-second cycle, the initial cycle length is approximately 150 virtual units.
 
 Every render tick advances the running heartbeats.
 
@@ -965,7 +971,7 @@ Let:
 
 - `workers` = number of participating worker processes.
 
-- `targetCycleTime` = desired visual heartbeat period.
+- `targetCycleTime` = desired visual heartbeat period (7.5 seconds, five times slower than the initial version).
 
 Approximate average processing time per worker:
 

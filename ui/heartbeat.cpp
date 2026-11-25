@@ -19,7 +19,7 @@ std::size_t phase(long double time, long double cycle, const std::array<unsigned
 }
 HeartbeatUI::HeartbeatUI(std::uint32_t seed, Now now) : _now(std::move(now)) {
     seed ^= seed >> 16; seed *= 0x7feb352dU; seed ^= seed >> 15;
-    _time=(seed%42000)/1000.0L;
+    _time=(seed%42000)/200.0L;
 }
 void HeartbeatUI::advance_time(Time steps) {
     if(!_running) return;
@@ -31,7 +31,7 @@ void HeartbeatUI::advance_time(Time steps) {
     _time+=steps;
 }
 void HeartbeatUI::calibrate_time(Time duration) {
-    duration=std::clamp<Time>(duration,1,4096);
+    duration=std::clamp<Time>(duration,1,20480);
     _time=_time/_cycle*duration;
     _cycle=duration;
 }

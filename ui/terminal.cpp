@@ -32,9 +32,20 @@ Terminal::Terminal() {
 #endif
     _color=_interactive && !std::getenv("NO_COLOR");
 }
-Terminal::~Terminal() {
+Terminal::~Terminal() { restore(); }
+void Terminal::leave_live() noexcept {
+    if (!_alternate) return;
+    try { std::cout << "\x1b[0m\x1b[?25h\x1b[?1049l" << std::flush; } catch (...) {}
+    _alternate = false;
+}
+void Terminal::restore() noexcept {
+    leave_live();
 #ifdef _WIN32
-    if(_restore) { SetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE),_old_mode);SetConsoleOutputCP(_old_codepage); }
+    if (_restore) {
+        SetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE), _old_mode);
+        SetConsoleOutputCP(_old_codepage);
+        _restore = false;
+    }
 #endif
 }
 TerminalSize Terminal::get_size() const noexcept {
@@ -56,24 +67,33 @@ TerminalSize Terminal::get_size() const noexcept {
     size.height=std::max<std::size_t>(2,size.height);
     return size;
 }
-void Terminal::present(const std::vector<std::string>& lines,bool final) {
-    if(!_interactive && !final) return;
-    const auto size=get_size();
-    const bool resized=size.width!=_previous_size.width || size.height!=_previous_size.height;
+void Terminal::present(const std::vector<std::string>& lines, bool final, TerminalSize rendered_size) {
+    if (!_interactive && !final) return;
     std::string output;
-    // A final report taller than the viewport is printed afresh so every row
-    // in scrollback contains final values. Short reports update in place.
-    if(resized || (final && _drawn>=size.height)) _drawn=0;
-    const auto visible=std::min(_drawn,size.height-1);
-    const auto first=_drawn-visible;
-    if(visible) output+="\x1b["+std::to_string(visible)+"A\r";
-    const auto rows=std::max(_drawn,lines.size());
-    for(std::size_t i=first;i<rows;++i) {
-        if(_interactive) output+="\r\x1b[2K";
-        if(i<lines.size()) output+=lines[i];
-        output+='\n';
+    if (final) {
+        leave_live();
+        for (const auto& line : lines) { output += line; output += '\n'; }
+    } else {
+        const auto size = get_size();
+        // A resize can land between DOM rendering and this write. Dropping that
+        // obsolete frame prevents its wider rows from wrapping and scrolling.
+        if (size.width != rendered_size.width || size.height != rendered_size.height) return;
+        const bool resized = size.width != _previous_size.width || size.height != _previous_size.height;
+        if (!_alternate) {
+            output += "\x1b[?1049h\x1b[?25l";
+            _alternate = true;
+        }
+        if (resized) output += "\x1b[2J";
+        output += "\x1b[H";
+        const auto rows = std::min(lines.size(), size.height - 1);
+        for (std::size_t i = 0; i < rows; ++i) {
+            if (i) output += "\r\n";
+            output += "\x1b[2K";
+            output += lines[i];
+        }
+        output += "\x1b[J";
+        _previous_size = size;
     }
-    std::cout<<output<<std::flush;
-    _drawn=rows;_previous_size=size;
+    std::cout << output << std::flush;
 }
 }
