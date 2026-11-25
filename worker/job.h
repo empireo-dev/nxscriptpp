@@ -1,6 +1,7 @@
 #pragma once
 
 #include "operation.h"
+#include "processing_stage.h"
 
 #include <filesystem>
 #include <optional>
@@ -15,6 +16,9 @@ struct WorkerJob {
     bool overwrite = false;
     std::optional<std::filesystem::path> script_path;
     bool force_uncompyle6 = false;
+    std::filesystem::path failed_root;
+    std::filesystem::path unverified_root;
+    std::optional<ProcessingStage> stop_before;
 };
 
 } // namespace nxscriptpp

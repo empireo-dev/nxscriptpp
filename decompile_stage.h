@@ -1,7 +1,8 @@
 #pragma once
+#include "processing_stage.h"
+#include <filesystem>
 #include <functional>
-#include <cstdint>
 namespace nxscriptpp {
-enum class DecompileStage : std::uint8_t { pycdc, uncompyle6, complete };
-using DecompileProgress = std::function<void(DecompileStage)>;
+using DecompileStage = ProcessingStage;
+using DecompileProgress = std::function<void(ProcessingStage, const std::filesystem::path&)>;
 }

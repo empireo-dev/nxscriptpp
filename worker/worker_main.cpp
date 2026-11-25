@@ -123,12 +123,14 @@ int worker_main()
         const auto message = ipc::decode_job(*payload);
         const WorkerJob job{message.operation, message.input, message.input_root,
                             message.output_root, message.overwrite, message.script_path,
-                            message.force_uncompyle6};
+                            message.force_uncompyle6, message.failed_root,
+                            message.unverified_root, message.stop_before};
         const auto started = std::chrono::steady_clock::now();
         ipc::ResultWire result{message.id, std::nullopt};
         try {
-            execute_job(worker, job, message.id, [&](DecompileStage stage) {
-                ipc::write_frame(output, ipc::encode_progress_frame({message.id, stage}));
+            result = execute_job(worker, job, message.id, [&](DecompileStage stage, const std::filesystem::path& path) {
+                if (!path.empty()) result.output_path = path;
+                ipc::write_frame(output, ipc::encode_progress_frame({message.id, stage, path}));
             });
         } catch (const std::exception& error) {
             result.failure = ipc::Failure{ipc::FailureStage::processing, error.what()};

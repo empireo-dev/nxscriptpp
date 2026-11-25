@@ -23,7 +23,7 @@ enum class MessageType : std::uint8_t { job = 1, result = 2, stop = 3, progress 
 Buffer encode_job_frame(const JobWire& job);
 Buffer encode_result_frame(const ResultWire& result);
 Buffer encode_stop_frame();
-struct ProgressWire { std::uint64_t id; DecompileStage stage; };
+struct ProgressWire { std::uint64_t id; DecompileStage stage; std::filesystem::path output_path; };
 Buffer encode_progress_frame(const ProgressWire& progress);
 ProgressWire decode_progress(std::span<const std::uint8_t> payload);
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "operation.h"
+#include "processing_stage.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -17,6 +18,9 @@ struct JobWire {
     bool overwrite = false;
     std::optional<std::filesystem::path> script_path;
     bool force_uncompyle6 = false;
+    std::filesystem::path failed_root;
+    std::filesystem::path unverified_root;
+    std::optional<ProcessingStage> stop_before;
 };
 
 } // namespace nxscriptpp::ipc

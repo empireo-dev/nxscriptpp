@@ -86,7 +86,7 @@ def build_probe(build, work):
     source = replace_once(source, '        const auto started = std::chrono::steady_clock::now();', '''        audit_job_id = message.id;
         std::fprintf(stderr, "AUDIT BEGIN %llu %lu\\n", audit_job_id, static_cast<unsigned long>(getpid()));
         const auto started = std::chrono::steady_clock::now();''')
-    source = replace_once(source, '            execute_job(worker, job, message.id, [&](DecompileStage stage) {', '''            execute_job(worker, job, message.id, [&](DecompileStage stage) {
+    source = replace_once(source, '            result = execute_job(worker, job, message.id, [&](DecompileStage stage, const std::filesystem::path& path) {', '''            result = execute_job(worker, job, message.id, [&](DecompileStage stage, const std::filesystem::path& path) {
                 std::fprintf(stderr, "AUDIT STAGE %llu %d\\n", audit_job_id, int(stage));''')
     source = replace_once(source, '        ipc::write_frame(output, ipc::encode_result_frame(result));', '''        if (result.failure) audit_error("JOB_ERROR", result.failure->message.c_str());
         std::fprintf(stderr, "AUDIT END %llu %d\\n", audit_job_id, int(result.failure.has_value()));
@@ -103,6 +103,10 @@ extern void audit_candidate(const void*, std::size_t) noexcept;
 static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND") ?
     std::getenv("NXSCRIPTPP_AUDIT_BACKEND") : "pipeline";
 ''' + source
+    worker_begin = source.index('WorkerResult Worker::decompile(')
+    worker_end = source.index('WorkerResult Worker::compile(', worker_begin)
+    worker_prefix, worker_suffix = source[:worker_begin], source[worker_end:]
+    source = source[worker_begin:worker_end]
     source = replace_once(source, '            if (_python_tools->verify(original, source))',
         '            audit_candidate(source.data(), source.size());\n            if (_python_tools->verify(original, source))')
     source = replace_once(source, '    if (!force_uncompyle6) {',
@@ -112,10 +116,18 @@ static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND")
             if (dynamic_cast<const std::bad_alloc*>(&error)) audit_memory_failure();
             audit_error("FAST_ERROR", error.what());
             // Backend errors and invalid generated source select the fallback.''')
-    source = replace_once(source, '    if (progress) progress(DecompileStage::uncompyle6);', '''    if (audit_backend == "pycdc")
+    source = replace_once(source, '    if (progress) progress(DecompileStage::uncompyle6, {});', '''    if (audit_backend == "pycdc")
         throw std::runtime_error("audit: pycdc candidate not accepted");
-    if (progress) progress(DecompileStage::uncompyle6);''')
-    (work/'worker.cpp').write_text(source)
+    if (progress) progress(DecompileStage::uncompyle6, {});''')
+    (work/'worker.cpp').write_text(worker_prefix + source + worker_suffix)
+    # Job I/O now returns failures directly; retain the audit's poisoned-worker
+    # exit on allocation failure before that error can be turned into a result.
+    source = (ROOT/'worker/job_io.cpp').read_text()
+    source = replace_once(source, '#include "job_io.h"',
+        '#include "job_io.h"\n[[noreturn]] void audit_memory_failure() noexcept;')
+    source = replace_once(source, '    } catch (const std::exception& error) {\n        report.failure =',
+        '    } catch (const std::exception& error) {\n        if (dynamic_cast<const std::bad_alloc*>(&error)) audit_memory_failure();\n        report.failure =')
+    (work/'job_io.cpp').write_text(source)
     source = (ROOT/'master.cpp').read_text()
     source = '#include <cstdlib>\n#include <cstdio>\n' + source
     source = replace_once(source, '    const auto output_root = std::filesystem::absolute(_options.output);',
@@ -153,9 +165,9 @@ static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND")
             i += 1
         i += 1
     command += [str(ROOT/'tools/audit/probe.cpp')]
-    command += [str(work/name) for name in ['python_tools.cpp', 'worker_main.cpp', 'worker.cpp', 'master.cpp']]
+    command += [str(work/name) for name in ['python_tools.cpp', 'worker_main.cpp', 'worker.cpp', 'master.cpp', 'job_io.cpp']]
     obj = build/'CMakeFiles/nxscriptpp.dir'
-    command += [str(obj/(name+'.o')) for name in ['ipc/protocol.cpp', 'worker/job_io.cpp',
+    command += [str(obj/(name+'.o')) for name in ['ipc/protocol.cpp',
         'worker/tools/verify.cpp', 'worker/tools/literal_compaction.cpp', 'worker/tools/marshal.cpp',
         'worker/tools/opcode.cpp', 'worker/tools/pycdc.cpp', 'worker/tools/rotor.cpp', 'third_party/rotor/rotor_core.c']]
     command += [str(build/name) for name in ['_deps/boost-build/libs/process/libboost_process.a',
@@ -164,7 +176,9 @@ static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND")
         '_deps/pycdc_source-build/libpycdc_embed.a', '_deps/zlib_source-build/libz.a']]
     command += ['-lm', '-ldl', '-pthread', '-o', str(work/'probe')]
     subprocess.run(command, cwd=build, check=True)
-    files = ['worker/worker.cpp', 'worker/worker_main.cpp', 'worker/tools/python_tools.cpp',
+    files = ['worker/worker.cpp', 'worker/worker_main.cpp', 'worker/job_io.cpp', 'worker/tools/python_tools.cpp',
+             'master.cpp', 'master.h', 'statistics.h', 'processing_stage.h', 'decompile_stage.h',
+             'ipc/protocol.cpp', 'ipc/job_wire.h', 'ipc/result_wire.h', 'ipc/failure.h',
              'worker/tools/verify.cpp', 'worker/tools/literal_compaction.cpp', 'worker/tools/opcode.cpp',
              'worker/tools/pycdc.cpp', 'worker/tools/python_resources.h', 'tools/audit/probe.cpp',
              'tools/audit_decompilation.py']
@@ -423,7 +437,7 @@ def collect(work):
             uncompyle6='not_attempted', accepted_by=None, preparation_failed=True, attempts=[]))
     if set(r['file'] for r in rows) != set(samples) or len(rows) != len(samples):
         raise RuntimeError('audit did not account for every sampled input exactly once')
-    if len(list((work/'out').rglob('*.py'))) != sum(not row['failed'] for row in rows):
+    if len(list((work/'out').glob('*.py'))) != sum(not row['failed'] for row in rows):
         raise RuntimeError('accepted output count differs from final result count')
     summary = dict(inputs=len(rows), accepted=sum(not row['failed'] for row in rows),
         failed=sum(row['failed'] for row in rows), pycdc=dict(collections.Counter(r['pycdc'] for r in rows)),

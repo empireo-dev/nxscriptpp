@@ -117,6 +117,10 @@ Buffer encode_job_frame(const JobWire& job)
     if (job.script_path)
         writer.path(*job.script_path);
     writer.integer(job.force_uncompyle6, 1);
+    writer.path(job.failed_root);
+    writer.path(job.unverified_root);
+    writer.integer(job.stop_before.has_value(), 1);
+    if (job.stop_before) writer.integer(static_cast<std::uint8_t>(*job.stop_before), 1);
     return writer.finish();
 }
 
@@ -128,8 +132,13 @@ Buffer encode_result_frame(const ResultWire& result)
     if (result.failure) {
         writer.integer(static_cast<std::uint8_t>(result.failure->stage), 1);
         writer.text(result.failure->message);
+        writer.integer(static_cast<std::uint8_t>(result.failure->processing_stage), 1);
+        writer.integer(static_cast<std::uint8_t>(result.failure->kind), 1);
     }
     writer.integer(result.duration_us, 8);
+    writer.path(result.output_path);
+    writer.path(result.artifact_path);
+    writer.integer(result.skipped, 1);
     return writer.finish();
 }
 
@@ -138,6 +147,7 @@ Buffer encode_progress_frame(const ProgressWire& progress)
     Writer writer(MessageType::progress);
     writer.integer(progress.id, 8);
     writer.integer(static_cast<std::uint8_t>(progress.stage), 1);
+    writer.path(progress.output_path);
     return writer.finish();
 }
 
@@ -146,10 +156,11 @@ ProgressWire decode_progress(std::span<const std::uint8_t> payload)
     Reader reader(payload, MessageType::progress);
     const auto id = reader.integer(8);
     const auto stage = reader.integer(1);
-    if (stage > static_cast<std::uint8_t>(DecompileStage::complete))
+    if (stage > static_cast<std::uint8_t>(ProcessingStage::write))
         throw std::runtime_error("invalid decompilation stage");
+    const auto path = reader.path();
     reader.finish();
-    return {id, static_cast<DecompileStage>(stage)};
+    return {id, static_cast<DecompileStage>(stage), path};
 }
 
 Buffer encode_stop_frame()
@@ -190,6 +201,14 @@ JobWire decode_job(std::span<const std::uint8_t> payload)
     if (reader.boolean())
         job.script_path = reader.path();
     job.force_uncompyle6 = reader.boolean();
+    job.failed_root = reader.path();
+    job.unverified_root = reader.path();
+    if (reader.boolean()) {
+        const auto stage = reader.integer(1);
+        if (stage > static_cast<std::uint8_t>(ProcessingStage::write))
+            throw std::runtime_error("invalid recovery stage");
+        job.stop_before = static_cast<ProcessingStage>(stage);
+    }
     reader.finish();
     return job;
 }
@@ -204,8 +223,17 @@ ResultWire decode_result(std::span<const std::uint8_t> payload)
         if (stage > static_cast<std::uint8_t>(FailureStage::communication))
             throw std::runtime_error("invalid IPC failure stage");
         result.failure = Failure{static_cast<FailureStage>(stage), reader.text()};
+        const auto processing_stage = reader.integer(1), kind = reader.integer(1);
+        if (processing_stage > static_cast<std::uint8_t>(ProcessingStage::write) ||
+            kind > static_cast<std::uint8_t>(FailureKind::unverified))
+            throw std::runtime_error("invalid failure detail");
+        result.failure->processing_stage = static_cast<ProcessingStage>(processing_stage);
+        result.failure->kind = static_cast<FailureKind>(kind);
     }
     result.duration_us = reader.integer(8);
+    result.output_path = reader.path();
+    result.artifact_path = reader.path();
+    result.skipped = reader.boolean();
     reader.finish();
     return result;
 }

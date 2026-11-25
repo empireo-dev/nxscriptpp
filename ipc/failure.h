@@ -1,5 +1,6 @@
 #pragma once
 
+#include "processing_stage.h"
 #include <cstdint>
 #include <string>
 
@@ -13,6 +14,8 @@ enum class FailureStage : std::uint8_t {
 struct Failure {
     FailureStage stage;
     std::string message;
+    ProcessingStage processing_stage = ProcessingStage::complete;
+    FailureKind kind = FailureKind::failed;
 };
 
 } // namespace nxscriptpp::ipc

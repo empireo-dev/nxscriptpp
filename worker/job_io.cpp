@@ -1,5 +1,6 @@
 #include "job_io.h"
 #include "worker.h"
+#include "tools/python_tools.h"
 
 #include <algorithm>
 #include <fstream>
@@ -30,7 +31,7 @@ Buffer read_file(const fs::path& path)
     return data;
 }
 
-void write_file(const fs::path& root, const WorkerResult& result, bool overwrite, std::uint64_t id)
+bool write_file(const fs::path& root, const WorkerResult& result, bool overwrite, std::uint64_t id)
 {
     const auto base = fs::weakly_canonical(root);
     const auto target = fs::weakly_canonical(base / result.path);
@@ -40,7 +41,7 @@ void write_file(const fs::path& root, const WorkerResult& result, bool overwrite
         throw std::runtime_error("output path escapes its root");
     if (!overwrite && fs::exists(target)) {
         if (!fs::is_regular_file(target)) throw std::runtime_error("output is not a file");
-        return;
+        return false;
     }
     fs::create_directories(target.parent_path());
     auto temporary = target;
@@ -49,6 +50,7 @@ void write_file(const fs::path& root, const WorkerResult& result, bool overwrite
         temporary = target;
         temporary += ".nxscriptpp-" + std::to_string(id) + "-" + std::to_string(counter) + ".tmp";
     }
+    bool published = true;
     try {
         std::ofstream output(temporary, std::ios::binary | std::ios::out | std::ios::noreplace);
         if (!output) throw std::runtime_error("cannot create temporary output");
@@ -68,6 +70,7 @@ void write_file(const fs::path& root, const WorkerResult& result, bool overwrite
             fs::create_hard_link(temporary, target, error);
             if (error && (error != std::errc::file_exists || !fs::is_regular_file(target)))
                 throw fs::filesystem_error("publishing output", temporary, target, error);
+            published = !error;
             fs::remove(temporary);
         }
     } catch (...) {
@@ -75,36 +78,87 @@ void write_file(const fs::path& root, const WorkerResult& result, bool overwrite
         fs::remove(temporary, ignored);
         throw;
     }
+    return published;
 }
 } // namespace
 
-void execute_job(Worker& worker, const WorkerJob& job, std::uint64_t id, const DecompileProgress& progress)
+ipc::ResultWire execute_job(Worker& worker, const WorkerJob& job, std::uint64_t id, const DecompileProgress& progress)
 {
-    auto data = read_file(job.input);
+    ipc::ResultWire report{id, std::nullopt};
+    ProcessingStage current = ProcessingStage::read;
     const auto relative = job.input.lexically_relative(job.input_root);
-    WorkerResult result;
-    switch (job.operation) {
-    case Operation::decrypt: result = worker.decrypt(std::move(data), relative.parent_path()); break;
-    case Operation::encrypt: result = worker.encrypt(std::move(data), relative, job.script_path); break;
-    case Operation::deobfuscate:
-        result = worker.deobfuscate(std::move(data));
-        result.path = relative;
-        break;
-    case Operation::obfuscate:
-        result = worker.obfuscate(std::move(data));
-        result.path = relative;
-        break;
-    case Operation::decompile:
-        result = worker.decompile(std::move(data), job.force_uncompyle6, progress);
-        result.path = relative;
-        result.path.replace_extension(".py");
-        break;
-    case Operation::compile: result = worker.compile(std::move(data), job.script_path.value_or(relative)); break;
-    case Operation::unpack: result = worker.unpack(std::move(data), relative.parent_path()); break;
-    case Operation::pack: result = worker.pack(std::move(data), relative, job.script_path); break;
+    const auto update = [&](ProcessingStage stage, const fs::path& path) {
+        current = stage;
+        if (!path.empty()) report.output_path = path;
+        if (progress) progress(stage, path);
+    };
+    try {
+        auto data = read_file(job.input);
+        WorkerResult result;
+        switch (job.operation) {
+        case Operation::decrypt:
+            current = ProcessingStage::decrypt;
+            result = worker.decrypt(std::move(data), relative.parent_path()); break;
+        case Operation::encrypt:
+            current = ProcessingStage::encrypt;
+            result = worker.encrypt(std::move(data), relative, job.script_path); break;
+        case Operation::deobfuscate:
+            current = ProcessingStage::deobfuscate;
+            result = worker.deobfuscate(std::move(data)); result.path = relative; break;
+        case Operation::obfuscate:
+            current = ProcessingStage::obfuscate;
+            result = worker.obfuscate(std::move(data)); result.path = relative; break;
+        case Operation::decompile:
+            current = ProcessingStage::pycdc;
+            report.output_path = relative; report.output_path.replace_extension(".py");
+            result = worker.decompile(std::move(data), job.force_uncompyle6, update);
+            result.path = report.output_path;
+            break;
+        case Operation::compile:
+            current = ProcessingStage::compile;
+            report.output_path = relative; report.output_path.replace_extension(".pyc");
+            result = worker.compile(std::move(data), job.script_path.value_or(relative)); break;
+        case Operation::unpack:
+            result = worker.unpack(std::move(data), relative.parent_path(), job.force_uncompyle6,
+                                   update, job.stop_before); break;
+        case Operation::pack:
+            report.output_path = relative;
+            result = worker.pack(std::move(data), relative, job.script_path, update, job.stop_before); break;
+        }
+        if (!result.path.empty()) report.output_path = result.path;
+        if (result.error) {
+            if (result.stage != ProcessingStage::complete) current = result.stage;
+            report.failure = ipc::Failure{ipc::FailureStage::processing, *result.error,
+                                          current, result.failure_kind};
+            if (result.artifact != ArtifactKind::none) {
+                const auto& root = result.failure_kind == FailureKind::unverified
+                                 ? job.unverified_root : job.failed_root;
+                if (root.empty()) throw std::runtime_error("failure artifact root was not assigned");
+                result.path.replace_extension(result.artifact == ArtifactKind::unverified_source ? ".py" : ".pyc");
+                try {
+                    current = ProcessingStage::write;
+                    const auto original = result.path;
+                    // Distinct encrypted entries can carry the same script path.
+                    // Retain every diagnostic instead of silently skipping one.
+                    for (unsigned counter = 0; !write_file(root, result, false, id); ++counter) {
+                        result.path = original.parent_path() /
+                            (original.stem().string() + "-" + std::to_string(id) +
+                             (counter ? "-" + std::to_string(counter) : "") + original.extension().string());
+                    }
+                    report.artifact_path = (root / result.path).lexically_relative(fs::absolute(job.output_root));
+                } catch (const std::exception& error) {
+                    report.failure->message += "; saving artifact: " + std::string(error.what());
+                }
+            }
+            return report;
+        }
+        current = ProcessingStage::write;
+        report.skipped = !write_file(job.output_root, result, job.overwrite, id);
+    } catch (const VerificationRejected& error) {
+        report.failure = ipc::Failure{ipc::FailureStage::processing, error.what(), ProcessingStage::verify_uncompyle6};
+    } catch (const std::exception& error) {
+        report.failure = ipc::Failure{ipc::FailureStage::processing, error.what(), current};
     }
-    if (result.error) throw std::runtime_error(*result.error);
-    // Pack/unpack intermediate artifact handling will be added with those flows.
-    write_file(job.output_root, result, job.overwrite, id);
+    return report;
 }
 } // namespace nxscriptpp

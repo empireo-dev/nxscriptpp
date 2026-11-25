@@ -17,10 +17,15 @@ class Rotor;
 
 using Buffer = std::vector<std::uint8_t>;
 
+enum class ArtifactKind { none, intermediate, unverified_source };
+
 struct WorkerResult {
     Buffer data;
     std::filesystem::path path; // Relative to the output root, never an absolute path.
     std::optional<std::string> error;
+    ProcessingStage stage = ProcessingStage::complete;
+    FailureKind failure_kind = FailureKind::failed;
+    ArtifactKind artifact = ArtifactKind::none;
 };
 
 class Worker {
@@ -39,9 +44,13 @@ public:
     WorkerResult decompile(Buffer data, bool force_uncompyle6 = false,
                            const DecompileProgress& progress = {});
     WorkerResult compile(Buffer data, const std::filesystem::path& script_path);
-    WorkerResult unpack(Buffer data, const std::filesystem::path& encrypted_folder = {});
+    WorkerResult unpack(Buffer data, const std::filesystem::path& encrypted_folder = {},
+                        bool force_uncompyle6 = false, const DecompileProgress& progress = {},
+                        std::optional<ProcessingStage> stop_before = {});
     WorkerResult pack(Buffer data, const std::filesystem::path& relative_path,
-                      const std::optional<std::filesystem::path>& script_path = {});
+                      const std::optional<std::filesystem::path>& script_path = {},
+                      const DecompileProgress& progress = {},
+                      std::optional<ProcessingStage> stop_before = {});
 
     bool get_python_loaded() const noexcept;
     bool get_pycdc_loaded() const noexcept;

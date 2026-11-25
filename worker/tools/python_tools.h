@@ -5,7 +5,18 @@
 #include <span>
 #include <string>
 #include <vector>
+#include <stdexcept>
+#include <utility>
 namespace nxscriptpp {
+// A rendered candidate compiled successfully, but comparison rejected it.
+class VerificationRejected : public std::runtime_error {
+public:
+    VerificationRejected(std::string message, std::vector<std::uint8_t> source)
+        : std::runtime_error(std::move(message)), _source(std::move(source)) {}
+    std::vector<std::uint8_t> take_source() { return std::move(_source); }
+private:
+    std::vector<std::uint8_t> _source;
+};
 class PythonTools {
 public:
     PythonTools();

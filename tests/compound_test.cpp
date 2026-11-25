@@ -1,0 +1,170 @@
+#include "master.h"
+#include "worker/worker.h"
+#include "worker/worker_main.h"
+#include "worker/job_io.h"
+#include "worker/tools/python_tools.h"
+#include "worker/tools/marshal.h"
+#include "ipc/protocol.h"
+#include <Python.h>
+#include <marshal.h>
+#include <code.h>
+#include <chrono>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <stdexcept>
+#include <span>
+using namespace nxscriptpp;
+namespace fs = std::filesystem;
+namespace {
+void require(bool value, const char* message) { if (!value) throw std::runtime_error(message); }
+Buffer bytes(const std::string& s) { return {s.begin(), s.end()}; }
+Buffer read(const fs::path& p) { std::ifstream f(p, std::ios::binary); require(bool(f), "reading fixture"); return {std::istreambuf_iterator<char>(f), {}}; }
+void write(const fs::path& p, const Buffer& data) { fs::create_directories(p.parent_path()); std::ofstream f(p, std::ios::binary); f.write(reinterpret_cast<const char*>(data.data()), data.size()); require(bool(f), "writing fixture"); }
+std::vector<ipc::ResultWire> run(Operation op, const fs::path& in, const fs::path& out,
+                               bool overwrite = false, std::optional<fs::path> path = {}) {
+    Options options; options.operation = op; options.input = in; options.output = out;
+    options.overwrite = overwrite; options.script_path = std::move(path);
+    Master master(options, 2); master.init_workers(2); master.run();
+    const auto& stats=master.get_statistics();
+    const auto& counts=stats.get_counts();
+    require(counts.completed==master.get_results().size() && counts.completed==counts.good+counts.failed+counts.skipped,
+            "process result/statistics totals differ");
+    auto grouped=stats.get_root().completed+stats.get_unresolved_failures();
+    for(const auto& [folder,count]:stats.get_folders()) grouped+=count.completed;
+    require(grouped==counts.completed && stats.get_errors().size()==counts.failed,"lost folder/error statistics");
+    require(counts.skipped==std::count_if(master.get_results().begin(),master.get_results().end(),
+        [](const auto& r){return r.skipped;}),"skip counted as new output");
+    return master.get_results();
+}
+// A constant bool is deliberately different from a Python 2 name lookup of True.
+// Both decompilers render compilable source; both must fail native verification.
+Buffer bool_constant(const Buffer& pyc) {
+    auto* original = PyMarshal_ReadObjectFromString(reinterpret_cast<char*>(const_cast<std::uint8_t*>(pyc.data()+8)), pyc.size()-8);
+    require(original && PyCode_Check(original), "loading bool fixture");
+    auto* c = reinterpret_cast<PyCodeObject*>(original);
+    auto* constants = PyTuple_New(PyTuple_GET_SIZE(c->co_consts));
+    require(constants, "allocating bool fixture");
+    for (Py_ssize_t i=0; i<PyTuple_GET_SIZE(constants); ++i) {
+        auto* value = PyTuple_GET_ITEM(c->co_consts,i);
+        if (PyInt_Check(value) && PyInt_AS_LONG(value)==1) value=Py_True;
+        Py_INCREF(value); PyTuple_SET_ITEM(constants,i,value);
+    }
+    auto* changed = PyCode_New(c->co_argcount,c->co_nlocals,c->co_stacksize,c->co_flags,
+        c->co_code,constants,c->co_names,c->co_varnames,c->co_freevars,c->co_cellvars,
+        c->co_filename,c->co_name,c->co_firstlineno,c->co_lnotab);
+    Py_DECREF(constants); require(changed, "constructing bool fixture");
+    auto* payload = PyMarshal_WriteObjectToString(reinterpret_cast<PyObject*>(changed),2);
+    require(payload, "serializing bool fixture");
+    Buffer result(pyc.begin(),pyc.begin()+8);
+    const auto* start = reinterpret_cast<std::uint8_t*>(PyString_AS_STRING(payload));
+    result.insert(result.end(),start,start+PyString_GET_SIZE(payload));
+    Py_DECREF(payload); Py_DECREF(changed); Py_DECREF(original); return result;
+}
+void codec() {
+    ipc::JobWire job{19,Operation::unpack,"in/item.enc","in","out",false,{},true,
+                     "out/_failed_1","out/_unverified_2",ProcessingStage::uncompyle6};
+    auto frame=ipc::encode_job_frame(job);auto j=ipc::decode_job(std::span(frame).subspan(4));
+    require(j.stop_before==job.stop_before && j.failed_root==job.failed_root && j.unverified_root==job.unverified_root,"job IPC lost recovery roots");
+    ipc::ResultWire result{19,ipc::Failure{ipc::FailureStage::processing,"rejected",ProcessingStage::verify_uncompyle6,FailureKind::unverified},42,"pkg/item.py","_unverified_2/pkg/item.py",false};
+    frame=ipc::encode_result_frame(result);auto r=ipc::decode_result(std::span(frame).subspan(4));
+    require(r.output_path==result.output_path && r.artifact_path==result.artifact_path && r.failure->kind==FailureKind::unverified && r.failure->processing_stage==ProcessingStage::verify_uncompyle6 && r.duration_us==42,"result IPC lost artifact metadata");
+    frame=ipc::encode_progress_frame({19,ProcessingStage::deobfuscate,"pkg/item.py"});
+    auto progress=ipc::decode_progress(std::span(frame).subspan(4));
+    require(progress.output_path=="pkg/item.py" && progress.stage==ProcessingStage::deobfuscate,"progress IPC lost path");
+}
+void check(const fs::path& root) {
+    codec();
+    Worker worker;
+    const auto source=bytes("value = 1\n");
+    auto compiled=worker.compile(source,"pkg/item.py"); require(!compiled.error,"fixture compilation");
+    PythonTools python;
+    const auto matches=[&](const Buffer& pyc,const Buffer& text) {return bool(python.verify(std::span(pyc).subspan(8),text));};
+    auto packed=worker.pack(source,"pkg/item.py");require(!packed.error,"direct pack");
+    auto unpacked=worker.unpack(packed.data,"archive");
+    require(!unpacked.error && unpacked.path==fs::path("archive/pkg/item.py") && matches(compiled.data,unpacked.data),"direct unpack path/logic");
+    auto forced=worker.unpack(packed.data,{},true);require(!forced.error && matches(compiled.data,forced.data),"forced fallback unpack");
+    auto stopped=worker.pack(source,"pkg/item.py",{}, {},ProcessingStage::obfuscate);
+    require(stopped.error && stopped.artifact==ArtifactKind::intermediate && matches(stopped.data,source),"compile checkpoint recovery");
+    auto badpath=worker.pack(source,"pkg/item.py",fs::path("../escape.py"));
+    require(badpath.error && badpath.stage==ProcessingStage::encrypt && badpath.artifact==ArtifactKind::intermediate,"pack encryption failure checkpoint");
+    auto stock=worker.deobfuscate(badpath.data);require(!stock.error && matches(stock.data,source),"last good pack artifact is obfuscated pyc");
+    auto syntax=worker.pack(bytes("def invalid(\n"),"bad.py");require(syntax.error && syntax.artifact==ArtifactKind::none,"first-stage failure must have no artifact");
+
+    write(root/"src/pkg/item.py",source);
+    auto results=run(Operation::pack,root/"src",root/"packed");
+    require(results.size()==1 && !results[0].failure && results[0].output_path.extension()==".enc","process pack");
+    const auto encfile=root/"packed"/results[0].output_path;
+    write(root/"enc/archive/item.enc",read(encfile));
+    results=run(Operation::unpack,root/"enc",root/"unpacked");
+    require(results.size()==1 && !results[0].failure && results[0].output_path==fs::path("archive/pkg/item.py"),"process unpack tree");
+    require(matches(compiled.data,read(root/"unpacked"/results[0].output_path)),"process unpack source verification");
+    results=run(Operation::unpack,root/"enc",root/"unpacked");require(results[0].skipped,"skip not reported");
+    results=run(Operation::unpack,root/"enc",root/"unpacked",true);require(!results[0].skipped && !results[0].failure,"overwrite failed");
+    results=run(Operation::pack,root/"src/pkg/item.py",root/"override",false,fs::path("other/name.py"));
+    auto decoded=worker.decrypt(read(root/"override"/results[0].output_path));
+    require(!decoded.error && decoded.path==fs::path("other/name.pyc"),"single-file path override");
+    results=run(Operation::pack,root/"src/pkg/item.py",root/"pack-failed",false,fs::path("../escape.py"));
+    require(results[0].failure && results[0].failure->processing_stage==ProcessingStage::encrypt &&
+            results[0].artifact_path==fs::path("_failed/item.pyc"),"pack intermediate publication");
+    auto pack_checkpoint=worker.deobfuscate(read(root/"pack-failed"/results[0].artifact_path));
+    require(!pack_checkpoint.error && matches(pack_checkpoint.data,source),"published pack checkpoint is incomplete");
+
+    // Encrypt a valid marshal object with an undefined encoded opcode.
+    marshal::MarshalCode module(std::span(compiled.data).subspan(8));
+    auto payload=module.replace_strings({{module.get_codes().back().instructions,Buffer{255,0,0}}});
+    Buffer broken(compiled.data.begin(),compiled.data.begin()+8);broken.insert(broken.end(),payload.begin(),payload.end());
+    auto encrypted=worker.encrypt(broken,"qa/broken.py");require(!encrypted.error,"bad-opcode fixture encryption");
+    write(root/"bad-in/broken.enc",encrypted.data);
+    write(root/"bad-out/_failed/preserve.txt",bytes("old"));
+    results=run(Operation::unpack,root/"bad-in",root/"bad-out");
+    require(results[0].failure && results[0].failure->kind==FailureKind::failed && results[0].failure->processing_stage==ProcessingStage::deobfuscate,"tool failure classification");
+    require(results[0].artifact_path==fs::path("_failed_1/qa/broken.pyc"),"failed counter/path");
+    auto decrypted=worker.decrypt(encrypted.data);
+    require(read(root/"bad-out"/results[0].artifact_path)==decrypted.data,"failed artifact isn't last good stage");
+    require(read(root/"bad-out/_failed/preserve.txt")==bytes("old"),"old failure tree overwritten");
+    write(root/"bad-in/duplicate.enc",encrypted.data);
+    results=run(Operation::unpack,root/"bad-in",root/"bad-out");
+    require(results.size()==2 && results[0].failure && results[1].failure &&
+            results[0].artifact_path!=results[1].artifact_path,"colliding artifacts were dropped");
+    for(const auto& result:results)
+        require(read(root/"bad-out"/result.artifact_path)==decrypted.data,"collision changed checkpoint bytes");
+    write(root/"first-in/invalid.enc",bytes("invalid"));
+    results=run(Operation::unpack,root/"first-in",root/"first-out");
+    require(results[0].failure && results[0].artifact_path.empty() && !fs::exists(root/"first-out/_failed"),"invalid input manufactured an intermediate");
+
+    const auto boolean=bool_constant(compiled.data);
+    auto rejected=worker.decompile(boolean);
+    require(rejected.error && rejected.failure_kind==FailureKind::unverified && !rejected.data.empty(),"both compilable candidates must be unverified");
+    write(root/"bool-in/item.pyc",boolean);
+    write(root/"bool-out/_unverified/preserve.txt",bytes("old"));
+    fs::create_directories(root/"bool-out/_unverified_1");
+    results=run(Operation::decompile,root/"bool-in",root/"bool-out");
+    require(results[0].failure && results[0].failure->kind==FailureKind::unverified && results[0].artifact_path==fs::path("_unverified_2/item.py"),"standalone unverified tree");
+    require(!fs::exists(root/"bool-out/item.py") && !fs::exists(root/"bool-out/_failed"),"unverified source published as success/failure intermediate");
+    auto obfuscated=worker.obfuscate(boolean);require(!obfuscated.error,"bool opcode encoding");
+    auto boolenc=worker.encrypt(obfuscated.data,"qa/bool.py");require(!boolenc.error,"bool encryption");
+    write(root/"bool-enc/item.enc",boolenc.data);
+    results=run(Operation::unpack,root/"bool-enc",root/"bool-unpacked");
+    require(results[0].failure && results[0].failure->kind==FailureKind::unverified && results[0].artifact_path==fs::path("_unverified/qa/bool.py"),"unpack unverified tree");
+    auto crash_recovery=worker.unpack(boolenc.data,{},true,{},ProcessingStage::uncompyle6);
+    require(crash_recovery.error && crash_recovery.artifact==ArtifactKind::intermediate && !crash_recovery.data.empty(),"crash recovery re-entered decompiler");
+    auto forced_reject=worker.unpack(boolenc.data,{},true);
+    require(forced_reject.error && forced_reject.failure_kind==FailureKind::failed && forced_reject.artifact==ArtifactKind::intermediate,"missing pycdc candidate incorrectly counted as dual verification rejection");
+
+    auto* runtime=PyImport_AddModule("nxscriptpp_runtime");
+    auto* old=PyObject_GetAttrString(runtime,"fallback_source");require(old,"fallback hook fixture");
+    auto* globals=PyModule_GetDict(runtime);
+    auto* executed=PyRun_String("def fallback_source(code):\n    raise RuntimeError('fixture refusal')\n",Py_file_input,globals,globals);
+    require(executed,"installing refusal fixture");Py_DECREF(executed);
+    auto mixed=worker.unpack(boolenc.data);
+    PyObject_SetAttrString(runtime,"fallback_source",old);Py_DECREF(old);
+    require(mixed.error && mixed.failure_kind==FailureKind::failed && mixed.artifact==ArtifactKind::intermediate,"mixed tool/rejection failure belongs in failed");
+}
+}
+int main(int argc,char** argv) {
+    if (argc==2 && std::string(argv[1])==worker_mode_argument) return worker_main();
+    const auto root=fs::temp_directory_path()/("nxscriptpp-compound-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    try {check(root);fs::remove_all(root);std::cout<<"Compound pipelines, artifacts, classification, IPC and paths passed\n";}
+    catch(const std::exception& e){std::cerr<<e.what()<<" (fixtures: "<<root<<")\n";return 1;}
+}

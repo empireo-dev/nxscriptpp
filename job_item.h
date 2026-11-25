@@ -1,5 +1,7 @@
 #pragma once
 
+#include "processing_stage.h"
+#include <optional>
 #include <cstdint>
 #include <filesystem>
 
@@ -9,6 +11,7 @@ struct JobItem {
     std::uint64_t id;
     std::filesystem::path path;
     bool force_uncompyle6 = false;
+    std::optional<ProcessingStage> stop_before;
 };
 
 } // namespace nxscriptpp

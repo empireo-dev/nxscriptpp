@@ -52,6 +52,10 @@ target_link_libraries(nxscriptpp PRIVATE CLI11::CLI11 Boost::asio Boost::process
 option(NXSCRIPTPP_BUILD_TESTS "Build focused native transformation tests" OFF)
 if(NXSCRIPTPP_BUILD_TESTS)
     enable_testing()
+    add_executable(statistics_tests tests/statistics_test.cpp)
+    target_compile_features(statistics_tests PRIVATE cxx_std_23)
+    target_include_directories(statistics_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME run_statistics COMMAND statistics_tests)
     add_executable(opcode_tests
         tests/opcode_test.cpp
         worker/tools/opcode.cpp
@@ -109,6 +113,16 @@ if(NXSCRIPTPP_BUILD_TESTS)
     target_include_directories(pycdc_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(pycdc_tests PRIVATE Python273::Python Pycdc::Pycdc ZLIB::ZLIBSTATIC)
     add_test(NAME pycdc_tool_regressions COMMAND pycdc_tests)
+    add_executable(compound_tests tests/compound_test.cpp master.cpp ipc/protocol.cpp
+        worker/worker.cpp worker/worker_main.cpp worker/job_io.cpp
+        worker/tools/python_tools.cpp worker/tools/verify.cpp worker/tools/literal_compaction.cpp
+        worker/tools/pycdc.cpp worker/tools/rotor.cpp worker/tools/opcode.cpp worker/tools/marshal.cpp
+        third_party/rotor/rotor_core.c)
+    target_compile_features(compound_tests PRIVATE cxx_std_23)
+    target_include_directories(compound_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(compound_tests PRIVATE Boost::asio Boost::process Python273::Python Pycdc::Pycdc ZLIB::ZLIBSTATIC)
+    add_test(NAME compound_flows COMMAND compound_tests)
+    set_tests_properties(compound_flows PROPERTIES TIMEOUT 90)
     add_executable(recovery_tests tests/recovery_test.cpp master.cpp ipc/protocol.cpp)
     target_compile_features(recovery_tests PRIVATE cxx_std_23)
     target_include_directories(recovery_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")

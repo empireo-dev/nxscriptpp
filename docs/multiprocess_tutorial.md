@@ -148,6 +148,8 @@ The `Master` owns them for the duration of `run()`. They are not temporary objec
 
 It marks `_run_started`, reserves result storage, and creates `first_worker_error`, which will retain the first infrastructure exception reported by a dispatch coroutine.
 
+Before dispatch it also reserves the applicable diagnostic directories in the output: `_failed` for pack/unpack and `_unverified` for unpack/decompile. If a name already exists, it increments that category's suffix. The chosen absolute roots travel with every request so workers agree on the run's directories. The master's destructor removes a reserved directory only if it is empty.
+
 ### Step 2: start one coroutine per worker
 
 For each slot, `run()` calls:
@@ -200,7 +202,7 @@ This scheduling is safe because of the single-thread execution model, not becaus
 
 ### Step 3: construct and serialize the request
 
-The master creates a `JobWire` containing the job ID, operation, input path, roots, overwrite option, optional script path, and force-uncompyle6 retry flag.
+The master creates a `JobWire` containing the job ID, operation, input path, roots (including artifact roots), overwrite option, optional script path, force-uncompyle6 retry flag, and optional `stop_before` stage for checkpoint recovery after a crash.
 
 `encode_job_frame()` serializes it into a byte vector. We do not write the memory representation of the C++ struct: it contains paths and optional values whose internal layout is unsuitable for communication between processes.
 
@@ -231,7 +233,7 @@ While this coroutine is waiting for its child, the event loop can serve every ot
 
 ### Step 6: validate and record the result
 
-Progress payloads are decoded and their job IDs checked before updating the slot stage and reading the next frame. For the final result, `decode_result()` validates the payload. The master also checks that `result.id == job.id`.
+Progress payloads are decoded and their job IDs checked before updating the slot stage and recovered output-relative path and reading the next frame. For the final result, `decode_result()` validates the payload. The master also checks that `result.id == job.id`. Results include normal output and artifact paths, processing stage, failure category, duration, and an explicit flag for skipped existing output.
 
 A different ID is a protocol failure. It would mean that the response does not belong to the one job this slot is waiting for.
 
@@ -292,7 +294,7 @@ Worker worker;
 
 This is outside the message loop. Its lazy tools can survive across jobs. The transport loop does not recreate the processing object for every input file.
 
-Worker now exposes one buffer-based method for each command. Encryption, decryption, obfuscation, deobfuscation, compilation, and verified decompilation are implemented; pack and unpack remain drafts. Worker does not perform filesystem I/O or depend on WorkerJob.
+Worker exposes one buffer-based method for each of the eight commands. Pack and unpack each spell out their own full sequence using the persistent tools. Worker does not perform filesystem I/O or depend on WorkerJob.
 
 ### Step 4: block until a message arrives
 
@@ -314,7 +316,7 @@ It converts `JobWire` to `WorkerJob`. The job ID stays in the transport layer; t
 
 ### Step 6: call the processing object and form a result
 
-The loop starts a steady-clock timer and calls `execute_job(worker, job, message.id)` in `worker/job_io.cpp`. That function reads the input, dispatches to the appropriate Worker method, checks its returned error, and publishes the returned buffer. Worker methods receive buffers and individual path arguments, rather than WorkerJob.
+The loop starts a steady-clock timer and calls `execute_job(worker, job, message.id, progress_callback)` in `worker/job_io.cpp`. That function reads the input, dispatches to the appropriate Worker method, checks its returned error/category, and publishes the returned buffer into the normal output or the appropriate artifact tree. It returns the result for IPC. Worker methods receive buffers and individual arguments, rather than WorkerJob.
 
 A caught processing exception becomes a `Failure` inside the result. It does not terminate the worker loop. The worker records elapsed microseconds, serializes the result, writes it to the dedicated output stream, and flushes it.
 
@@ -360,9 +362,14 @@ output root
 overwrite flag: 1 byte
 script-path-present flag: 1 byte
 optional script path
+force-uncompyle6 flag: 1 byte
+failed artifact root
+unverified artifact root
+stop-before-present flag: 1 byte
+optional stop-before stage: 1 byte
 ```
 
-Job payloads also end with a one-byte force-uncompyle6 boolean. A progress payload contains its one-byte message type, eight-byte job ID and one-byte DecompileStage.
+A progress payload contains its one-byte message type, eight-byte job ID, one-byte ProcessingStage, and output-relative path (empty until known). Compound commands report before each tool stage; standalone decompile reports its backend. The uncompyle6 stage includes recompilation and verification inside PythonTools.
 
 A result payload contains:
 
@@ -373,7 +380,12 @@ failure-present flag: 1 byte
 if failure is present:
     failure stage: 1 byte
     error message string
+    processing stage: 1 byte
+    failure kind (failed/unverified): 1 byte
 duration in microseconds: 8 bytes
+output-relative path
+artifact path relative to output root (empty when none)
+skipped-existing-output flag: 1 byte
 ```
 
 Integers are little-endian. A string is a four-byte byte-count followed by its bytes. Paths use the same string encoding with UTF-8 and generic path separators. Boolean fields must be zero or one. The decoder also rejects invalid enums, truncated fields, and trailing bytes.
@@ -413,13 +425,17 @@ Suspending a coroutine preserves its local state. It does not suspend the event 
 
 The worker catches the processing exception and returns a failure result. The master stores that result, clears the slot's current job, and keeps dispatching. At the end, `main()` returns a failure exit code if any stored result contains a failure.
 
+Pack/unpack return the last fully completed stage buffer on a tool failure, and the I/O layer saves it under the reserved `_failed` tree. First-stage failures have no checkpoint. If both decompilers produce compilable source but both fail native verification, unpack and standalone decompile instead save the last rejected `.py` under `_unverified`. These are still failed results, never normal outputs. [worker_paths.md](worker_paths.md#failure-artifacts) describes the exact paths and stage products.
+
 ### A child crash or protocol/pipe failure
 
-The master now reads zero or more progress frames before the final result. Each contains the current job ID and a decompilation stage (`pycdc`, `uncompyle6`, or `complete`). The worker flushes an update before entering a backend. Worker itself only calls a transport-neutral callback; worker_main translates it into IPC.
+The master reads zero or more progress frames before the final result. Each contains the job ID, current processing stage and the resolved output-relative path when known. The worker flushes an update before entering a tool stage. Worker itself only calls a transport-neutral callback; worker_main translates it into IPC.
 
-When the response pipe breaks, dispatch_worker closes both endpoints, terminates and asynchronously reaps the child. If the last reported stage was pycdc and the job has not already been retried, it sets JobItem::force_uncompyle6, creates a replacement process and pipes in the same slot, and resends that job. JobWire and WorkerJob carry this flag; the new process rereads the original input and bypasses pycdc. Other queued jobs keep their normal backend choice.
+When the response pipe breaks, dispatch_worker closes both endpoints, terminates and asynchronously reaps the child. For decompile/unpack, if the last stage was pycdc (or its verification) and the job has not already been retried, it sets JobItem::force_uncompyle6, creates a replacement process and pipes in the same slot, and resends that job. JobWire and WorkerJob carry this flag; the new process rereads the original input and bypasses pycdc. Other queued jobs keep their normal backend choice.
 
-A second crash during uncompyle6 is final for that job. The master records one communication failure, replaces the process, and continues dispatching. It also replaces workers lost outside the pycdc stage, but does not retry those jobs. Worker replacement never increases the configured worker count.
+If unpack then crashes in uncompyle6, processing is terminal, but its in-memory checkpoint died with the process. One more replacement request sets `stop_before` to reconstruct the decrypted/restored `.pyc` without entering either decompiler. It publishes that bytecode under `_failed`, and the master records the original communication failure with the recovered artifact path. The same checkpoint-only request handles unpack deobfuscation crashes and pack obfuscation/encryption crashes, saving the preceding successful stage. It never retries a first-stage crash to manufacture a checkpoint. Standalone commands have no `_failed` checkpoint recovery.
+
+For example: unpack reports `pycdc`, crashes, retries with forced uncompyle6, reports `uncompyle6`, crashes, and receives one checkpoint-only request. That request runs decrypt and deobfuscate, saves stock `.pyc`, and returns. If checkpoint reconstruction also crashes, the job ends without an artifact. Retries are bounded; each job gets one final result and subsequent queued jobs continue. Worker replacement never increases the configured worker count.
 
 The co_spawn completion handler remains a final safety net for errors escaping recovery, such as failure to launch a replacement or failure during shutdown. It records any in-flight job failure and retains the infrastructure exception. Other slots continue; any undispatched jobs left after all slots stop are recorded as failures.
 

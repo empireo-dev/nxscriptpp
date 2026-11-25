@@ -268,9 +268,10 @@ WorkerResult Worker::decompile(Buffer data, bool force_uncompyle6,
         bytecode = std::move(data);
     }
     const auto original = std::span<const std::uint8_t>(bytecode).subspan(8);
+    bool fast_rejected = false;
     if (!force_uncompyle6) {
         // Notify before entering native code. IPC failures must escape this catch.
-        if (progress) progress(DecompileStage::pycdc);
+        if (progress) progress(DecompileStage::pycdc, {});
         std::optional<Buffer> accepted;
         try {
             init_pycdc();
@@ -282,18 +283,26 @@ WorkerResult Worker::decompile(Buffer data, bool force_uncompyle6,
             }
             if (_python_tools->verify(original, source))
                 accepted = std::move(source);
+            else
+                fast_rejected = true;
         } catch (const std::exception&) {
             // Backend errors and invalid generated source select the fallback.
         }
         if (accepted) {
-            if (progress) progress(DecompileStage::complete);
+            if (progress) progress(DecompileStage::complete, {});
             return {std::move(*accepted), {}, {}};
         }
     }
-    if (progress) progress(DecompileStage::uncompyle6);
-    auto source = _python_tools->decompile(original);
-    if (progress) progress(DecompileStage::complete);
-    return {std::move(source), {}, {}};
+    if (progress) progress(DecompileStage::uncompyle6, {});
+    try {
+        auto source = _python_tools->decompile(original);
+        if (progress) progress(DecompileStage::complete, {});
+        return {std::move(source), {}, {}};
+    } catch (VerificationRejected& error) {
+        if (!fast_rejected) throw;
+        return {error.take_source(), {}, error.what(), ProcessingStage::verify_uncompyle6,
+                FailureKind::unverified, ArtifactKind::unverified_source};
+    }
 }
 WorkerResult Worker::compile(Buffer data, const fs::path& script_path)
 {
@@ -306,8 +315,239 @@ WorkerResult Worker::compile(Buffer data, const fs::path& script_path)
     path.replace_extension(".pyc");
     return {std::move(output), std::move(path), {}};
 }
-WorkerResult Worker::unpack(Buffer, const fs::path&) { return {{}, {}, "draft: unpack command flow is not implemented"}; }
-WorkerResult Worker::pack(Buffer, const fs::path&, const std::optional<fs::path>&) { return {{}, {}, "draft: pack command flow is not implemented"}; }
+WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
+                            bool force_uncompyle6, const DecompileProgress& progress,
+                            std::optional<ProcessingStage> stop_before)
+{
+    Buffer last_good;
+    fs::path path;
+    ProcessingStage current = ProcessingStage::complete;
+    std::string error;
+    const auto step = [&](ProcessingStage stage, auto&& operation) {
+        current = stage;
+        if (stop_before == stage) {
+            error = "recovered intermediate before crashed stage";
+            return false;
+        }
+        if (progress) progress(stage, path);
+        try {
+            operation();
+            return true;
+        } catch (const std::exception& failure) {
+            error = failure.what();
+            return false;
+        }
+    };
+    const auto failed = [&]() {
+        const auto artifact = last_good.empty() ? ArtifactKind::none : ArtifactKind::intermediate;
+        return WorkerResult{std::move(last_good), path, error, current,
+                            FailureKind::failed, artifact};
+    };
+    if (!step(ProcessingStage::decrypt, [&] {
+        if (data.empty()) throw std::runtime_error("empty encrypted input");
+        if (data.front() != 'c') {
+            const bool marked = data.size() >= 2 &&
+                std::ranges::any_of(keys::wrapped_markers, [&data](const auto& marker) {
+                    return data[0] == marker[0] && data[1] == marker[1];
+                });
+            if (!marked)
+                throw std::runtime_error("missing encrypted script marker (expected 1D 04 or 15 23)");
+            // Rotor decryption; key-derived tables are initialized only once.
+            init_rotor();
+            _rotor->decrypt(data);
+            // Inflate a zlib stream, enforcing the expanded-size limit.
+            z_stream stream{};
+            if (data.size() > std::numeric_limits<uInt>::max())
+                throw std::runtime_error("encrypted input is too large");
+            stream.next_in = data.data();
+            stream.avail_in = static_cast<uInt>(data.size());
+            if (inflateInit(&stream) != Z_OK) throw std::runtime_error("zlib initialization failed");
+            struct End { z_stream* stream; ~End() { inflateEnd(stream); } } end{&stream};
+            Buffer inflated;
+            std::array<std::uint8_t, 32768> chunk;
+            int status;
+            do {
+                stream.next_out = chunk.data();
+                stream.avail_out = static_cast<uInt>(chunk.size());
+                status = inflate(&stream, Z_NO_FLUSH);
+                if (status != Z_OK && status != Z_STREAM_END)
+                    throw std::runtime_error("invalid or incomplete encrypted zlib stream");
+                const auto produced = chunk.size() - stream.avail_out;
+                if (produced > max_payload - inflated.size())
+                    throw std::runtime_error("decrypted payload exceeds 64 MiB");
+                inflated.insert(inflated.end(), chunk.begin(), chunk.begin() + produced);
+            } while (status != Z_STREAM_END);
+            if (stream.avail_in) throw std::runtime_error("trailing data after encrypted zlib stream");
+            data = std::move(inflated);
+            // Remove the partial mask, then restore byte order.
+            for (std::size_t i = 0; i < std::min(data.size(), keys::mask_length); ++i)
+                data[i] ^= keys::xor_mask;
+            std::reverse(data.begin(), data.end());
+        }
+        if (data.size() > max_payload) throw std::runtime_error("payload exceeds 64 MiB");
+        marshal::MarshalCode module(data);
+        const auto original = module.get_codes().back().filename.value;
+        auto script = safe_path(std::string(original.begin(), original.end()));
+        script.replace_extension(".py");
+        const auto folder = safe_path(text(encrypted_folder), true);
+        path = folder / script;
+        auto payload = filenames(module, text(folder));
+        Buffer checkpoint(pyc_header.begin(), pyc_header.end());
+        checkpoint.insert(checkpoint.end(), payload.begin(), payload.end());
+        last_good = std::move(checkpoint);
+        data = Buffer{};
+    })) return failed();
+
+    if (!step(ProcessingStage::deobfuscate, [&] {
+        auto payload = nxscriptpp::deobfuscate(marshal_payload(last_good));
+        Buffer output(pyc_header.begin(), pyc_header.end());
+        output.insert(output.end(), payload.begin(), payload.end());
+        last_good = std::move(output);
+    })) return failed();
+
+    // A replacement process can rebuild this checkpoint without re-entering
+    // either native decompiler (or its verifier) after a terminal crash.
+    if (stop_before) {
+        current = *stop_before;
+        error = "recovered bytecode before crashed decompiler stage";
+        return failed();
+    }
+    Buffer source;
+    bool fast_rejected = false;
+    std::string fast_failure;
+    if (!force_uncompyle6) {
+        const bool rendered = step(ProcessingStage::pycdc, [&] {
+            init_pycdc();
+            auto candidate = _pycdc->decompile(last_good);
+            source.assign(candidate.begin(), candidate.end());
+            if (std::ranges::any_of(source, [](std::uint8_t byte) { return byte >= 128; })) {
+                constexpr std::string_view cookie = "# coding: utf-8\n";
+                source.insert(source.begin(), cookie.begin(), cookie.end());
+            }
+        });
+        if (rendered) {
+            bool accepted = false;
+            const bool compared = step(ProcessingStage::verify_pycdc, [&] {
+                init_python();
+                accepted = static_cast<bool>(_python_tools->verify(marshal_payload(last_good), source));
+            });
+            if (compared && accepted) {
+                if (progress) progress(ProcessingStage::complete, path);
+                return {std::move(source), path, {}};
+            }
+            fast_rejected = compared; // A throw/compile failure is a tool failure.
+            if (!compared) fast_failure = error;
+        } else {
+            fast_failure = error;
+        }
+    }
+    bool fallback_rejected = false;
+    if (!step(ProcessingStage::uncompyle6, [&] {
+        init_python();
+        try {
+            // PythonTools includes its literal workaround and native verification.
+            source = _python_tools->decompile(marshal_payload(last_good));
+        } catch (VerificationRejected& rejected) {
+            fallback_rejected = true;
+            source = rejected.take_source();
+            throw;
+        }
+    })) {
+        if (!fast_failure.empty()) error = "pycdc: " + fast_failure + "; fallback: " + error;
+        if (fallback_rejected) current = ProcessingStage::verify_uncompyle6;
+        if (fast_rejected && fallback_rejected)
+            return {std::move(source), path, error, current,
+                    FailureKind::unverified, ArtifactKind::unverified_source};
+        return failed();
+    }
+    if (progress) progress(ProcessingStage::complete, path);
+    return {std::move(source), path, {}};
+}
+
+WorkerResult Worker::pack(Buffer data, const fs::path& relative_path,
+                          const std::optional<fs::path>& script_path,
+                          const DecompileProgress& progress,
+                          std::optional<ProcessingStage> stop_before)
+{
+    Buffer last_good;
+    fs::path path;
+    ProcessingStage current = ProcessingStage::complete;
+    std::string error;
+    const auto step = [&](ProcessingStage stage, auto&& operation) {
+        current = stage;
+        if (stop_before == stage) {
+            error = "recovered intermediate before crashed stage";
+            return false;
+        }
+        if (progress) progress(stage, path);
+        try {
+            operation();
+            return true;
+        } catch (const std::exception& failure) {
+            error = failure.what();
+            return false;
+        }
+    };
+    const auto failed = [&]() {
+        const auto artifact = last_good.empty() ? ArtifactKind::none : ArtifactKind::intermediate;
+        return WorkerResult{std::move(last_good), path, error, current,
+                            FailureKind::failed, artifact};
+    };
+    path = relative_path;
+    if (!step(ProcessingStage::compile, [&] {
+        init_python();
+        auto payload = _python_tools->compile(data, "");
+        Buffer checkpoint(pyc_header.begin(), pyc_header.end());
+        checkpoint.insert(checkpoint.end(), payload.begin(), payload.end());
+        last_good = std::move(checkpoint);
+        data = Buffer{};
+    })) return failed();
+
+    if (!step(ProcessingStage::obfuscate, [&] {
+        auto payload = nxscriptpp::obfuscate(marshal_payload(last_good));
+        Buffer output(pyc_header.begin(), pyc_header.end());
+        output.insert(output.end(), payload.begin(), payload.end());
+        last_good = std::move(output);
+    })) return failed();
+
+    Buffer compressed;
+    if (!step(ProcessingStage::encrypt, [&] {
+        const auto payload = marshal_payload(last_good);
+        if (payload.size() > max_payload) throw std::runtime_error("payload exceeds 64 MiB");
+        marshal::MarshalCode module(payload);
+        const auto baked = module.get_codes().back().filename.value;
+        const std::string metadata(baked.begin(), baked.end());
+        const auto folder = safe_path(metadata, true);
+        auto script = safe_path(text(script_path ? *script_path : relative_path));
+        if (!script_path && !folder.empty()) {
+            const auto relative = script.lexically_relative(folder);
+            // A tree input includes the folder prefix; a single-file input may not.
+            if (!relative.empty() && relative != "." && *relative.begin() != "..") script = relative;
+        }
+        script.replace_extension(".py");
+        auto filename = text(script);
+        std::replace(filename.begin(), filename.end(), '/', '\\');
+        // Bake the script's path relative to its archive root, in all code objects.
+        auto output = filenames(module, filename);
+        if (output.size() > max_payload) throw std::runtime_error("payload exceeds 64 MiB");
+        // Reverse and mask before zlib compression.
+        std::reverse(output.begin(), output.end());
+        for (std::size_t i = 0; i < std::min(output.size(), keys::mask_length); ++i)
+            output[i] ^= keys::xor_mask;
+        uLongf size = compressBound(static_cast<uLong>(output.size()));
+        compressed.resize(size);
+        if (compress2(compressed.data(), &size, output.data(), static_cast<uLong>(output.size()),
+                      Z_BEST_COMPRESSION) != Z_OK)
+            throw std::runtime_error("zlib compression failed");
+        compressed.resize(size);
+        // Rotor encryption uses the same persistent, lazily constructed tool.
+        init_rotor();
+        _rotor->encrypt(compressed);
+        path = folder / archive_name(script);
+    })) return failed();
+    if (progress) progress(ProcessingStage::complete, path);
+    return {std::move(compressed), path, {}};
+}
 
 Worker::Worker() = default;
 

@@ -137,7 +137,7 @@ std::vector<std::uint8_t> PythonTools::decompile(std::span<const std::uint8_t> o
         const auto verification = verify(original, source);
         if (verification) return source;
         if (!reduced)
-            throw std::runtime_error(std::string("uncompyle6 verification rejected: ") + verification.reason);
+            throw VerificationRejected(std::string("uncompyle6 verification rejected: ") + verification.reason, std::move(source));
         compact_failure = verification.reason;
     } catch (const std::exception& error) {
         if (ordinary_attempted) throw;
@@ -148,8 +148,8 @@ std::vector<std::uint8_t> PythonTools::decompile(std::span<const std::uint8_t> o
     auto source = candidate(input.get());
     const auto verification = verify(original, source);
     if (!verification)
-        throw std::runtime_error(std::string("uncompyle6 verification rejected: ") + verification.reason +
-            "; compact candidate: " + compact_failure + "; investigate this file");
+        throw VerificationRejected(std::string("uncompyle6 verification rejected: ") + verification.reason +
+            "; compact candidate: " + compact_failure + "; investigate this file", std::move(source));
     return source;
 }
 } // namespace nxscriptpp

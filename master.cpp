@@ -32,6 +32,7 @@ struct Master::WorkerSlot {
     boost::process::v2::process child;
     std::optional<std::uint64_t> current_job;
     DecompileStage stage = DecompileStage::complete;
+    std::filesystem::path resolved_path;
 
     WorkerSlot(boost::asio::io_context& context, std::size_t worker_id,
                const std::filesystem::path& executable)
@@ -84,6 +85,7 @@ Master::Master(Options options, std::size_t max_core_count)
             add_job(entry);
     }
 
+    _statistics = RunStatistics(_jobs.size());
 }
 
 const std::vector<JobItem>& Master::get_jobs() const noexcept {
@@ -100,7 +102,13 @@ std::size_t Master::get_core_count() const noexcept
     return _workers.size();
 }
 
-Master::~Master() = default;
+Master::~Master()
+{
+    // Empty reserved trees need not clutter successful runs. Nonempty trees stay.
+    std::error_code ignored;
+    if (!_failed_root.empty()) std::filesystem::remove(_failed_root, ignored);
+    if (!_unverified_root.empty()) std::filesystem::remove(_unverified_root, ignored);
+}
 
 void Master::init_workers(std::size_t count)
 {
@@ -116,11 +124,20 @@ void Master::init_workers(std::size_t count)
         }
     }
     _workers_initialized = !_workers.empty();
+    _statistics.set_worker_count(_workers.size());
 }
 
 const std::vector<ipc::ResultWire>& Master::get_results() const noexcept
 {
     return _results;
+}
+
+const RunStatistics& Master::get_statistics() const noexcept { return _statistics; }
+
+void Master::record_result(ipc::ResultWire result, std::optional<std::size_t> worker)
+{
+    _statistics.complete(worker, _jobs.at(result.id).path, result);
+    _results.push_back(std::move(result));
 }
 
 boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
@@ -133,13 +150,23 @@ boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
     while (_next_job < _jobs.size()) {
         auto& job = _jobs[_next_job++];
         worker.current_job = job.id;
+        worker.resolved_path.clear();
+        if (_options.operation != Operation::unpack && _options.operation != Operation::decrypt &&
+            _options.operation != Operation::encrypt) {
+            worker.resolved_path = std::filesystem::absolute(job.path).lexically_relative(input_root);
+            if (_options.operation == Operation::compile) worker.resolved_path.replace_extension(".pyc");
+            if (_options.operation == Operation::decompile) worker.resolved_path.replace_extension(".py");
+        }
+        _statistics.begin_job(worker.id, job.id, job.path, worker.resolved_path);
+        std::optional<ipc::Failure> crashed_failure;
         for (;;) {
             worker.stage = DecompileStage::complete;
             std::string communication_error;
             try {
                 const ipc::JobWire request{job.id, _options.operation.value(),
                     std::filesystem::absolute(job.path), input_root, output_root,
-                    _options.overwrite, _options.script_path, job.force_uncompyle6};
+                    _options.overwrite, _options.script_path, job.force_uncompyle6,
+                    _failed_root, _unverified_root, job.stop_before};
                 const auto frame = ipc::encode_job_frame(request);
                 co_await asio::async_write(worker.input, asio::buffer(frame), asio::use_awaitable);
                 for (;;) {
@@ -152,12 +179,19 @@ boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
                         if (update.id != job.id)
                             throw std::runtime_error("worker returned an unexpected progress job ID");
                         worker.stage = update.stage;
+                        if (!update.output_path.empty()) worker.resolved_path = update.output_path;
+                        _statistics.update_progress(worker.id, update.stage, update.output_path);
                         continue;
                     }
                     auto result = ipc::decode_result(payload);
                     if (result.id != job.id)
                         throw std::runtime_error("worker returned an unexpected job ID");
-                    _results.push_back(std::move(result));
+                    if (crashed_failure) {
+                        if (result.failure && result.artifact_path.empty())
+                            crashed_failure->message += "; recovering artifact: " + result.failure->message;
+                        result.failure = *crashed_failure;
+                    }
+                    record_result(std::move(result), worker.id);
                     worker.current_job.reset();
                     break;
                 }
@@ -166,19 +200,35 @@ boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
             }
             if (communication_error.empty()) break;
 
-            const bool retry = worker.stage == DecompileStage::pycdc &&
-                _options.operation == Operation::decompile && !job.force_uncompyle6;
+            const auto stage = worker.stage;
+            const bool fast_stage = stage == ProcessingStage::pycdc || stage == ProcessingStage::verify_pycdc;
+            const bool fallback_retry = fast_stage &&
+                (_options.operation == Operation::decompile || _options.operation == Operation::unpack) &&
+                !job.force_uncompyle6 && !job.stop_before;
+            const bool recoverable_checkpoint =
+                (_options.operation == Operation::unpack &&
+                 (stage == ProcessingStage::deobfuscate || fast_stage || stage == ProcessingStage::uncompyle6 ||
+                  stage == ProcessingStage::verify_uncompyle6)) ||
+                (_options.operation == Operation::pack &&
+                 (stage == ProcessingStage::obfuscate || stage == ProcessingStage::encrypt));
+            const bool artifact_retry = !fallback_retry && recoverable_checkpoint && !job.stop_before;
+            const bool retry = fallback_retry || artifact_retry;
             // A dead process cannot report its own crash: EOF/broken IPC alerts us.
             boost::system::error_code ignored;
             worker.input.close(ignored);
             worker.output.close(ignored);
             worker.child.terminate(ignored);
             co_await worker.child.async_wait(asio::redirect_error(asio::use_awaitable, ignored));
-            if (retry) {
+            if (fallback_retry) {
                 job.force_uncompyle6 = true;
+            } else if (artifact_retry) {
+                job.stop_before = stage;
+                crashed_failure = ipc::Failure{ipc::FailureStage::communication,
+                    communication_error, stage, FailureKind::failed};
             } else {
-                _results.push_back(ipc::ResultWire{job.id,
-                    ipc::Failure{ipc::FailureStage::communication, communication_error}});
+                record_result(ipc::ResultWire{job.id,
+                    ipc::Failure{ipc::FailureStage::communication, communication_error, stage},
+                    0, worker.resolved_path}, worker.id);
                 worker.current_job.reset();
             }
             // Replace the process, keeping the same logical worker slot and cap.
@@ -188,6 +238,7 @@ boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
             worker.child = boost::process::v2::process(_io_context, executable,
                 {worker_mode_argument}, boost::process::v2::process_stdio{
                     worker.input, worker.output, {}});
+            _statistics.record_restart(worker.id);
             if (!retry) break;
         }
     }
@@ -204,6 +255,8 @@ boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
 void Master::run()
 {
     if (_jobs.empty()) {
+        _statistics.start();
+        _statistics.finish();
         // TODO: Report that no inputs qualify when the UI is added.
         return;
     }
@@ -212,7 +265,23 @@ void Master::run()
     if (_run_started)
         throw std::logic_error("master dispatch has already started");
     _run_started = true;
+    const auto output = std::filesystem::absolute(_options.output);
+    std::filesystem::create_directories(output);
+    const auto reserve = [&](const char* name) {
+        for (std::size_t count = 0;; ++count) {
+            const auto candidate = output / (std::string(name) + (count ? "_" + std::to_string(count) : ""));
+            std::error_code error;
+            if (std::filesystem::create_directory(candidate, error)) return candidate;
+            if (error && std::filesystem::symlink_status(candidate).type() == std::filesystem::file_type::not_found)
+                throw std::filesystem::filesystem_error("reserving artifact tree", candidate, error);
+        }
+    };
+    if (_options.operation == Operation::pack || _options.operation == Operation::unpack)
+        _failed_root = reserve("_failed");
+    if (_options.operation == Operation::decompile || _options.operation == Operation::unpack)
+        _unverified_root = reserve("_unverified");
     _results.reserve(_jobs.size());
+    _statistics.start();
 
     std::exception_ptr first_worker_error;
     // All queue and result updates happen on this single Asio event-loop thread.
@@ -232,8 +301,9 @@ void Master::run()
                 } catch (...) {
                 }
                 if (worker->current_job) {
-                    _results.push_back(ipc::ResultWire{*worker->current_job,
-                        ipc::Failure{ipc::FailureStage::communication, message}});
+                    record_result(ipc::ResultWire{*worker->current_job,
+                        ipc::Failure{ipc::FailureStage::communication, message, worker->stage},
+                        0, worker->resolved_path}, worker->id);
                     worker->current_job.reset();
                 }
                 boost::system::error_code ignored;
@@ -247,9 +317,10 @@ void Master::run()
 
     // If every worker stopped, account for jobs that could not be dispatched.
     while (_next_job < _jobs.size()) {
-        _results.push_back(ipc::ResultWire{_jobs[_next_job++].id,
-            ipc::Failure{ipc::FailureStage::communication, "no workers available"}});
+        record_result(ipc::ResultWire{_jobs[_next_job++].id,
+            ipc::Failure{ipc::FailureStage::communication, "no workers available"}}, std::nullopt);
     }
+    _statistics.finish();
     if (first_worker_error)
         std::rethrow_exception(first_worker_error);
 }
