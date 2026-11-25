@@ -2,25 +2,18 @@
 
 ## Current priority
 
-Finish the complete nxscriptpp application flow before further decompiler fixes.
-Pack/unpack, artifact routing and their master/IPC integration are implemented.
-Shared run statistics and the terminal UI are implemented; next: lifecycle and
-final integration/release review.
-Once the app works end to end, resume pycdcplus fixes toward 85% verified direct
-acceptance, then prioritize uncompyle6 repairs and investigate verifier limits.
-Use compile-plus-native-verification acceptance, not merely syntactically valid
-source, as the decompiler metric. Do not resume patch hunting during app work.
+The app flow and UI are implemented. The 2026-11-26 decompiler pass stops at
+12 repairs as requested. See the [patch series and benchmark](benchmarks/pycdcplus-twelve-2026-11-26/REPORT.md)
+for verified fixtures, full-corpus results and deferred targets.
 
-The user's later decisions take precedence over stale details in design.md.
-In particular: one executable; OS core count queried plainly in main; heuristic
-called in main; 128 inputs per additional worker; no public worker-count option;
-Worker owns tools and buffer transformations, while the process loop owns I/O.
-No nxscriptpp Git commits by the assistant. Commits are authorized in pycdcplus.
+One executable, OS core count and worker heuristic in main, and buffer-only
+Worker methods remain the application's design. Commits and pushes are authorized
+for nxscriptpp. The pycdcplus series is committed in its local fork checkout.
 
 ## Decompiler checkpoint
 
 - Fork: /home/deer/projects/pycdcplus; origin empireo-dev/pycdcplus.
-- Bundled revision: 7f84595890db7e19a759cc3ac8a5602bd886b2fb.
+- Bundled revision: 3142d278cdeed4f94394076912cd3fa060b25090.
 - Fork history: 15 migrated source repairs, library build/docs, terminal-handler
   repair f1fa9c6, generator-expression repair 7f84595. Local commits were not pushed.
 - nxscriptpp consumes the fork archive pinned in third_party/pycdc/SOURCE.json.
@@ -36,6 +29,7 @@ No nxscriptpp Git commits by the assistant. Commits are authorized in pycdcplus.
   fallback. Unsupported compound filters and other generator shapes still reject.
 - The native verifier remains conservative; do not increase acceptance by
   overlooking actual changed branches, values, exception scopes or captures.
+- The 12-patch series retains 3,500/3,500 direct pycdc successes.
 - The next investigation should start with actual failing-module evidence.
   Merely containing a reported bug pattern did not predict whole-module recovery.
 

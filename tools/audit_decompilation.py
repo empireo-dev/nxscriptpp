@@ -48,7 +48,9 @@ def sample(args):
     for decile in range(10):
         bucket = population[len(population)*decile//10:len(population)*(decile+1)//10]
         anchors = [p for p in bucket if p in include]
-        quota = args.count//10 + (decile < args.count % 10)
+        # Decile boundaries place the extra population entries in different
+        # buckets from the sample quotas. A full audit takes every bucket.
+        quota = len(bucket) if args.count == len(population) else args.count//10 + (decile < args.count % 10)
         if len(anchors) > quota:
             raise ValueError('included sample exceeds size-decile quota')
         paths = anchors + rng.sample([p for p in bucket if p not in include], quota-len(anchors))

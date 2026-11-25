@@ -201,6 +201,83 @@ int main()
         check(python, pycdc, "generator Boolean body", R"PY(def f(xs,a):
     return (x or a for x in xs)
 )PY");
+        check(python, pycdc, "power grouping", R"PY(def f(a,b,c,d,e,xs,ys):
+    return (a ** b) ** c
+)PY");
+        check(python, pycdc, "nested comparisons", R"PY(def f(a,b,c,d,e,xs,ys):
+    return (a<b) == (c<d)
+)PY");
+        check(python, pycdc, "postfix receivers", R"PY(def f(a,b,c):
+    return (a or b)(c), (a+b)[c], (a<b)[c]
+)PY");
+        check(python, pycdc, "stacked function decorators", R"PY(@a
+@b(c)
+def f(x=1):
+    return x
+)PY");
+        check(python, pycdc, "decorated closure", R"PY(def outer(a):
+    @a
+    def inner(x):
+        return x+a
+    return inner
+)PY");
+        check(python, pycdc, "extended slices", R"PY(def f(a,b,c,d,e,xs,ys):
+    return a[b:c,d:e]
+)PY");
+        check(python, pycdc, "zero-target unpack", R"PY([] = xs
+)PY");
+        check(python, pycdc, "zero-target loop", R"PY(def f(xs):
+    for [] in xs:
+        call()
+)PY");
+        check(python, pycdc, "attribute loop target", R"PY(def f(xs,a):
+    for a.x in xs:
+        call(a.x)
+)PY");
+        check(python, pycdc, "global loop target", R"PY(def f(xs):
+    global x
+    for x in xs:
+        call(x)
+)PY");
+        check(python, pycdc, "mixed loop unpack", R"PY(def f(a, xs):
+    for x, a.y in xs:
+        call(x,a.y)
+)PY");
+        check(python, pycdc, "slice loop target", R"PY(def f(xs,a):
+    for a[:] in xs:
+        call(a)
+)PY");
+        check(python, pycdc, "indexed with target", R"PY(def f(a,b):
+    with a as b[0]:
+        return b[0]
+)PY");
+        check(python, pycdc, "unpacked with target", R"PY(def f(a):
+    with a as (x,y):
+        return x,y
+)PY");
+        check(python, pycdc, "global with target", R"PY(def f(a):
+    global target
+    with a as target:
+        return target
+)PY");
+        check(python, pycdc, "conjunctive list filter", R"PY(def f(a,b,c,d,e,xs,ys):
+    return [x for x in xs if x and a]
+)PY");
+        check(python, pycdc, "successive list filters", R"PY(def f(a,b,c,d,e,xs,ys):
+    return [x for x in xs if x if a]
+)PY");
+        check(python, pycdc, "list disjunction filter", R"PY(def f(a,b,c,d,e,xs,ys):
+    return [x for x in xs if x or a]
+)PY");
+        check(python, pycdc, "generator disjunction filter", R"PY(def f(a,b,c,d,e,xs,ys):
+    return (x for x in xs if x or a)
+)PY");
+        check(python, pycdc, "nested set comprehension", R"PY(def f(a,b,c,d,e,xs,ys):
+    return {x+y for x in xs for y in ys if y}
+)PY");
+        check(python, pycdc, "dict comprehension order and nested filter", R"PY(def f(xs,ys,k,v):
+    return {k(x,y):v(x,y) for x in xs for y in ys if x or y}
+)PY");
         const auto original = python.compile(bytes("def f(a,b):\n    return a and b\n"), "wrong-operator");
         if (python.verify(original, bytes("def f(a,b):\n    return a or b\n")))
             throw std::runtime_error("verifier accepted a changed short-circuit operator");

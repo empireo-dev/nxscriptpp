@@ -1,7 +1,8 @@
 # pycdc patch log
 
-Current priority: finish the application before further decompiler fixes. Resume
-this work using the [project checkpoint and remaining flow](project_status.md).
+The [2026-11-26 twelve-patch report](benchmarks/pycdcplus-twelve-2026-11-26/REPORT.md)
+records the latest repairs, verification and deferred issues. See the
+[project checkpoint](project_status.md) for earlier work.
 
 This ledger records our installed pycdc changes so the same failure patterns can
 be checked when improving uncompyle6. It is a checklist of symptoms, not a claim
