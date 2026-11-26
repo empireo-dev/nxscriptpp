@@ -383,7 +383,7 @@ def audit_events(path):
                         yield kind, int(job), [int(field) for field in fields[:count]]
 
 
-def collect(work):
+def collect(work, summary_only=False):
     manifest = json.loads((work/'manifest.json').read_text())
     run = json.loads((work/'run.json').read_text())
     samples = {Path(row['file']).name: row for row in manifest['sample']}
@@ -483,6 +483,12 @@ def collect(work):
         'preparation_failed': [r for r in rows if r.get('preparation_failed')],
     }
     summary['failure_sets'] = {name: len(group) for name, group in groups.items()}
+    if summary_only:
+        # For disposable baseline runs, retain the counts and paired outcomes
+        # without rereading every failed input to build cache manifests.
+        write_json(work/'summary.json', summary)
+        print(json.dumps(summary, indent=2), flush=True)
+        return summary
     (work/'failure_sets').mkdir(exist_ok=True)
     for name, group in groups.items():
         selected = []
@@ -536,7 +542,8 @@ def main():
     p.set_defaults(action=run)
     p = commands.add_parser('collect')
     p.add_argument('--work-dir', type=Path, required=True)
-    p.set_defaults(action=lambda args: collect(args.work_dir.resolve()))
+    p.add_argument('--summary-only', action='store_true', help='skip preparing failure-set manifests')
+    p.set_defaults(action=lambda args: collect(args.work_dir.resolve(), args.summary_only))
     args = parser.parse_args()
     if getattr(args, 'workers', 1) < 1 or getattr(args, 'stage_timeout', 0) < 0 or getattr(args, 'memory_mib', 1) < 1 or getattr(args, 'total_memory_mib', 1) < 1:
         parser.error('workers must be positive and timeout nonnegative')

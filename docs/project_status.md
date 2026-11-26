@@ -19,17 +19,22 @@ for nxscriptpp. The pycdcplus series is committed in its local fork checkout.
 - nxscriptpp consumes the fork archive pinned in third_party/pycdc/SOURCE.json.
   Source edits belong in the fork, not CMake patch scripts. A development checkout
   override and tools/update_pycdcplus.py are available.
-- Current incremental 10,000-file result: 7,426 pycdc (74.26%), 2,303 fallback,
+- Earlier incremental 10,000-file result: 7,426 pycdc (74.26%), 2,303 fallback,
   9,729 accepted overall (97.29%), 271 unresolved. This combines baseline and
   failure-only reruns; it is not a fresh whole-corpus measurement.
-- Remaining: 262 ordinary dual-backend failures, nine resource/crash-ambiguous
-  cases. Three known pycdc crash inputs persist; one already passes fallback.
+- In the earlier 10,000-file sample, 262 ordinary dual-backend failures and
+  nine resource/crash-ambiguous cases remained. Three known pycdc crash inputs persist; one already passes fallback.
 - Terminal-handler fix passed focused examples but recovered no whole modules.
 - Generator-expression fix added 12 direct successes, all formerly handled by
   fallback. Unsupported compound filters and other generator shapes still reject.
 - The native verifier remains conservative; do not increase acceptance by
   overlooking actual changed branches, values, exception scopes or captures.
-- The 12-patch series retains 3,500/3,500 direct pycdc successes.
+- The 12-patch series retains 3,500/3,500 direct pycdc successes and recovers 304
+  of the prior 2,574 pycdc failures.
+- Full 47,438-file audit: direct pycdc goes from 35,199 (74.20%) to 36,644 (77.25%).
+  Overall verified output goes from 46,194 to 46,223. No verified files regress.
+  The complete [paired benchmark](benchmarks/pycdcplus-twelve-2026-11-26/REPORT.md)
+  records resource-limited cases and open targets.
 - The next investigation should start with actual failing-module evidence.
   Merely containing a reported bug pattern did not predict whole-module recovery.
 
@@ -44,9 +49,10 @@ References:
 
 Every subsequent decompiler patch must rerun ALL 3,500 good inputs as well as the
 relevant failure pool. The baseline and generator patch both retained 3,500/3,500.
-The latest refreshed fast-failure manifest is
-benchmarks/pycdcplus-generators-2026-11-25/pycdc_failed.json (2,574 inputs).
-Earlier audit outputs and cached prepared inputs stay under ignored build/audits.
+The latest whole-corpus failure manifest has 10,794 inputs in
+`build/audits/whole-2026-11-26/patched/failure_sets/pycdc_failed.json`. The
+patched results and prepared cache remain under the ignored build directory.
+The generated baseline was removed after the paired statistics were saved.
 
 ## Already implemented in the application
 

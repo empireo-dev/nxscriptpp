@@ -36,9 +36,30 @@ native verification, with three workers, 384 MiB address space per process,
 32 files. The runs have separate systemd memory scopes. Corpus preparation and
 resource-limited jobs are reported separately from verifier mismatches.
 
-Persisted whole-corpus numbers will be recorded after both audits complete.
-Raw sources, cached bytecode and diagnostic logs stay under the ignored
-`build/audits/whole-2026-11-26` directory.
+## Full-corpus results
+
+| Outcome | Baseline | Patched | Change |
+| --- | ---: | ---: | ---: |
+| Verified by pycdc | 35,199 (74.20%) | 36,644 (77.25%) | +1,445 |
+| Verified by uncompyle6 fallback | 10,995 | 9,579 | −1,416 |
+| Total verified output | 46,194 (97.38%) | 46,223 (97.44%) | +29 |
+| Unresolved | 1,244 | 1,215 | −29 |
+
+The runs matched all 47,438 file identities. Every previously verified file
+retained its acceptance. 1,416 fallback successes moved to pycdc and 29 files
+that previously failed both routes now pass pycdc. The direct pycdc acceptance
+rate rose by 3.05 percentage points. Neither run had preparation failures.
+
+Of the 1,215 unresolved patched inputs, 1,170 are ordinary dual-backend
+failures and 45 are resource or crash ambiguous. Both revisions recorded 15 pycdc crashes, four pycdc memory-limit results and
+15 fallback watchdog timeouts. The watchdog killed no workers for group RSS.
+Peak monitored group RSS was approximately 548 MiB per run. The baseline log
+contained 29,650 copies of the removed stack-history diagnostic. The patched run
+recorded zero.
+
+The patched run, shared input manifest and saved paired statistics are under
+`build/audits/whole-2026-11-26`. Full run statistics and per-file outcome
+transition counts are in [comparison.json](comparison.json).
 
 ## Deferred
 
