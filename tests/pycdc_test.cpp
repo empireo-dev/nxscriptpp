@@ -278,6 +278,178 @@ def f(x=1):
         check(python, pycdc, "dict comprehension order and nested filter", R"PY(def f(xs,ys,k,v):
     return {k(x,y):v(x,y) for x in xs for y in ys if x or y}
 )PY");
+        check(python, pycdc, "except bind", R"PY(def f(a):
+    try: a()
+    except ValueError as err: return err
+    except TypeError: return 2
+)PY");
+        check(python, pycdc, "except attr bind", R"PY(def f(a):
+    try: call()
+    except TypeError as a.x: return a.x
+)PY");
+        check(python, pycdc, "nested unpack", R"PY(def f(xs):
+    x,(y,z),w=xs
+    return x,y,z,w
+)PY");
+        check(python, pycdc, "nested gen unpack", R"PY(def f(xs):
+    return (y for x,(y,z) in xs)
+)PY");
+        check(python, pycdc, "nested map unpack", R"PY(def f(xs):
+    return {x:y for x,(y,z) in xs}
+)PY");
+        check(python, pycdc, "empty nested unpack", R"PY(def f(xs):
+    (x,[])=xs
+    return x
+)PY");
+        check(python, pycdc, "conditional lambda", R"PY(f=lambda x: x[1] if len(x) > 1 else x[0]
+)PY");
+        check(python, pycdc, "conditional lambda default", R"PY(def f(camp=lambda x: x[1] if len(x)>1 else x[0]):
+    return camp
+)PY");
+        check(python, pycdc, "conditional lambda nested", R"PY(f = lambda a,b,c,d,e: a if b else c if d else e
+)PY");
+        check(python, pycdc, "gen ternary", R"PY(def f(xs):
+    return (x if isinstance(x, tuple) else [x] for x in xs)
+)PY");
+        check(python, pycdc, "dict ternary", R"PY(def f(xs, condition):
+    return {x: x if condition else None for x in xs}
+)PY");
+        check(python, pycdc, "list ternary", R"PY(def f(xs, condition):
+    return [x if condition else None for x in xs]
+)PY");
+        check(python, pycdc, "chain value", R"PY(def f(a,b,c,d):
+    return a() < b() <= c() != d()
+)PY");
+        check(python, pycdc, "chain if", R"PY(def f(a,b,c):
+    if a<b<c: call(a)
+    return c
+)PY");
+        check(python, pycdc, "chain call", R"PY(def f(a,b,c):
+    return call(0, a < b < c, 1)
+)PY");
+        check(python, pycdc, "early gen return", R"PY(def f(xs):
+    for x in xs:
+        if x is None: return
+        yield x
+)PY");
+        check(python, pycdc, "early gen return except", R"PY(def f(xs):
+    try: x=next(xs)
+    except StopIteration: return
+    yield x
+)PY");
+        check(python, pycdc, "conditional operand", R"PY(def f(a,b,c,d):
+    return (a if b else c) * d
+)PY");
+        check(python, pycdc, "conditional unary", R"PY(def f(a,b,c):
+    return -(a if b else c)
+)PY");
+        check(python, pycdc, "for else tail test", R"PY(def f(xs):
+    for x in xs:
+        if x: break
+    else:
+        other()
+)PY");
+        check(python, pycdc, "for else tail action", R"PY(def f(xs):
+    for x in xs:
+        if x:
+            action(x)
+            break
+    else:
+        other()
+    done()
+)PY");
+        check(python, pycdc, "while else natural", R"PY(def f(a,b):
+    while a():
+        b()
+    else:
+        done()
+)PY");
+        check(python, pycdc, "while else break", R"PY(def f(a,b):
+    while a():
+        if b(): break
+    else:
+        done()
+)PY");
+        check(python, pycdc, "assert compound", R"PY(def f(a,b,c):
+    assert a and b,c
+    return 2
+)PY");
+        check(python, pycdc, "assoc sub", R"PY(def f(a,b,c,d):
+    return a-(b-c), a+(b+c), a*(b*c), a//(b%c), a << (b >> c)
+)PY");
+        check(python, pycdc, "precedence mod", R"PY(def f(a,b,c):
+    return a % (b * c), (a%b)*c
+)PY");
+        check(python, pycdc, "unary attr", R"PY(def f(a):
+    return (-a).real, (~a).answer
+)PY");
+        check(python, pycdc, "int attr", R"PY(def f():
+    return (1).real
+)PY");
+        check(python, pycdc, "print none", R"PY(def f():
+    print None
+    print 1,None
+)PY");
+        check(python, pycdc, "print stream none", R"PY(def f():
+    print >> None, 1
+)PY");
+        check(python, pycdc, "print empty lines", R"PY(def f(stream):
+    print
+    print >> stream
+    print None,
+)PY");
+        check(python, pycdc, "class meta assignment", R"PY(__module__ = __name__
+value = 1
+)PY");
+        check(python, pycdc, "qualname assignment", R"PY(__qualname__ = "custom"
+value = 1
+)PY");
+        check(python, pycdc, "qualname class py2", R"PY(class C:
+    __qualname__ = "user attribute"
+)PY");
+        check(python, pycdc, "dict temp store", R"PY(def f(v,k):
+    {}[k()] = v()
+)PY");
+        check(python, pycdc, "dict temp store nonempty", R"PY(def f(v,k,x):
+    {x(): 0}[k()] = v()
+)PY");
+        check(python, pycdc, "exec scope", R"PY(def f(code,ns):
+    exec code in None, ns
+)PY");
+        check(python, pycdc, "exec three scopes", R"PY(def f(code,g,l):
+    exec code in g, l
+    exec code in None, l
+)PY");
+        check(python, pycdc, "yield expr resume", R"PY(def f():
+    x = (yield 2)
+    yield x
+)PY");
+        check(python, pycdc, "yield functionarg", R"PY(def f(call):
+    call((yield 2))
+)PY");
+        check(python, pycdc, "lambda print yield", R"PY(f=lambda: (yield 1)
+)PY");
+        check(python, pycdc, "ordinary yield", R"PY(def f():
+    yield None
+    yield 3
+)PY");
+        check(python, pycdc, "unpack extended slice target", R"PY(def f(a,xs):
+    a[1:3], x=xs
+    return x
+)PY");
+        check(python, pycdc, "unpack multiple slice targets", R"PY(def f(a,xs):
+    a[:], (a[1:], a[:3]) = xs
+    return a
+)PY");
+        check(python, pycdc, "lambda variadic positional", R"PY(def f(call):
+    return call(lambda *args: args)
+)PY");
+        check(python, pycdc, "lambda variadic keywords", R"PY(def f(call):
+    return call(lambda **kw: kw)
+)PY");
+        check(python, pycdc, "lambda variadic mixed", R"PY(def f(call):
+    return call(lambda a=1, *args, **kw: (a,args,kw))
+)PY");
         const auto original = python.compile(bytes("def f(a,b):\n    return a and b\n"), "wrong-operator");
         if (python.verify(original, bytes("def f(a,b):\n    return a or b\n")))
             throw std::runtime_error("verifier accepted a changed short-circuit operator");

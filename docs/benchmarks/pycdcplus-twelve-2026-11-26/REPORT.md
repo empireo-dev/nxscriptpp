@@ -57,9 +57,10 @@ Peak monitored group RSS was approximately 548 MiB per run. The baseline log
 contained 29,650 copies of the removed stack-history diagnostic. The patched run
 recorded zero.
 
-The patched run, shared input manifest and saved paired statistics are under
-`build/audits/whole-2026-11-26`. Full run statistics and per-file outcome
-transition counts are in [comparison.json](comparison.json).
+The input manifest and saved paired statistics remain under
+`build/audits/whole-2026-11-26`. The raw runs were removed after comparison.
+Full run statistics and per-file outcome transition counts are in
+[comparison.json](comparison.json).
 
 ## Deferred
 

@@ -1,0 +1,574 @@
+{
+  "inputs": 47438,
+  "manifest_sha256": "0f000ed1cef15bc7e83df56bbf9d304e9c7bd8db759ba1aa81b88d3f1711bbb5",
+  "baseline_revision": "3142d278cdeed4f94394076912cd3fa060b25090",
+  "patched_revision": "74d4632e9503f2a925a3391a5fc7194d973a8150",
+  "baseline": {
+    "inputs": 47438,
+    "accepted": 46223,
+    "failed": 1215,
+    "pycdc": {
+      "accepted": 36644,
+      "verification_rejected": 9710,
+      "tool_error": 474,
+      "compile_error": 591,
+      "process_crash": 15,
+      "memory_limit": 4
+    },
+    "uncompyle6": {
+      "not_attempted": 36644,
+      "accepted": 9579,
+      "verification_rejected": 1162,
+      "tool_error": 14,
+      "memory_limit": 22,
+      "timeout": 15,
+      "compile_error": 2
+    },
+    "preparation_failed": 0,
+    "restarted_jobs": 19,
+    "run": {
+      "returncode": 0,
+      "elapsed_seconds": 6213.082468140001,
+      "backend": "pipeline",
+      "workers": 3,
+      "recycle_after": 32,
+      "stage_timeout_seconds": 45.0,
+      "timeout_attempts": [
+        {
+          "job": 7829,
+          "pid": 69211,
+          "stage": 1,
+          "seconds": 45.14827442800015
+        },
+        {
+          "job": 13663,
+          "pid": 70351,
+          "stage": 1,
+          "seconds": 45.19061101300031
+        },
+        {
+          "job": 17566,
+          "pid": 71097,
+          "stage": 1,
+          "seconds": 45.254130696001084
+        },
+        {
+          "job": 18666,
+          "pid": 71345,
+          "stage": 1,
+          "seconds": 45.18173241600016
+        },
+        {
+          "job": 19097,
+          "pid": 71437,
+          "stage": 1,
+          "seconds": 45.09291822600062
+        },
+        {
+          "job": 19950,
+          "pid": 71612,
+          "stage": 1,
+          "seconds": 45.245428729002015
+        },
+        {
+          "job": 21778,
+          "pid": 71944,
+          "stage": 1,
+          "seconds": 45.15612285199677
+        },
+        {
+          "job": 21896,
+          "pid": 71981,
+          "stage": 1,
+          "seconds": 45.22883256299974
+        },
+        {
+          "job": 22877,
+          "pid": 72153,
+          "stage": 1,
+          "seconds": 45.01550981500259
+        },
+        {
+          "job": 24176,
+          "pid": 72475,
+          "stage": 1,
+          "seconds": 45.018198439000116
+        },
+        {
+          "job": 26954,
+          "pid": 73770,
+          "stage": 1,
+          "seconds": 45.01093600200329
+        },
+        {
+          "job": 31673,
+          "pid": 74802,
+          "stage": 1,
+          "seconds": 45.10541597399788
+        },
+        {
+          "job": 32131,
+          "pid": 74943,
+          "stage": 1,
+          "seconds": 45.135683641998185
+        },
+        {
+          "job": 43446,
+          "pid": 77821,
+          "stage": 1,
+          "seconds": 45.08439089999956
+        },
+        {
+          "job": 46713,
+          "pid": 78687,
+          "stage": 1,
+          "seconds": 45.120581780000066
+        }
+      ],
+      "per_process_address_space_mib": 384,
+      "group_rss_limit_mib": 670,
+      "peak_monitored_group_rss_mib": 547.8828125,
+      "memory_limit_events": []
+    },
+    "successful_tiers": {
+      "pycdc": [
+        34165,
+        1049,
+        1430
+      ],
+      "uncompyle6": [
+        7629,
+        1038,
+        912
+      ]
+    },
+    "failure_sets": {
+      "pycdc_failed": 10794,
+      "pycdc_only_failed": 9579,
+      "uncompyle6_failed": 1215,
+      "unresolved": 1215,
+      "both_failed": 1170,
+      "incomplete": 45,
+      "preparation_failed": 0
+    }
+  },
+  "patched": {
+    "inputs": 47438,
+    "accepted": 46390,
+    "failed": 1048,
+    "pycdc": {
+      "accepted": 42580,
+      "verification_rejected": 3845,
+      "compile_error": 545,
+      "tool_error": 461,
+      "memory_limit": 4,
+      "process_crash": 3
+    },
+    "uncompyle6": {
+      "not_attempted": 42580,
+      "verification_rejected": 997,
+      "accepted": 3810,
+      "tool_error": 12,
+      "memory_limit": 22,
+      "timeout": 15,
+      "compile_error": 2
+    },
+    "preparation_failed": 0,
+    "restarted_jobs": 7,
+    "run": {
+      "returncode": 0,
+      "elapsed_seconds": 3945.2237210210005,
+      "backend": "pipeline",
+      "workers": 3,
+      "recycle_after": 32,
+      "stage_timeout_seconds": 45.0,
+      "timeout_attempts": [
+        {
+          "job": 7829,
+          "pid": 106024,
+          "stage": 1,
+          "seconds": 45.20344622000266
+        },
+        {
+          "job": 13663,
+          "pid": 106784,
+          "stage": 1,
+          "seconds": 45.23968046200025
+        },
+        {
+          "job": 17566,
+          "pid": 107310,
+          "stage": 1,
+          "seconds": 45.00829924499703
+        },
+        {
+          "job": 18666,
+          "pid": 107456,
+          "stage": 1,
+          "seconds": 45.21109950800019
+        },
+        {
+          "job": 19097,
+          "pid": 107588,
+          "stage": 1,
+          "seconds": 45.06822495099914
+        },
+        {
+          "job": 19950,
+          "pid": 107680,
+          "stage": 1,
+          "seconds": 45.12454526199872
+        },
+        {
+          "job": 21778,
+          "pid": 107911,
+          "stage": 1,
+          "seconds": 45.07840668599965
+        },
+        {
+          "job": 21896,
+          "pid": 107916,
+          "stage": 1,
+          "seconds": 45.25247504399886
+        },
+        {
+          "job": 22877,
+          "pid": 108235,
+          "stage": 1,
+          "seconds": 45.17314863300271
+        },
+        {
+          "job": 24176,
+          "pid": 108416,
+          "stage": 1,
+          "seconds": 45.07357942999806
+        },
+        {
+          "job": 26954,
+          "pid": 108813,
+          "stage": 1,
+          "seconds": 45.186254932996235
+        },
+        {
+          "job": 31673,
+          "pid": 109393,
+          "stage": 1,
+          "seconds": 45.26118577099987
+        },
+        {
+          "job": 32131,
+          "pid": 109487,
+          "stage": 1,
+          "seconds": 45.1663873840007
+        },
+        {
+          "job": 43446,
+          "pid": 110972,
+          "stage": 1,
+          "seconds": 45.107235301999026
+        },
+        {
+          "job": 46713,
+          "pid": 111421,
+          "stage": 1,
+          "seconds": 45.15412523499981
+        }
+      ],
+      "per_process_address_space_mib": 384,
+      "group_rss_limit_mib": 670,
+      "peak_monitored_group_rss_mib": 637.0078125,
+      "memory_limit_events": []
+    },
+    "successful_tiers": {
+      "pycdc": [
+        39015,
+        1764,
+        1801
+      ],
+      "uncompyle6": [
+        2473,
+        675,
+        662
+      ]
+    },
+    "failure_sets": {
+      "pycdc_failed": 4858,
+      "pycdc_only_failed": 3810,
+      "uncompyle6_failed": 1048,
+      "unresolved": 1048,
+      "both_failed": 1011,
+      "incomplete": 37,
+      "preparation_failed": 0
+    }
+  },
+  "good_regression": {
+    "inputs": 3500,
+    "accepted": 3500,
+    "failed": 0,
+    "pycdc": {
+      "accepted": 3500
+    },
+    "uncompyle6": {
+      "not_attempted": 3500
+    },
+    "preparation_failed": 0,
+    "restarted_jobs": 0,
+    "run": {
+      "returncode": 0,
+      "elapsed_seconds": 17.922622562997276,
+      "backend": "pycdc",
+      "workers": 2,
+      "recycle_after": 32,
+      "stage_timeout_seconds": 45.0,
+      "timeout_attempts": [],
+      "per_process_address_space_mib": 384,
+      "group_rss_limit_mib": 510,
+      "peak_monitored_group_rss_mib": 255.7265625,
+      "memory_limit_events": []
+    },
+    "successful_tiers": {
+      "pycdc": [
+        3292,
+        79,
+        129
+      ],
+      "uncompyle6": [
+        0,
+        0,
+        0
+      ]
+    },
+    "failure_sets": {
+      "pycdc_failed": 0,
+      "pycdc_only_failed": 0,
+      "uncompyle6_failed": 0,
+      "unresolved": 0,
+      "both_failed": 0,
+      "incomplete": 0,
+      "preparation_failed": 0
+    }
+  },
+  "transitions": {
+    "failed -> failed": 1048,
+    "failed -> pycdc": 167,
+    "pycdc -> pycdc": 36640,
+    "pycdc -> uncompyle6": 4,
+    "uncompyle6 -> pycdc": 5773,
+    "uncompyle6 -> uncompyle6": 3806
+  },
+  "regressions": [],
+  "moved_to_fallback": [
+    {
+      "file": "09762bb0.enc",
+      "before": [
+        "pycdc",
+        "accepted",
+        "not_attempted"
+      ],
+      "after": [
+        "uncompyle6",
+        "verification_rejected",
+        "accepted"
+      ]
+    },
+    {
+      "file": "5ebeab17.enc",
+      "before": [
+        "pycdc",
+        "accepted",
+        "not_attempted"
+      ],
+      "after": [
+        "uncompyle6",
+        "verification_rejected",
+        "accepted"
+      ]
+    },
+    {
+      "file": "dc024aa4.enc",
+      "before": [
+        "pycdc",
+        "accepted",
+        "not_attempted"
+      ],
+      "after": [
+        "uncompyle6",
+        "verification_rejected",
+        "accepted"
+      ]
+    },
+    {
+      "file": "ffcd3c9b.enc",
+      "before": [
+        "pycdc",
+        "accepted",
+        "not_attempted"
+      ],
+      "after": [
+        "uncompyle6",
+        "verification_rejected",
+        "accepted"
+      ]
+    }
+  ],
+  "baseline_probe_hashes": {
+    "worker/worker.cpp": "33f305be9358923a1b6c356a02274d96ef97ccdc39ca098f3c616677a14a258b",
+    "worker/worker_main.cpp": "95cf40c68996f5499f8829f7afb1e0ef6fe0310bec86216659495327c15d7415",
+    "worker/job_io.cpp": "69d7ee084a9af09371b772420a55baedd0ae59bcb1aa2f80ffa02a2403bdaf83",
+    "worker/tools/python_tools.cpp": "5a4c0fd919c0dffaacfa8949a08d9c55b58dd16e9a1eef4cdb49a91ea67cd746",
+    "master.cpp": "0597cff00d6ce45ab3146dc9d8df561489ae300b6733059d1dff35661489d1c5",
+    "master.h": "ce8111051130fdd6d9293cbc3e6ae56d96fd2d86abe35c682cb8972f3387936e",
+    "statistics.h": "96b0bf5f6d213297b7f080b4770ae6a55193006e13c53bcbf3902305029ea27d",
+    "run_observer.h": "ff1dde0f2de714d4cffc73eac63888f9c0b667a88b7aa4c54106dcd365afb46f",
+    "processing_stage.h": "5c3a0bf7ccab0f3e7fbc611c5213b27573a0d160f5f7fc1d717bfad104d37535",
+    "decompile_stage.h": "93087819a3fddf7904ad94d90fcc96939d8a6252f48cf47e437da67837d74928",
+    "ipc/protocol.cpp": "21b2ae722b0b551e84a69969dcb790894b05d527a0d874bc211d7e5972cd389a",
+    "ipc/job_wire.h": "a955182eb6b100cf46e402f12a6ec8c2e0694cbc38e0acdc23c8412688ef246a",
+    "ipc/result_wire.h": "af2dcf7fddfb9d91db31ff4d0007752ab756f133742db88c15ec5ca8caa42b7e",
+    "ipc/failure.h": "1a8fb7f6fb46f5a627cedf2c9140e12ad427d1952d46f328d9eb4fc264756e57",
+    "worker/tools/verify.cpp": "5c51a06ba4898b241afb745ad9c410874b4dbaf57f31b976d121f90361dd2823",
+    "worker/tools/literal_compaction.cpp": "7092bb75f335802f8a41386093be384cb358f3a59370722122097abec66ce9f2",
+    "worker/tools/opcode.cpp": "825c854d6762c4a84875b10b2cec30f089fbcc8626fa098c0f4454168aa4fda7",
+    "worker/tools/pycdc.cpp": "ae5d01fd06e9ddab9b38ce09ec4a99410926234f640550f8f6e258a171dd0cfc",
+    "worker/tools/python_resources.h": "69ea7cb6e2cc7ace2c7f8b19f2940e0cfcc7b6d02a06e238363f303e51d8da84",
+    "tools/audit/probe.cpp": "99ba95035334cb9816a0970b7ba20aa5b8be382b368b91b6b03377f591443bf3",
+    "tools/audit_decompilation.py": "375623facba0b8eeb7ad782c78254cb2ae2801dcee8873065b3710a24db135e6",
+    "third_party/pycdc/CMakeLists.txt": "821aab812a290ef20059539986dd16264b73ad711c9530e0b2f030c58121ff13",
+    "third_party/pycdc/SOURCE.json": "26631b6f5b6e85eb54ffc0a97469e209dea313c05474fc905e7db319107012db",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/CMakeLists.txt": "3cef4723f52e4b2a059d96b2fb7f88d5509e3e69414b194c553c9b113243b70a",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/ASTNode.cpp": "349f565424240945f1188741a18b9f90befd48efcd85e6cc2b30ad2e244e56af",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/ASTNode.h": "ad5749eaf9bb08612ae1d00b4b496ef0630a4958dde1a9dbf4acf9d65fac6457",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/ASTree.cpp": "694daba1ec58a04fcfdd9b7a7d7ab04eb8a465df8d453f4500e64e545d27550b",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/ASTree.h": "9b21d26c935175dc8339dc3c6b8dbb0fd1616a11931e07ce05d91e21b93f3ba7",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/FastStack.h": "37753107355c21e4a2eb6132a19da95487e86d028843081c718e67d6ba4b41d3",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytecode.cpp": "7d2eeaf02f945f9adfefe97bc55e0a7b1ee9d228195f848b8e51d0b740abfbb7",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytecode.h": "f6740c8bbe2657119e9a286768384350c77419604d5b35dd7137a11044352a0c",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytecode_ops.inl": "721245d3daca60e2bceaeb3c653d70382a8731eb214f4e6f54463df8149f30c9",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/bytecode_map.h": "6859fef193f68ead1d0b703c88c685d5dfb2d247f2251bf2af7015532105a65e",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_1_0.cpp": "39d9fb176ebf4cf50e90743bf16e7dd608f55838bacfdcb7ac89cc76563e7d71",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_1_1.cpp": "6765d1a442028e505f06a9432cd988b30be74bfe2c2df2cbfbcbdb2647ed964c",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_1_3.cpp": "9f18919be492700e51daf2ef9eacc8c535b6381eca19d468068e874a65b29d0e",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_1_4.cpp": "8b4e5a339f8fd9b1c5afd74484b3d8d7c5c19681457a3a5c7687483727970f55",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_1_5.cpp": "8aeeaa27c4968cbbb446f4ff4e64115589a968dfa878e91039c808596465d2d6",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_1_6.cpp": "4d0d81df706c648a4c45d3ec78636eeec9737ba198323afe9b4e2622a658ca5b",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_0.cpp": "f2a1425a9a1b67c4a81e46861b3872fd2c23bf0da9e4ca101546ebce4d81dc1f",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_1.cpp": "76a4c26d653404cd5f6de6aa67981527a83a59fc1936116e1d2bd282eccef07f",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_2.cpp": "3a52832250caf920680c644a07b88712b6836540f63d09ddc7517665583c7ec2",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_3.cpp": "e64ab6c9192d819e8930bf78b4237713a2267775f8c0c6dc3a6489380267af4f",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_4.cpp": "060bf69d49f9e17ca241e907246d2e40f25643c79dc09bd0bcc4b7bd7223d512",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_5.cpp": "975eaafad1ef99f33639d1a62110dca33785bf50d8bd947a910a06fabd3c18ac",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_6.cpp": "c91b779a84eaf540816c809491a8eadde9484645291c07897e8a3a733768a12e",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_7.cpp": "95eb1c2ad19b1aab934ed137aad40aeac40929d2d8a8c67f47d8ece2ef660232",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_0.cpp": "b015d097e8b3a865973599cabdfcca809d013041b3aca81b934e5190f1411efc",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_1.cpp": "8b0c82e8283f34cdaac783c6645ab43e8a13fe060780857e672318801df0d0d5",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_10.cpp": "3e2d9bf9a5246e349a9d6b8e634d2dbee781c5856a3e985da0d42608f017afcb",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_11.cpp": "9bc5c697d5685800b6c4bc2d43a9d115921f15366d2fc046d800bf834117c33d",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_12.cpp": "73447eedf997d461711afd57a9b1a5c093418ab53d2a3a8b34470efd229d5c7a",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_13.cpp": "9f9f654e38bb4967b46b6e8e8b456120f90911de9f10122020a78744287d7cdf",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_2.cpp": "e926ee5221f858ceb72615073dfcaa10fd638e6dcf73309fa7c50d6219adf2e0",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_3.cpp": "d46b7ea8e617b581bddc84957e55ea304b7b1433886264503719c7e04e9d126a",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_4.cpp": "cc614340a23851fb34babf77c924a2b2576eaffd4d30b9d6518f47d27ecb5ccf",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_5.cpp": "fd10a07a1a02fbb77004f9dc3b8338fc95e3719136e18b6cfa9c530011765409",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_6.cpp": "076623c436f2a110da6aadaf1e5cff994573254160ab195bd73cf8b8f7e2a412",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_7.cpp": "0e0e20767999b2a99fcaf567c1db899d7e05fd9eb9b9f2e9a221caa7f58f1f24",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_8.cpp": "9a0cd38e2d7b5beb70e0d7ae03d72ce4a0bb7999d7bb2cf1b79df121b6e157c7",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_9.cpp": "4605ac5abb5a51306b76a36f7ede72d71fb79c320f96ee27f58847baf1736c07",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/data.cpp": "0aea437786f7ca343125779b4e41d4534c7841129b4387553208b286443b1ffc",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/data.h": "285caa8acd244a23ab6daa91c5d73cbeb1d0f71f4f656b0ca656d48ef9f6aa60",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/numeric_render.h": "45256648dc36ee3ae74322763fd7112d6add11cdeaaab1cd85113093b948315b",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_code.cpp": "08a2163f4a03e9be0ed3b1383a9a584863a9a3fb9e27cd49f6c6ea3c9fac60c3",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_code.h": "c5297d66041d9eec214b68209327edb58f2fe449cb407c62eb8ad0ed685f9363",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_module.cpp": "01318f177a468a70f91b2c49e4f6a89fef41d8da9975974e4ffe15caca5613bd",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_module.h": "a1fb7838a1b5b473cbe8661c1f7cb65267d23b244022efbc141f3cc189b76e16",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_numeric.cpp": "a69028ab8bf87a7a5306fbd124e615fa7f7412bd39fbd8e78905f2ae9aa02b84",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_numeric.h": "bd9fe1cdf88809419695679aa10fb88fa07dbb0ca009396f697b75a2019feeb6",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_object.cpp": "8966d3b8472e06fb4febd7771b6245355c54630b47986d65f6a35b710015e3c3",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_object.h": "b394fa4c6c03e2bca2d4c792de79bf3c90c0f699c829ff3cb171c9d4ae99ff20",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_sequence.cpp": "21d108b8e8806aa02bae6933b8a1a65fa6879c2508c0a827d647cf932db91b35",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_sequence.h": "45e53fe55e21ff96bc1323a83927f8e302e3df33e0ea8866c7a84e65c8ebb8f5",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_string.cpp": "dc88e3250338b7f32ac08a5d32c8efc059332f5e425e5218bdedd2f10f850a88",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_string.h": "f27dd8c5e880674b812b6fac1c21619a9a97ce413dab80ce1d3f9364b7f90508",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pycdas.cpp": "0e9d6ef9cbef68dee38e2b1cb0cfe2fcd7ae8b719c0a9e309dde16a4f59a0eb5",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pycdc.cpp": "a5bc6d37ad931b72b08a6ae9e6854c1753b50305254d4820338036921d5398a1"
+  },
+  "patched_probe_hashes": {
+    "worker/worker.cpp": "33f305be9358923a1b6c356a02274d96ef97ccdc39ca098f3c616677a14a258b",
+    "worker/worker_main.cpp": "95cf40c68996f5499f8829f7afb1e0ef6fe0310bec86216659495327c15d7415",
+    "worker/job_io.cpp": "69d7ee084a9af09371b772420a55baedd0ae59bcb1aa2f80ffa02a2403bdaf83",
+    "worker/tools/python_tools.cpp": "5a4c0fd919c0dffaacfa8949a08d9c55b58dd16e9a1eef4cdb49a91ea67cd746",
+    "master.cpp": "0597cff00d6ce45ab3146dc9d8df561489ae300b6733059d1dff35661489d1c5",
+    "master.h": "ce8111051130fdd6d9293cbc3e6ae56d96fd2d86abe35c682cb8972f3387936e",
+    "statistics.h": "96b0bf5f6d213297b7f080b4770ae6a55193006e13c53bcbf3902305029ea27d",
+    "run_observer.h": "ff1dde0f2de714d4cffc73eac63888f9c0b667a88b7aa4c54106dcd365afb46f",
+    "processing_stage.h": "5c3a0bf7ccab0f3e7fbc611c5213b27573a0d160f5f7fc1d717bfad104d37535",
+    "decompile_stage.h": "93087819a3fddf7904ad94d90fcc96939d8a6252f48cf47e437da67837d74928",
+    "ipc/protocol.cpp": "21b2ae722b0b551e84a69969dcb790894b05d527a0d874bc211d7e5972cd389a",
+    "ipc/job_wire.h": "a955182eb6b100cf46e402f12a6ec8c2e0694cbc38e0acdc23c8412688ef246a",
+    "ipc/result_wire.h": "af2dcf7fddfb9d91db31ff4d0007752ab756f133742db88c15ec5ca8caa42b7e",
+    "ipc/failure.h": "1a8fb7f6fb46f5a627cedf2c9140e12ad427d1952d46f328d9eb4fc264756e57",
+    "worker/tools/verify.cpp": "5c51a06ba4898b241afb745ad9c410874b4dbaf57f31b976d121f90361dd2823",
+    "worker/tools/literal_compaction.cpp": "7092bb75f335802f8a41386093be384cb358f3a59370722122097abec66ce9f2",
+    "worker/tools/opcode.cpp": "825c854d6762c4a84875b10b2cec30f089fbcc8626fa098c0f4454168aa4fda7",
+    "worker/tools/pycdc.cpp": "ae5d01fd06e9ddab9b38ce09ec4a99410926234f640550f8f6e258a171dd0cfc",
+    "worker/tools/python_resources.h": "69ea7cb6e2cc7ace2c7f8b19f2940e0cfcc7b6d02a06e238363f303e51d8da84",
+    "tools/audit/probe.cpp": "99ba95035334cb9816a0970b7ba20aa5b8be382b368b91b6b03377f591443bf3",
+    "tools/audit_decompilation.py": "c9c2ab488ba76cba896828610686735e23e13f84f588af9cb45b01463c66f7cd",
+    "third_party/pycdc/CMakeLists.txt": "821aab812a290ef20059539986dd16264b73ad711c9530e0b2f030c58121ff13",
+    "third_party/pycdc/SOURCE.json": "b7d775958e442e7702544a1c020bc4c8ff48269fe4a1c13bf676d157e90ecb4c",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/CMakeLists.txt": "3cef4723f52e4b2a059d96b2fb7f88d5509e3e69414b194c553c9b113243b70a",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/ASTNode.cpp": "349f565424240945f1188741a18b9f90befd48efcd85e6cc2b30ad2e244e56af",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/ASTNode.h": "860c29c8f87ae2ef4f7fcaa178addf89408cf254d5668f44188431f311a4b46b",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/ASTree.cpp": "2898e86d66c5d3804cbfe2323a5b25b86d10943f2ea161aa484d45357c9ded73",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/ASTree.h": "9b21d26c935175dc8339dc3c6b8dbb0fd1616a11931e07ce05d91e21b93f3ba7",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/FastStack.h": "37753107355c21e4a2eb6132a19da95487e86d028843081c718e67d6ba4b41d3",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytecode.cpp": "7d2eeaf02f945f9adfefe97bc55e0a7b1ee9d228195f848b8e51d0b740abfbb7",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytecode.h": "f6740c8bbe2657119e9a286768384350c77419604d5b35dd7137a11044352a0c",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytecode_ops.inl": "721245d3daca60e2bceaeb3c653d70382a8731eb214f4e6f54463df8149f30c9",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/bytecode_map.h": "6859fef193f68ead1d0b703c88c685d5dfb2d247f2251bf2af7015532105a65e",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_1_0.cpp": "39d9fb176ebf4cf50e90743bf16e7dd608f55838bacfdcb7ac89cc76563e7d71",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_1_1.cpp": "6765d1a442028e505f06a9432cd988b30be74bfe2c2df2cbfbcbdb2647ed964c",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_1_3.cpp": "9f18919be492700e51daf2ef9eacc8c535b6381eca19d468068e874a65b29d0e",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_1_4.cpp": "8b4e5a339f8fd9b1c5afd74484b3d8d7c5c19681457a3a5c7687483727970f55",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_1_5.cpp": "8aeeaa27c4968cbbb446f4ff4e64115589a968dfa878e91039c808596465d2d6",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_1_6.cpp": "4d0d81df706c648a4c45d3ec78636eeec9737ba198323afe9b4e2622a658ca5b",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_0.cpp": "f2a1425a9a1b67c4a81e46861b3872fd2c23bf0da9e4ca101546ebce4d81dc1f",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_1.cpp": "76a4c26d653404cd5f6de6aa67981527a83a59fc1936116e1d2bd282eccef07f",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_2.cpp": "3a52832250caf920680c644a07b88712b6836540f63d09ddc7517665583c7ec2",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_3.cpp": "e64ab6c9192d819e8930bf78b4237713a2267775f8c0c6dc3a6489380267af4f",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_4.cpp": "060bf69d49f9e17ca241e907246d2e40f25643c79dc09bd0bcc4b7bd7223d512",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_5.cpp": "975eaafad1ef99f33639d1a62110dca33785bf50d8bd947a910a06fabd3c18ac",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_6.cpp": "c91b779a84eaf540816c809491a8eadde9484645291c07897e8a3a733768a12e",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_2_7.cpp": "95eb1c2ad19b1aab934ed137aad40aeac40929d2d8a8c67f47d8ece2ef660232",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_0.cpp": "b015d097e8b3a865973599cabdfcca809d013041b3aca81b934e5190f1411efc",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_1.cpp": "8b0c82e8283f34cdaac783c6645ab43e8a13fe060780857e672318801df0d0d5",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_10.cpp": "3e2d9bf9a5246e349a9d6b8e634d2dbee781c5856a3e985da0d42608f017afcb",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_11.cpp": "9bc5c697d5685800b6c4bc2d43a9d115921f15366d2fc046d800bf834117c33d",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_12.cpp": "73447eedf997d461711afd57a9b1a5c093418ab53d2a3a8b34470efd229d5c7a",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_13.cpp": "9f9f654e38bb4967b46b6e8e8b456120f90911de9f10122020a78744287d7cdf",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_2.cpp": "e926ee5221f858ceb72615073dfcaa10fd638e6dcf73309fa7c50d6219adf2e0",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_3.cpp": "d46b7ea8e617b581bddc84957e55ea304b7b1433886264503719c7e04e9d126a",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_4.cpp": "cc614340a23851fb34babf77c924a2b2576eaffd4d30b9d6518f47d27ecb5ccf",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_5.cpp": "fd10a07a1a02fbb77004f9dc3b8338fc95e3719136e18b6cfa9c530011765409",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_6.cpp": "076623c436f2a110da6aadaf1e5cff994573254160ab195bd73cf8b8f7e2a412",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_7.cpp": "0e0e20767999b2a99fcaf567c1db899d7e05fd9eb9b9f2e9a221caa7f58f1f24",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_8.cpp": "9a0cd38e2d7b5beb70e0d7ae03d72ce4a0bb7999d7bb2cf1b79df121b6e157c7",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/bytes/python_3_9.cpp": "4605ac5abb5a51306b76a36f7ede72d71fb79c320f96ee27f58847baf1736c07",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/data.cpp": "0aea437786f7ca343125779b4e41d4534c7841129b4387553208b286443b1ffc",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/data.h": "285caa8acd244a23ab6daa91c5d73cbeb1d0f71f4f656b0ca656d48ef9f6aa60",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/numeric_render.h": "45256648dc36ee3ae74322763fd7112d6add11cdeaaab1cd85113093b948315b",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_code.cpp": "08a2163f4a03e9be0ed3b1383a9a584863a9a3fb9e27cd49f6c6ea3c9fac60c3",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_code.h": "c5297d66041d9eec214b68209327edb58f2fe449cb407c62eb8ad0ed685f9363",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_module.cpp": "01318f177a468a70f91b2c49e4f6a89fef41d8da9975974e4ffe15caca5613bd",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_module.h": "a1fb7838a1b5b473cbe8661c1f7cb65267d23b244022efbc141f3cc189b76e16",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_numeric.cpp": "a69028ab8bf87a7a5306fbd124e615fa7f7412bd39fbd8e78905f2ae9aa02b84",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_numeric.h": "bd9fe1cdf88809419695679aa10fb88fa07dbb0ca009396f697b75a2019feeb6",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_object.cpp": "8966d3b8472e06fb4febd7771b6245355c54630b47986d65f6a35b710015e3c3",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_object.h": "991bcfacd8fa26104c7a55f9c333cd100759713cc8c58f192c8f1a6f5f528ed2",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_sequence.cpp": "21d108b8e8806aa02bae6933b8a1a65fa6879c2508c0a827d647cf932db91b35",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_sequence.h": "45e53fe55e21ff96bc1323a83927f8e302e3df33e0ea8866c7a84e65c8ebb8f5",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_string.cpp": "dc88e3250338b7f32ac08a5d32c8efc059332f5e425e5218bdedd2f10f850a88",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pyc_string.h": "f27dd8c5e880674b812b6fac1c21619a9a97ce413dab80ce1d3f9364b7f90508",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pycdas.cpp": "0e9d6ef9cbef68dee38e2b1cb0cfe2fcd7ae8b719c0a9e309dde16a4f59a0eb5",
+    "/home/deer/projects/nxscriptpp/build/_deps/pycdc_source-src/pycdc.cpp": "a5bc6d37ad931b72b08a6ae9e6854c1753b50305254d4820338036921d5398a1"
+  }
+}

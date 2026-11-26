@@ -1,8 +1,10 @@
 # pycdc patch log
 
-The [2026-11-26 twelve-patch report](benchmarks/pycdcplus-twelve-2026-11-26/REPORT.md)
-records the latest repairs, verification and deferred issues. See the
-[project checkpoint](project_status.md) for earlier work.
+The [twenty-patch report](benchmarks/pycdcplus-twenty-2026-11-26/REPORT.md)
+records the latest repairs and paired full-corpus audit. The
+[preceding twelve-patch report](benchmarks/pycdcplus-twelve-2026-11-26/REPORT.md)
+covers the previous series. See the [project checkpoint](project_status.md)
+for earlier work.
 
 This ledger records our installed pycdc changes so the same failure patterns can
 be checked when improving uncompyle6. It is a checklist of symptoms, not a claim
