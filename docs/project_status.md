@@ -2,9 +2,9 @@
 
 ## Current priority
 
-The app flow and UI are implemented. The latest pycdcplus series adds twelve
-repairs based on recurring failures. See the
-[failure-pattern report](benchmarks/pycdcplus-failure-patterns-2026-11-26/REPORT.md)
+The app flow and UI are implemented. The latest series adds twelve repairs
+from a survey of recurring pycdc failures. See the
+[recurring-failure report](benchmarks/pycdcplus-recurring-2026-11-26/REPORT.md)
 for targeted results and deferred cases.
 
 One executable, OS core count and worker heuristic in main, and buffer-only
@@ -14,7 +14,7 @@ for nxscriptpp. The pycdcplus series is committed in its local fork checkout.
 ## Decompiler checkpoint
 
 - Fork: /home/deer/projects/pycdcplus; origin empireo-dev/pycdcplus.
-- Bundled revision: 849c8fa189881d62d310c9d971164f9822e648f3.
+- Bundled revision: 37f4da6d8d18fb97c7d5baf2748c6052bc861822.
 - The fork's latest twelve commits address recurring failures from the full
   corpus. The fork commits are local.
 - nxscriptpp consumes the fork archive pinned in third_party/pycdc/SOURCE.json.
@@ -47,6 +47,10 @@ for nxscriptpp. The pycdcplus series is committed in its local fork checkout.
   The 3,500 known-good files still pass directly. The targeted remainder of
   1,005 prior unresolved cases is in
   `build/audits/patterns/prior-unresolved-still-rejected.json`.
+- The next round recovers 703 of 4,288 remaining pycdc failures, including 78
+  formerly unresolved files. All 4,070 regression files still pass directly.
+  The new set of 927 previously unresolved candidates remaining after pycdc
+  recovery is in `build/audits/recurring/prior-unresolved-still-rejected.json`.
 
 References:
 

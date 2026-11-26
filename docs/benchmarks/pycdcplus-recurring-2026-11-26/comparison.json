@@ -1,0 +1,118 @@
+{
+  "baseline_revision": "849c8fa189881d62d310c9d971164f9822e648f3",
+  "patched_revision": "37f4da6d8d18fb97c7d5baf2748c6052bc861822",
+  "failure_manifest_sha256": "82839e70837fdacaac41d7eef2c29c8cd2e7116919294b66dea849dbc377d973",
+  "recovered_from_previous": {
+    "uncompyle6": 625,
+    "unresolved": 78
+  },
+  "prior_unresolved_still_failing": 927,
+  "previously_failed_pool": {
+    "inputs": 4288,
+    "accepted": 703,
+    "failed": 3585,
+    "pycdc": {
+      "verification_rejected": 3465,
+      "accepted": 703,
+      "compile_error": 72,
+      "tool_error": 40,
+      "memory_limit": 8
+    },
+    "uncompyle6": {
+      "not_attempted": 4288
+    },
+    "preparation_failed": 0,
+    "restarted_jobs": 8,
+    "run": {
+      "returncode": 0,
+      "elapsed_seconds": 61.70795669499785,
+      "backend": "pycdc",
+      "workers": 2,
+      "recycle_after": 32,
+      "stage_timeout_seconds": 45.0,
+      "timeout_attempts": [],
+      "per_process_address_space_mib": 384,
+      "group_rss_limit_mib": 510,
+      "peak_monitored_group_rss_mib": 606.77734375,
+      "memory_limit_events": [
+        {
+          "job": 4043,
+          "pid": 179044,
+          "stage": 0,
+          "resource": "group_rss",
+          "observed_mib": 606.77734375
+        }
+      ]
+    },
+    "successful_tiers": {
+      "pycdc": [
+        368,
+        175,
+        160
+      ],
+      "uncompyle6": [
+        0,
+        0,
+        0
+      ]
+    },
+    "failure_sets": {
+      "pycdc_failed": 3585,
+      "pycdc_only_failed": 0,
+      "uncompyle6_failed": 0,
+      "unresolved": 3585,
+      "both_failed": 0,
+      "incomplete": 8,
+      "preparation_failed": 0
+    }
+  },
+  "known_good_pool": {
+    "inputs": 4070,
+    "accepted": 4070,
+    "failed": 0,
+    "pycdc": {
+      "accepted": 4070
+    },
+    "uncompyle6": {
+      "not_attempted": 4070
+    },
+    "preparation_failed": 0,
+    "restarted_jobs": 0,
+    "run": {
+      "returncode": 0,
+      "elapsed_seconds": 25.04336942800728,
+      "backend": "pycdc",
+      "workers": 2,
+      "recycle_after": 32,
+      "stage_timeout_seconds": 45.0,
+      "timeout_attempts": [],
+      "per_process_address_space_mib": 384,
+      "group_rss_limit_mib": 510,
+      "peak_monitored_group_rss_mib": 253.03125,
+      "memory_limit_events": []
+    },
+    "successful_tiers": {
+      "pycdc": [
+        3632,
+        202,
+        236
+      ],
+      "uncompyle6": [
+        0,
+        0,
+        0
+      ]
+    },
+    "failure_sets": {
+      "pycdc_failed": 0,
+      "pycdc_only_failed": 0,
+      "uncompyle6_failed": 0,
+      "unresolved": 0,
+      "both_failed": 0,
+      "incomplete": 0,
+      "preparation_failed": 0
+    }
+  },
+  "prior_series_recoveries_retained": 570,
+  "regression_rejections": []
+}

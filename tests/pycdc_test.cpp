@@ -604,6 +604,176 @@ value = 1
         check(python, pycdc, "ternary in argument", R"PY(def f(call,a,b,c,d,e):
     return call((a if c else b) if d else e)
 )PY");
+        check(python, pycdc, "swap two locals", R"PY(def f(a,b):
+    a,b=b,a
+    return a,b
+)PY");
+        check(python, pycdc, "rotate three locals", R"PY(def f(a,b,c):
+    a,b,c=c,a,b
+    return a,b,c
+)PY");
+        check(python, pycdc, "swap attributes", R"PY(def f(a):
+    a.x,a.y=a.y,a.x
+)PY");
+        check(python, pycdc, "unpack to temp rhs", R"PY(def f(p):
+    [x,y]=v()
+    p[x],p[y]=y,x
+    return p
+)PY");
+        check(python, pycdc, "calls in rhs", R"PY(def f(g,h):
+    a,b=g(),h()
+    return a,b
+)PY");
+        check(python, pycdc, "two nested returns", R"PY(def f(x,g):
+    if x:
+        if g(): return x
+    else: g()
+    return 2
+)PY");
+        check(python, pycdc, "nested return with outer value", R"PY(def f(a,b,g):
+    if a:
+        if b: return g()
+    else:
+        v=g()
+    return v
+)PY");
+        check(python, pycdc, "absolute exit bare except", R"PY(def f(a,g,h):
+    if a:
+        try: g()
+        except: h()
+    return 2
+)PY");
+        check(python, pycdc, "absolute exit typed except", R"PY(def f(a,g,h):
+    if a:
+        try: g()
+        except ValueError: h()
+    return 2
+)PY");
+        check(python, pycdc, "absolute exit two handlers", R"PY(def f(a,g,h):
+    if a:
+        try: g()
+        except ValueError: h()
+        except TypeError: h(a)
+    return 2
+)PY");
+        check(python, pycdc, "ternary false nested", R"PY(def f(a,b,c,d,e):
+    x = a if d else (b if c else e)
+    return x
+)PY");
+        check(python, pycdc, "ternary false call", R"PY(def f(call,a,b,c,d,e):
+    return call(a if d else (b if c else e))
+)PY");
+        check(python, pycdc, "conditional statement elif", R"PY(def f(a,b,c):
+    if a: x=1
+    elif b: x=2
+    else: x=c
+    return x
+)PY");
+        check(python, pycdc, "for else first if", R"PY(def f(xs,g,h):
+    for x in xs:
+        g(x)
+    else:
+        if h(): g(None)
+)PY");
+        check(python, pycdc, "while else first if", R"PY(def f(g,h):
+    while g():
+        h()
+    else:
+        if h(): g()
+)PY");
+        check(python, pycdc, "empty bare else", R"PY(def f(g,h):
+    try: g()
+    except: pass
+    else: h()
+    return 2
+)PY");
+        check(python, pycdc, "try else first if", R"PY(def f(a,b,c):
+    try:
+        a()
+    except ValueError:
+        b()
+    else:
+        if c(): b()
+)PY");
+        check(python, pycdc, "try else multihandler", R"PY(def f(a,b,c):
+    try: a()
+    except ValueError: b()
+    except: c()
+    else: b(4)
+    return 2
+)PY");
+        check(python, pycdc, "nested handlers else", R"PY(def f(a,b,c):
+    try: a()
+    except ValueError:
+        if b(): return 1
+        if c(): return 2
+    else: return 3
+    return 4
+)PY");
+        check(python, pycdc, "one conditional handler else", R"PY(def f(a,b):
+    try: a()
+    except ValueError:
+        if b(): return 1
+    else: a(2)
+    return 4
+)PY");
+        check(python, pycdc, "bool value in else call", R"PY(def f(x,a,g):
+    if x: g(x)
+    else: g(a and 1 or 0)
+)PY");
+        check(python, pycdc, "bool value in else tuple", R"PY(def f(x,a,g):
+    if x: g(x)
+    else: g((3,a and 1 or 0,4))
+)PY");
+        check(python, pycdc, "bool value in else ternary", R"PY(def f(x,a,g):
+    if x: g(x)
+    else: g(1 if a else 0)
+)PY");
+        check(python, pycdc, "gen or and", R"PY(def f(xs,a,b,c):
+    return (x for x in xs if a(x) or (b(x) and c(x)))
+)PY");
+        check(python, pycdc, "list or and filter", R"PY(def f(xs,a,b,c):
+    return [x for x in xs if a(x) or (b(x) and c(x))]
+)PY");
+        check(python, pycdc, "dict or and filter", R"PY(def f(xs,a,b,c):
+    return {x:x for x in xs if a(x) or (b(x) and c(x))}
+)PY");
+        check(python, pycdc, "gen bool value", R"PY(def f(xs):
+    return (x.isspace() and x or " " for x in xs)
+)PY");
+        check(python, pycdc, "gen inverted bool value", R"PY(def f(xs,a,b):
+    return (a(x) or x and b(x) for x in xs)
+)PY");
+        check(python, pycdc, "list bool value", R"PY(def f(xs,a,b):
+    return [a(x) and x or b(x) for x in xs]
+)PY");
+        check(python, pycdc, "gen and or", R"PY(def f(xs,a,b,c):
+    return (x for x in xs if (a(x) and b(x)) or c(x))
+)PY");
+        check(python, pycdc, "gen mixed disjunction", R"PY(def f(xs,a,b,c,d,e):
+    return (x for x in xs if (a(x) and b(x)) or (c(x) and (d(x) or e(x))))
+)PY");
+        check(python, pycdc, "list mixed disjunction", R"PY(def f(xs,a,b,c,d,e):
+    return [x for x in xs if (a(x) and b(x)) or (c(x) and (d(x) or e(x)))]
+)PY");
+        check(python, pycdc, "loop shared if join", R"PY(def f(x,a,b,g):
+    while x:
+        if a():
+            if b(): yield x
+        x=g(x)
+)PY");
+        check(python, pycdc, "loop shared if next", R"PY(def f(x,a,b,g):
+    while x:
+        if a():
+            if b(): g(x)
+        x=g(x)
+    return x
+)PY");
+        check(python, pycdc, "shared if return", R"PY(def f(a,b,g):
+    if a:
+        if b: g(a)
+    return g(b)
+)PY");
         const auto original = python.compile(bytes("def f(a,b):\n    return a and b\n"), "wrong-operator");
         if (python.verify(original, bytes("def f(a,b):\n    return a or b\n")))
             throw std::runtime_error("verifier accepted a changed short-circuit operator");
