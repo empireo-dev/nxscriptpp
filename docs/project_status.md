@@ -2,9 +2,10 @@
 
 ## Current priority
 
-The app flow and UI are implemented. The latest pycdcplus series adds twenty
-repairs. See the [patch series and benchmark](benchmarks/pycdcplus-twenty-2026-11-26/REPORT.md)
-for verified fixtures, full-corpus results and deferred targets.
+The app flow and UI are implemented. The latest pycdcplus series adds twelve
+repairs based on recurring failures. See the
+[failure-pattern report](benchmarks/pycdcplus-failure-patterns-2026-11-26/REPORT.md)
+for targeted results and deferred cases.
 
 One executable, OS core count and worker heuristic in main, and buffer-only
 Worker methods remain the application's design. Commits and pushes are authorized
@@ -13,9 +14,9 @@ for nxscriptpp. The pycdcplus series is committed in its local fork checkout.
 ## Decompiler checkpoint
 
 - Fork: /home/deer/projects/pycdcplus; origin empireo-dev/pycdcplus.
-- Bundled revision: 74d4632e9503f2a925a3391a5fc7194d973a8150.
-- Fork history includes the migrated source repairs, library build, and the
-  twelve- and twenty-repair series. The fork commits are local.
+- Bundled revision: 849c8fa189881d62d310c9d971164f9822e648f3.
+- The fork's latest twelve commits address recurring failures from the full
+  corpus. The fork commits are local.
 - nxscriptpp consumes the fork archive pinned in third_party/pycdc/SOURCE.json.
   Source edits belong in the fork, not CMake patch scripts. A development checkout
   override and tools/update_pycdcplus.py are available.
@@ -41,6 +42,11 @@ for nxscriptpp. The pycdcplus series is committed in its local fork checkout.
 - The latest full audit verifies 42,580 directly with pycdc (89.76%) and
   46,390 with both backends (97.79%). All 46,223 prior verified files retained
   acceptance. Four direct pycdc successes now require uncompyle6.
+- The failure-pattern series recovers 570 of the 4,858 previous pycdc failures,
+  including the four demoted direct passes and 43 previous unresolved files.
+  The 3,500 known-good files still pass directly. The targeted remainder of
+  1,005 prior unresolved cases is in
+  `build/audits/patterns/prior-unresolved-still-rejected.json`.
 
 References:
 

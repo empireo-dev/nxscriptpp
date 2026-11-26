@@ -1,7 +1,9 @@
 # pycdc patch log
 
-The [twenty-patch report](benchmarks/pycdcplus-twenty-2026-11-26/REPORT.md)
-records the latest repairs and paired full-corpus audit. The
+The [failure-pattern report](benchmarks/pycdcplus-failure-patterns-2026-11-26/REPORT.md)
+records the latest repairs and targeted recovery counts. The
+[twenty-patch report](benchmarks/pycdcplus-twenty-2026-11-26/REPORT.md)
+records the most recent paired full-corpus audit. The
 [preceding twelve-patch report](benchmarks/pycdcplus-twelve-2026-11-26/REPORT.md)
 covers the previous series. See the [project checkpoint](project_status.md)
 for earlier work.

@@ -450,6 +450,160 @@ value = 1
         check(python, pycdc, "lambda variadic mixed", R"PY(def f(call):
     return call(lambda a=1, *args, **kw: (a,args,kw))
 )PY");
+        check(python, pycdc, "ternary with or arm", R"PY(def f(a,b,c,d):
+    x = (a or b) if c else d
+    return x
+)PY");
+        check(python, pycdc, "ternary with and arm", R"PY(def f(a,b,c,d):
+    x = (a and b) if c else d
+    return x
+)PY");
+        check(python, pycdc, "ternary with two bool arms", R"PY(def f(a,b,c,d,e):
+    x = (a or b) if c else (d and e)
+    return x
+)PY");
+        check(python, pycdc, "outer short circuit around ternary", R"PY(def f(a,b,c,d):
+    x = a or (b if c else d)
+    return x
+)PY");
+        check(python, pycdc, "raising nested", R"PY(def f(a,b,c):
+    if a:
+        if b: raise Exception()
+    return c
+)PY");
+        check(python, pycdc, "raising nested follow", R"PY(def f(a,b,c):
+    if a:
+        if b: raise Exception()
+        c()
+    return c
+)PY");
+        check(python, pycdc, "ifraise else", R"PY(def f(a,b):
+    if a: raise ValueError()
+    else: b()
+    return 2
+)PY");
+        check(python, pycdc, "tuple params defaults", R"PY(def f(a,(x,(y,z))=(1,(2,3))):
+    return x,y,z,a
+)PY");
+        check(python, pycdc, "tuple params expression lambda", R"PY(def f(call):
+    return call(lambda (x,y): x+y)
+)PY");
+        check(python, pycdc, "tuple params capture", R"PY(def f((a,b)):
+    def inner(): return a
+    return inner
+)PY");
+        check(python, pycdc, "ternary left bool", R"PY(def f(a,b,c,d):
+    x = (a if c else b) or d
+    return x
+)PY");
+        check(python, pycdc, "ternary both tests", R"PY(def f(a,b,c,d,e):
+    if (a if c else b) and d:
+        return e
+)PY");
+        check(python, pycdc, "negated compound condition", R"PY(def f(a,b):
+    if not (a and b): return 1
+    return 2
+)PY");
+        check(python, pycdc, "negated disjunction condition", R"PY(def f(a,b):
+    if not (a or b): return 1
+    return 2
+)PY");
+        check(python, pycdc, "negated ternary condition", R"PY(def f(a,b,c,d):
+    x = c if not (a or b) else d
+    return x
+)PY");
+        check(python, pycdc, "dotted package", R"PY(import a.b.c
+)PY");
+        check(python, pycdc, "dotted alias same package", R"PY(import a.b.c as a
+)PY");
+        check(python, pycdc, "dotted alias different", R"PY(def f():
+    import a.b.c as d
+    return d
+)PY");
+        check(python, pycdc, "ordinary and aliased imports", R"PY(import a.b, a.c as a, a.d as d
+)PY");
+        check(python, pycdc, "nested try continue", R"PY(def f(xs):
+    for x in xs:
+        try:
+            if x: continue
+        except Exception:
+            pass
+)PY");
+        check(python, pycdc, "try at loop tail", R"PY(def f(xs,g,h):
+    for x in xs:
+        try:
+            g(x)
+        except TypeError:
+            h(x)
+)PY");
+        check(python, pycdc, "try at while tail", R"PY(def f(g,h):
+    while g():
+        try:
+            g()
+        except TypeError:
+            h()
+)PY");
+        check(python, pycdc, "try nohandler body", R"PY(def f(xs):
+    for x in xs:
+        try:
+            x()
+        except:
+            pass
+)PY");
+        check(python, pycdc, "try two typed", R"PY(def f(xs):
+    for x in xs:
+        try:
+            x()
+        except OSError:
+            a()
+        except TypeError:
+            b()
+)PY");
+        check(python, pycdc, "try multiple bare", R"PY(def f(xs):
+    for x in xs:
+        try:
+            x()
+        except OSError:
+            a()
+        except:
+            b()
+)PY");
+        check(python, pycdc, "ternary return or", R"PY(def f(a,b,c,d):
+    return (a or b) if c else d
+)PY");
+        check(python, pycdc, "ternary return both", R"PY(def f(a,b,c,d,e):
+    return (a or b) if c else (d and e)
+)PY");
+        check(python, pycdc, "ternary lambda or", R"PY(f=lambda a,b,c,d: (a or b) if c else d
+)PY");
+        check(python, pycdc, "inner for sibling guard", R"PY(def f(xs,ys):
+    for x in xs:
+        if x:
+            val=None
+            for y in ys:
+                if y == x:
+                    val=get(y)
+                    if val is not None:
+                        setval(y,val)
+            if val is not None:
+                put(x,val)
+    return True
+)PY");
+        check(python, pycdc, "assert nested", R"PY(def f(a,b,c):
+    assert a and (b or c)
+    return 2
+)PY");
+        check(python, pycdc, "assert nested message", R"PY(def f(a,b,c,d):
+    assert a() and (b() or c()), d()
+    return 2
+)PY");
+        check(python, pycdc, "ternary outer jump", R"PY(def f(a,b,c,d,e):
+    x = (a if c else b) if d else e
+    return x
+)PY");
+        check(python, pycdc, "ternary in argument", R"PY(def f(call,a,b,c,d,e):
+    return call((a if c else b) if d else e)
+)PY");
         const auto original = python.compile(bytes("def f(a,b):\n    return a and b\n"), "wrong-operator");
         if (python.verify(original, bytes("def f(a,b):\n    return a or b\n")))
             throw std::runtime_error("verifier accepted a changed short-circuit operator");
