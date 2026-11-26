@@ -957,6 +957,102 @@ setting=1/2
         else: g()
     return 2
 )PY");
+        check(python, pycdc, "conditional subscript at start of else", R"PY(def f(a, b, xs):
+    if a:
+        result = xs[2]
+    else:
+        result = xs[0][0] if b else xs[1]
+    return result
+)PY");
+        check(python, pycdc, "conditional arithmetic at start of else", R"PY(def f(a, b, x):
+    if a:
+        result = x
+    else:
+        result = x - 1 if b else x
+        result *= 2
+    return result
+)PY");
+        check(python, pycdc, "for body tail alternatives", R"PY(def f(xs, a, b, c):
+    for x in xs:
+        if a(x):
+            b(x)
+        else:
+            c(x)
+    return 1
+)PY");
+        check(python, pycdc, "explicit continue before following work", R"PY(def f(xs, a, b, c):
+    for x in xs:
+        if a(x):
+            b(x)
+            continue
+        c(x)
+    return 1
+)PY");
+        check(python, pycdc, "consecutive nested tests share a false edge", R"PY(def f(a, b, c, work):
+    if not a:
+        if b and c:
+            work()
+)PY");
+        check(python, pycdc, "nested return has its own closing jump", R"PY(def f(a, b):
+    if a:
+        if not b:
+            return 1
+    return 2
+)PY");
+        check(python, pycdc, "shared false edge inside a conjunction", R"PY(def f(a, b, c, d):
+    if not a and b:
+        if c and d:
+            return 1
+    return 2
+)PY");
+        check(python, pycdc, "for body disjunction with a threaded false edge", R"PY(def f(xs, a, b, work):
+    for x in xs:
+        if a(x) or b(x):
+            work(x)
+    return 1
+)PY");
+        check(python, pycdc, "terminal statement alternatives survive their join", R"PY(class C(object):
+    def f(self, a, b):
+        if a:
+            self.value += b
+        else:
+            self.value = 1
+)PY");
+        check(python, pycdc, "explicit final return after another return", R"PY(def f(a):
+    if a:
+        return 1
+    return 2
+    return
+)PY");
+        check(python, pycdc, "nested guard at a for body alternative", R"PY(def f(xs, a, b, c, d):
+    for x in xs:
+        if a(x):
+            if b(x):
+                c(x)
+        else:
+            d(x)
+    return 1
+)PY");
+        check(python, pycdc, "augmented attribute store in nested loop guard", R"PY(def f(xs, a, b, work):
+    for x in xs:
+        if a(x):
+            work(x)
+            if b(x):
+                x.value -= 1
+        else:
+            x.value += 1
+    return 1
+)PY");
+        check(python, pycdc, "nested test before following statement in loop else arm", R"PY(def f(xs, a, b, work):
+    for x in xs:
+        if a(x):
+            work(1)
+        else:
+            if b(x):
+                work(2)
+            work(3)
+    return 1
+)PY");
         const auto original = python.compile(bytes("def f(a,b):\n    return a and b\n"), "wrong-operator");
         if (python.verify(original, bytes("def f(a,b):\n    return a or b\n")))
             throw std::runtime_error("verifier accepted a changed short-circuit operator");

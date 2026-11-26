@@ -2,10 +2,10 @@
 
 ## Current priority
 
-The app flow and UI are implemented. The latest pycdcplus series addresses
-twelve surveyed failure patterns and the worker abort found during testing.
-See the [target-batch report](benchmarks/pycdcplus-target-batch-2026-11-26/REPORT.md)
-for the repairs and targeted results.
+The app flow and UI are implemented. The latest pycdcplus series repairs
+conditional values, loop alternatives and operand stack handling. See the
+[corpus survey](benchmarks/pycdcplus-corpus-goal-2026-11-26/REPORT.md)
+for the repairs and paired results.
 
 One executable, OS core count and worker heuristic in main, and buffer-only
 Worker methods remain the application's design. Commits and pushes are authorized
@@ -14,8 +14,8 @@ for nxscriptpp. The pycdcplus series is committed in its local fork checkout.
 ## Decompiler checkpoint
 
 - Fork: /home/deer/projects/pycdcplus; origin empireo-dev/pycdcplus.
-- nxscriptpp bundles pycdcplus revision `0161d6b486124f9f13d573295776da1f9ffe11f2`.
-- The latest fork series is committed locally. One handler-boundary repair
+- nxscriptpp bundles pycdcplus revision `e5d3ad4c1eb955d0b7fcf8bab037d08b8c811023`.
+- The earlier target batch is committed locally. One handler-boundary repair
   covers two survey targets, and a separate commit handles missing exception
   stack state as a recoverable error.
 - nxscriptpp consumes the fork archive pinned in third_party/pycdc/SOURCE.json.
@@ -40,7 +40,7 @@ for nxscriptpp. The pycdcplus series is committed in its local fork checkout.
 - The twenty-repair series adds 47 reduced compile/verify cases. Ten repairs
   came from failed-file investigation and ten from implementation review.
   The fixed 3,500-file set retains all direct pycdc acceptances.
-- The latest full audit verifies 42,580 directly with pycdc (89.76%) and
+- The twenty-repair full audit verifies 42,580 directly with pycdc (89.76%) and
   46,390 with both backends (97.79%). All 46,223 prior verified files retained
   acceptance. Four direct pycdc successes now require uncompyle6.
 - The failure-pattern series recovers 570 of the 4,858 previous pycdc failures,
@@ -69,12 +69,12 @@ References:
 - [Verifier design](verification.md)
 - [Audit workflow](../tools/audit/README.md)
 
-The latest whole-corpus pycdc failure manifest has 4,858 inputs in
-`build/audits/twenty/full/failure_sets/pycdc_failed.json`. The same directory
-contains the 1,048-file unresolved manifest and the 3,810-file set that passed
-only through fallback. The full results and prepared cache remain under
-`build/audits/twenty/full`. The previous generated run was removed after the
-paired statistics were saved.
+The latest full survey has 1,771 direct pycdc failures out of 47,438
+and 644 unresolved after fallback. The
+[full survey report](benchmarks/pycdcplus-corpus-goal-2026-11-26/REPORT.md)
+records the fixes and paired statistics. Retained output, prepared bytecode,
+and failure manifests are in `build/audits/goal-2000/full`. Archived statistics
+from the previous full run are in `build/audits/goal-2000/previous-full-stats`.
 
 ## Already implemented in the application
 

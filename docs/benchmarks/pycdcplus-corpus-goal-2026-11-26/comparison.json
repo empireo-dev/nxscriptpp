@@ -1,0 +1,380 @@
+{
+  "baseline_revision": "74d4632e9503f2a925a3391a5fc7194d973a8150",
+  "revision": "e5d3ad4c1eb955d0b7fcf8bab037d08b8c811023",
+  "baseline_manifest_sha256": "0f000ed1cef15bc7e83df56bbf9d304e9c7bd8db759ba1aa81b88d3f1711bbb5",
+  "current_manifest_sha256": "0f000ed1cef15bc7e83df56bbf9d304e9c7bd8db759ba1aa81b88d3f1711bbb5",
+  "transitions": {
+    "pycdc -> pycdc": 42551,
+    "pycdc -> uncompyle6": 27,
+    "pycdc -> unresolved": 2,
+    "uncompyle6 -> pycdc": 2726,
+    "uncompyle6 -> uncompyle6": 1084,
+    "unresolved -> pycdc": 390,
+    "unresolved -> uncompyle6": 16,
+    "unresolved -> unresolved": 642
+  },
+  "prior_verified_unresolved": [
+    "ae316149.enc",
+    "c63e63f8.enc"
+  ],
+  "prior_direct_demoted": [
+    "01291b84.enc",
+    "21649fe8.enc",
+    "25758ffa.enc",
+    "559a9727.enc",
+    "704905ef.enc",
+    "78d1c9fd.enc",
+    "7ae59d63.enc",
+    "84e3d600.enc",
+    "86fc862f.enc",
+    "89fc7a69.enc",
+    "8f52dcb0.enc",
+    "9227ab38.enc",
+    "96107120.enc",
+    "aa8c8ab3.enc",
+    "aaf66da8.enc",
+    "ae316149.enc",
+    "af0bd898.enc",
+    "b57cf96e.enc",
+    "c5770dcf.enc",
+    "c63e63f8.enc",
+    "c69657d9.enc",
+    "ce664ef5.enc",
+    "d637c6d9.enc",
+    "dc1dc8b0.enc",
+    "e6dd04e9.enc",
+    "e901f6fd.enc",
+    "eade2a25.enc",
+    "ee7f4324.enc",
+    "fbb4510f.enc"
+  ],
+  "targeted": {
+    "prior_failures": 3238,
+    "recovered": 1516,
+    "recovered_from": {
+      "uncompyle6": 1298,
+      "unresolved": 218
+    },
+    "known_good": 5120,
+    "known_good_demoted": [
+      "039c20b9.enc",
+      "15e92e86.enc",
+      "35aee3cb.enc",
+      "3c02d491.enc",
+      "4141d8a7.enc",
+      "4480eb47.enc",
+      "524e8a8c.enc",
+      "64fd4ce4.enc",
+      "7857f1fe.enc",
+      "7f057ce0.enc",
+      "a2a691ba.enc",
+      "b2204620.enc",
+      "b9e21e9b.enc",
+      "bf45d7d9.enc",
+      "d281f61c.enc",
+      "e91e34bd.enc",
+      "f5c02b71.enc",
+      "fab98d26.enc",
+      "fafc56fc.enc",
+      "fe0f2dcf.enc"
+    ],
+    "heldout_direct_demoted": 29
+  },
+  "baseline": {
+    "inputs": 47438,
+    "accepted": 46390,
+    "failed": 1048,
+    "pycdc": {
+      "accepted": 42580,
+      "verification_rejected": 3845,
+      "compile_error": 545,
+      "tool_error": 461,
+      "memory_limit": 4,
+      "process_crash": 3
+    },
+    "uncompyle6": {
+      "not_attempted": 42580,
+      "verification_rejected": 997,
+      "accepted": 3810,
+      "tool_error": 12,
+      "memory_limit": 22,
+      "timeout": 15,
+      "compile_error": 2
+    },
+    "preparation_failed": 0,
+    "restarted_jobs": 7,
+    "run": {
+      "returncode": 0,
+      "elapsed_seconds": 3945.2237210210005,
+      "backend": "pipeline",
+      "workers": 3,
+      "recycle_after": 32,
+      "stage_timeout_seconds": 45.0,
+      "timeout_attempts": [
+        {
+          "job": 7829,
+          "pid": 106024,
+          "stage": 1,
+          "seconds": 45.20344622000266
+        },
+        {
+          "job": 13663,
+          "pid": 106784,
+          "stage": 1,
+          "seconds": 45.23968046200025
+        },
+        {
+          "job": 17566,
+          "pid": 107310,
+          "stage": 1,
+          "seconds": 45.00829924499703
+        },
+        {
+          "job": 18666,
+          "pid": 107456,
+          "stage": 1,
+          "seconds": 45.21109950800019
+        },
+        {
+          "job": 19097,
+          "pid": 107588,
+          "stage": 1,
+          "seconds": 45.06822495099914
+        },
+        {
+          "job": 19950,
+          "pid": 107680,
+          "stage": 1,
+          "seconds": 45.12454526199872
+        },
+        {
+          "job": 21778,
+          "pid": 107911,
+          "stage": 1,
+          "seconds": 45.07840668599965
+        },
+        {
+          "job": 21896,
+          "pid": 107916,
+          "stage": 1,
+          "seconds": 45.25247504399886
+        },
+        {
+          "job": 22877,
+          "pid": 108235,
+          "stage": 1,
+          "seconds": 45.17314863300271
+        },
+        {
+          "job": 24176,
+          "pid": 108416,
+          "stage": 1,
+          "seconds": 45.07357942999806
+        },
+        {
+          "job": 26954,
+          "pid": 108813,
+          "stage": 1,
+          "seconds": 45.186254932996235
+        },
+        {
+          "job": 31673,
+          "pid": 109393,
+          "stage": 1,
+          "seconds": 45.26118577099987
+        },
+        {
+          "job": 32131,
+          "pid": 109487,
+          "stage": 1,
+          "seconds": 45.1663873840007
+        },
+        {
+          "job": 43446,
+          "pid": 110972,
+          "stage": 1,
+          "seconds": 45.107235301999026
+        },
+        {
+          "job": 46713,
+          "pid": 111421,
+          "stage": 1,
+          "seconds": 45.15412523499981
+        }
+      ],
+      "per_process_address_space_mib": 384,
+      "group_rss_limit_mib": 670,
+      "peak_monitored_group_rss_mib": 637.0078125,
+      "memory_limit_events": []
+    },
+    "successful_tiers": {
+      "pycdc": [
+        39015,
+        1764,
+        1801
+      ],
+      "uncompyle6": [
+        2473,
+        675,
+        662
+      ]
+    },
+    "failure_sets": {
+      "pycdc_failed": 4858,
+      "pycdc_only_failed": 3810,
+      "uncompyle6_failed": 1048,
+      "unresolved": 1048,
+      "both_failed": 1011,
+      "incomplete": 37,
+      "preparation_failed": 0
+    }
+  },
+  "current": {
+    "inputs": 47438,
+    "accepted": 46794,
+    "failed": 644,
+    "pycdc": {
+      "accepted": 45667,
+      "verification_rejected": 1728,
+      "compile_error": 31,
+      "memory_limit": 7,
+      "tool_error": 5
+    },
+    "uncompyle6": {
+      "not_attempted": 45667,
+      "verification_rejected": 601,
+      "accepted": 1127,
+      "tool_error": 10,
+      "memory_limit": 16,
+      "timeout": 15,
+      "compile_error": 2
+    },
+    "preparation_failed": 0,
+    "restarted_jobs": 7,
+    "run": {
+      "returncode": 0,
+      "elapsed_seconds": 1542.4171105580026,
+      "backend": "pipeline",
+      "workers": 5,
+      "recycle_after": 32,
+      "stage_timeout_seconds": 45.0,
+      "timeout_attempts": [
+        {
+          "job": 7829,
+          "pid": 252427,
+          "stage": 1,
+          "seconds": 45.095566510994104
+        },
+        {
+          "job": 13663,
+          "pid": 253106,
+          "stage": 1,
+          "seconds": 45.132446174000506
+        },
+        {
+          "job": 17566,
+          "pid": 253531,
+          "stage": 1,
+          "seconds": 45.07981100700272
+        },
+        {
+          "job": 18666,
+          "pid": 253596,
+          "stage": 1,
+          "seconds": 45.13356493099127
+        },
+        {
+          "job": 19097,
+          "pid": 253708,
+          "stage": 1,
+          "seconds": 45.25499443899025
+        },
+        {
+          "job": 19950,
+          "pid": 253779,
+          "stage": 1,
+          "seconds": 45.04712267300056
+        },
+        {
+          "job": 21778,
+          "pid": 253983,
+          "stage": 1,
+          "seconds": 45.233191054998315
+        },
+        {
+          "job": 21896,
+          "pid": 254001,
+          "stage": 1,
+          "seconds": 45.144543586997315
+        },
+        {
+          "job": 22877,
+          "pid": 254151,
+          "stage": 1,
+          "seconds": 45.13776725299249
+        },
+        {
+          "job": 24176,
+          "pid": 254317,
+          "stage": 1,
+          "seconds": 45.224193533998914
+        },
+        {
+          "job": 26954,
+          "pid": 254614,
+          "stage": 1,
+          "seconds": 45.101747890992556
+        },
+        {
+          "job": 31673,
+          "pid": 255050,
+          "stage": 1,
+          "seconds": 45.02341897699807
+        },
+        {
+          "job": 32131,
+          "pid": 255468,
+          "stage": 1,
+          "seconds": 45.23089068799163
+        },
+        {
+          "job": 43446,
+          "pid": 256910,
+          "stage": 1,
+          "seconds": 45.265963486992405
+        },
+        {
+          "job": 46713,
+          "pid": 257324,
+          "stage": 1,
+          "seconds": 45.1566752519866
+        }
+      ],
+      "per_process_address_space_mib": 384,
+      "group_rss_limit_mib": 1120,
+      "peak_monitored_group_rss_mib": 862.68359375,
+      "memory_limit_events": []
+    },
+    "successful_tiers": {
+      "pycdc": [
+        41946,
+        1757,
+        1964
+      ],
+      "uncompyle6": [
+        614,
+        250,
+        263
+      ]
+    },
+    "failure_sets": {
+      "pycdc_failed": 1771,
+      "pycdc_only_failed": 1127,
+      "uncompyle6_failed": 644,
+      "unresolved": 644,
+      "both_failed": 613,
+      "incomplete": 31,
+      "preparation_failed": 0
+    }
+  }
+}

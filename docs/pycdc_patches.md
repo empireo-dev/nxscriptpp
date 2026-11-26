@@ -151,3 +151,12 @@ failure pool. The incremental totals are 7,426 pycdc and 2,303 fallback successe
 See the [generator report](benchmarks/pycdcplus-generators-2026-11-25/REPORT.md).
 All future patches should run the fixed 3,500-file corpus alongside their failure
 pool; targeted anchors alone are insufficient.
+
+## Python 2.7 branch ownership and operand stack repair
+
+The nine-commit corpus round repairs conditional values at the start of else
+suites, statement joins, nested guard ownership, threaded loop exits, augmented
+store stack depth and explicit final returns. The unchanged verifier accepts
+45,667 of 47,438 files directly from pycdc. See the
+[patch list and full comparison](benchmarks/pycdcplus-corpus-goal-2026-11-26/REPORT.md)
+for the individual changes and remaining regressions.
