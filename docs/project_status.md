@@ -2,10 +2,10 @@
 
 ## Current priority
 
-The app flow and UI are implemented. The latest series adds twelve repairs
-from a survey of recurring pycdc failures. See the
-[recurring-failure report](benchmarks/pycdcplus-recurring-2026-11-26/REPORT.md)
-for targeted results and deferred cases.
+The app flow and UI are implemented. The latest pycdcplus series addresses
+twelve surveyed failure patterns and the worker abort found during testing.
+See the [target-batch report](benchmarks/pycdcplus-target-batch-2026-11-26/REPORT.md)
+for the repairs and targeted results.
 
 One executable, OS core count and worker heuristic in main, and buffer-only
 Worker methods remain the application's design. Commits and pushes are authorized
@@ -14,9 +14,10 @@ for nxscriptpp. The pycdcplus series is committed in its local fork checkout.
 ## Decompiler checkpoint
 
 - Fork: /home/deer/projects/pycdcplus; origin empireo-dev/pycdcplus.
-- Bundled revision: 37f4da6d8d18fb97c7d5baf2748c6052bc861822.
-- The fork's latest twelve commits address recurring failures from the full
-  corpus. The fork commits are local.
+- nxscriptpp bundles pycdcplus revision `0161d6b486124f9f13d573295776da1f9ffe11f2`.
+- The latest fork series is committed locally. One handler-boundary repair
+  covers two survey targets, and a separate commit handles missing exception
+  stack state as a recoverable error.
 - nxscriptpp consumes the fork archive pinned in third_party/pycdc/SOURCE.json.
   Source edits belong in the fork, not CMake patch scripts. A development checkout
   override and tools/update_pycdcplus.py are available.
@@ -54,6 +55,10 @@ for nxscriptpp. The pycdcplus series is committed in its local fork checkout.
   and retains all 4,070 regression passes. The remaining 893 previously
   unresolved inputs are in
   `build/audits/recurring/prior-unresolved-after-verifier.json`.
+- The target-batch series recovers 184 of the 3,422 remaining pycdc failures,
+  including 23 previously unresolved files. All 4,936 direct regression
+  inputs still verify. The 870 remaining previously unresolved inputs are
+  in `build/audits/target-batch/remaining-prior-unresolved.json`.
 
 References:
 

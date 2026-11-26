@@ -774,6 +774,189 @@ value = 1
         if b: g(a)
     return g(b)
 )PY");
+        check(python, pycdc, "module global store", R"PY(global setting
+setting = 2
+)PY");
+        check(python, pycdc, "class global store", R"PY(class C:
+    global setting
+    setting = 2
+    x=setting
+)PY");
+        check(python, pycdc, "module global import", R"PY(global a
+import m as a
+)PY");
+        check(python, pycdc, "namespace doc future", R"PY('''doc'''
+from __future__ import division
+global setting
+setting=1/2
+)PY");
+        check(python, pycdc, "namespace global read", R"PY(class C:
+    global value
+    y = value
+)PY");
+        check(python, pycdc, "lambda else none", R"PY(def f(a,g):
+    return lambda: g() if a else None
+)PY");
+        check(python, pycdc, "lambda true none", R"PY(def f(a,g):
+    return lambda: None if a else g()
+)PY");
+        check(python, pycdc, "dict else call", R"PY(def f(a,b,c,g):
+    if a(): g()
+    else: x={"k": str(b()) if c() else ""}
+)PY");
+        check(python, pycdc, "dict else scalar", R"PY(def f(a,b,c,g):
+    if a(): g()
+    else: x={"k": 2 if c() else 0}
+)PY");
+        check(python, pycdc, "dict else arg", R"PY(def f(a,b,c,g):
+    if a(): g()
+    else: g({"k": str(b()) if c() else ""})
+)PY");
+        check(python, pycdc, "chain in conditional arm", R"PY(def f(a,x,b,flag):
+    ok = a <= x <= b if flag else False
+    return ok
+)PY");
+        check(python, pycdc, "chain test conditional outer", R"PY(def f(a,x,b,flag,g):
+    if flag:
+        ok = a <= x <= b if a else False
+        return g(ok)
+    return g(2)
+)PY");
+        check(python, pycdc, "mixed test 1", R"PY(def f(a,b,c,d,g):
+    if (a() and b()) or (c() and d()):
+        g()
+    return 1
+)PY");
+        check(python, pycdc, "mixed test 2", R"PY(def f(a,b,c,d,e,g):
+    if a() or (b() and (c() or d()) and e()):
+        g()
+    return 1
+)PY");
+        check(python, pycdc, "mixed test 3", R"PY(def f(a,b,c,d,e,g):
+    if not ((a() or b()) and (c() or d())) or e():
+        g()
+    return 1
+)PY");
+        check(python, pycdc, "mixed test 4", R"PY(def f(a,b,c,d,e,g):
+    if (a() and b()) or (c() and (d() or e())):
+        g()
+    else: g(2)
+    return 1
+)PY");
+        check(python, pycdc, "nested comp two success targets", R"PY(def f(xs,a,b,c,d,e):
+    return (x for x in xs if a(x) or (b(x) and (c(x) or d(x)) and e(x)))
+)PY");
+        check(python, pycdc, "generator independent span", R"PY(def f(xs,a,b,c,d):
+    return [x for x in xs if (a(x) or b(x)) and (c(x) or d(x))]
+)PY");
+        check(python, pycdc, "map filter success targets", R"PY(def f(xs,a,b,c,d,e):
+    return {x:x for x in xs if a(x) or (b(x) and (c(x) or d(x)) and e(x))}
+)PY");
+        check(python, pycdc, "assert nested guard same exit", R"PY(def f(a,b,c):
+    if a:
+        assert b or c
+    return 2
+)PY");
+        check(python, pycdc, "loop guarded continue", R"PY(def f(xs, mode, a,b,c,d,g,h):
+    for x in xs:
+        if a(x): continue
+        if mode:
+            if b(x):
+                v=c(x)
+                if v and not d(v):
+                    h(x)
+                    continue
+        g(x)
+)PY");
+        check(python, pycdc, "loop positive with continue", R"PY(def f(xs,a,b,c,g):
+    for x in xs:
+        if a(x): continue
+        if b(x):
+            if c(x):
+                g(x)
+                continue
+        g(None)
+    return 1
+)PY");
+        check(python, pycdc, "raise after handler test", R"PY(def f(a,b,c):
+    try: a()
+    except KeyError:
+        if b(): c()
+        raise ValueError
+    return 2
+)PY");
+        check(python, pycdc, "loop conditional raise", R"PY(def f(xs,a,b,g):
+    for x in xs:
+        try:
+            g(x)
+        except (KeyError, ValueError):
+            if a(x): raise
+            if b(x): g(x)
+            g(None)
+    return 3
+)PY");
+        check(python, pycdc, "decision returns handler", R"PY(def f(xs,a,b,g):
+    for x in xs:
+        try:
+            if a(x): return g(x)
+        except (KeyError, ValueError):
+            if b(x): raise
+            if a(x): g(x)
+            g(None)
+    return 3
+)PY");
+        check(python, pycdc, "finally after inner try", R"PY(def f(a,b,c):
+    try:
+        try: a()
+        except KeyError: return 1
+        b()
+        return 2
+    finally: c()
+)PY");
+        check(python, pycdc, "finally after two inner tries", R"PY(def f(a,b,c):
+    try:
+        try: a()
+        except KeyError: return 1
+        try: b()
+        except ValueError: return 2
+        return 3
+    finally: c()
+)PY");
+        check(python, pycdc, "finally after ordinary handler", R"PY(def f(a,b,c):
+    try:
+        try: a()
+        except KeyError: b()
+        b(1)
+    finally: c()
+)PY");
+        check(python, pycdc, "decision tree repeated default", R"PY(def f(a,b,c,d,e,g):
+    if a():
+        if b():
+            if c():
+                if not d():
+                    if e(): return g()
+            else:
+                if e(): return g()
+        elif c():
+            if d():
+                if e(): return g()
+            else:
+                if e(): return g()
+        else:
+            if e(): return g()
+    else:
+        if e(): return g()
+)PY");
+        check(python, pycdc, "nested cond loop two else", R"PY(def f(a,b,c,d,g):
+    while a():
+        if b():
+            if c(): return g()
+            else: d()
+        elif d():
+            if c(): return 1
+        else: g()
+    return 2
+)PY");
         const auto original = python.compile(bytes("def f(a,b):\n    return a and b\n"), "wrong-operator");
         if (python.verify(original, bytes("def f(a,b):\n    return a or b\n")))
             throw std::runtime_error("verifier accepted a changed short-circuit operator");

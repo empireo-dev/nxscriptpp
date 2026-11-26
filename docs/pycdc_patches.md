@@ -1,7 +1,9 @@
 # pycdc patch log
 
-The [recurring-failure report](benchmarks/pycdcplus-recurring-2026-11-26/REPORT.md)
-records the latest repairs and targeted recovery counts. The
+The [target-batch report](benchmarks/pycdcplus-target-batch-2026-11-26/REPORT.md)
+records the latest repairs and recovery counts. The
+[recurring-failure report](benchmarks/pycdcplus-recurring-2026-11-26/REPORT.md)
+covers the previous pycdcplus batch and verifier follow-up. The
 [preceding failure-pattern report](benchmarks/pycdcplus-failure-patterns-2026-11-26/REPORT.md)
 covers the earlier targeted batch. The
 [twenty-patch report](benchmarks/pycdcplus-twenty-2026-11-26/REPORT.md)
