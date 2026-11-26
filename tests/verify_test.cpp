@@ -130,9 +130,21 @@ void test_unsupported_and_nested()
     Bytes detour{113, 6, 0, 113, 9, 0, 113, 3, 0};
     detour.insert(detour.end(), bytes.begin(), bytes.end());
     const auto complex = clone(protected_code.get(), detour);
-    const auto result = nxscriptpp::verify_code_objects(protected_code.get(), complex.get());
-    require(result.status == Status::inconclusive && result.stage == Stage::control_flow,
-            "exception flow accepted by unsupported graph route");
+    expect(protected_code.get(), complex.get(), Stage::normalized);
+
+    // The first branch now skips SETUP_FINALLY. It may not be erased by
+    // matching the physical sequence of non-jump instructions.
+    detour[1] = 12;
+    reject(protected_code.get(), clone(protected_code.get(), detour).get());
+
+    const auto loop = checked(Py_CompileString(
+        "while condition:\n    if other: break\ncondition = 2\n", "fixture.py", Py_file_input));
+    auto moved_exit = raw(loop.get());
+    require(moved_exit[0] == 120 && moved_exit[2] == 0, "loop fixture lacks SETUP_LOOP");
+    const unsigned exit = moved_exit[1] + 3;
+    require(exit + 3 < moved_exit.size() && moved_exit[exit] == 100, "unexpected loop exit");
+    moved_exit[1] += 3; // Point the same block setup at the subsequent store.
+    reject(loop.get(), clone(loop.get(), moved_exit).get());
 
     auto function_parent = checked(Py_CompileString("def f():\n    return 1\n", "fixture.py", Py_file_input));
     auto* function_outer = reinterpret_cast<PyCodeObject*>(function_parent.get());
@@ -167,8 +179,15 @@ void test_unsupported_and_nested()
     detour = {113, 6, 0, 113, 9, 0, 113, 3, 0};
     detour.insert(detour.end(), bytes.begin(), bytes.end());
     const auto generator_detour = clone(generator, detour);
-    require(nxscriptpp::verify_code_objects(generator, generator_detour.get()).status == Status::inconclusive,
-            "generator resumption accepted by unsupported graph route");
+    expect(generator, generator_detour.get(), Stage::normalized);
+
+    // A resumption edge can follow a jump-only detour, but it must still
+    // reach the POP_TOP that discards the value sent into the generator.
+    const auto resumed = module({100, 0, 0, 86, 1, 100, 1, 0, 83});
+    const auto resumed_detour = module({100, 0, 0, 86, 113, 10, 0, 113, 10, 0, 1, 100, 1, 0, 83});
+    const auto dropped_pop = module({100, 0, 0, 86, 113, 11, 0, 113, 10, 0, 1, 100, 1, 0, 83});
+    expect(resumed.get(), resumed_detour.get(), Stage::normalized);
+    reject(resumed.get(), dropped_pop.get());
     auto constants = checked(PyTuple_New(PyTuple_GET_SIZE(outer->co_consts)));
     for (Py_ssize_t i = 0; i < PyTuple_GET_SIZE(outer->co_consts); ++i) {
         PyObject* value = i == constant_index ? generator_nops.get() : PyTuple_GET_ITEM(outer->co_consts, i);

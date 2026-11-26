@@ -240,16 +240,16 @@ struct PairHash {
     }
 };
 
-// A view maps original instruction indices to canonical node indices. Only the
-// graph tier removes arbitrary unconditional transfers; the local tier removes
-// just NOPs and jumps that already target the next physical instruction.
+// A view maps original instruction indices through NOPs and jump chains.
+// Ordered matching keeps every other instruction in its original order.
+// When skipping non-adjacent transfers it also checks all fallthrough edges.
 struct View {
     std::vector<std::size_t> resolve;
     std::vector<std::size_t> nodes;
     bool acyclic_transfers = true;
 };
 
-View normalize(const Program& code, bool graph)
+View normalize(const Program& code, bool all_transfers, bool ordered)
 {
     const auto size = code.instructions.size();
     View view;
@@ -268,7 +268,7 @@ View normalize(const Program& code, bool graph)
             }
             const auto& instruction = code.instructions[current];
             const bool skip = instruction.opcode == 9 || (unconditional(instruction.opcode) &&
-                              (graph || instruction.target == current + 1));
+                              (all_transfers || instruction.target == current + 1));
             if (!skip) {
                 view.resolve[current] = current;
                 break;
@@ -279,7 +279,7 @@ View normalize(const Program& code, bool graph)
         }
         for (const auto index : chain) view.resolve[index] = view.resolve[current];
     }
-    if (!graph) {
+    if (ordered) {
         view.nodes.reserve(size);
         for (std::size_t i = 0; i < size; ++i)
             if (view.resolve[i] == i) view.nodes.push_back(i);
@@ -297,7 +297,7 @@ private:
     bool normalize_tuples(Program& code);
     Result operand(const Instruction& left, const Instruction& right);
     Result ordered(const Program& left, const Program& right);
-    Result local(const Program& left, const Program& right);
+    Result local(const Program& left, const Program& right, bool all_transfers = false);
     Result graph(const Program& left, const Program& right);
     const Program& program(PyCodeObject* code);
     bool spend(std::size_t work);
@@ -492,9 +492,9 @@ Result Comparison::ordered(const Program& left, const Program& right)
     return result;
 }
 
-Result Comparison::local(const Program& left, const Program& right)
+Result Comparison::local(const Program& left, const Program& right, bool all_transfers)
 {
-    const auto a = normalize(left, false), b = normalize(right, false);
+    const auto a = normalize(left, all_transfers, true), b = normalize(right, all_transfers, true);
     if (!a.acyclic_transfers || !b.acyclic_transfers || a.nodes.size() != b.nodes.size())
         return mismatch(Stage::normalized);
     const auto ranks = [](const View& view, std::size_t size) {
@@ -504,6 +504,8 @@ Result Comparison::local(const Program& left, const Program& right)
         return rank;
     };
     const auto ar = ranks(a, left.instructions.size()), br = ranks(b, right.instructions.size());
+    if (ar[a.resolve.front()] != br[b.resolve.front()])
+        return mismatch(Stage::normalized);
     auto result = same(Stage::normalized);
     for (std::size_t i = 0; i < a.nodes.size(); ++i) {
         const auto& x = left.instructions[a.nodes[i]];
@@ -511,6 +513,14 @@ Result Comparison::local(const Program& left, const Program& right)
         const auto xop = unconditional(x.opcode) ? 113 : x.opcode;
         const auto yop = unconditional(y.opcode) ? 113 : y.opcode;
         if (xop != yop) return mismatch(Stage::normalized);
+        // Keep each ordinary instruction and its fallthrough. Resumption
+        // after YIELD uses the same checked edge. The runtime block stack
+        // still uses the matching operands of SETUP and transfers below.
+        const bool falls_through = !unconditional(xop) &&
+            xop != 80 && xop != 83 && xop != 119 && xop != 130;
+        if (all_transfers && falls_through &&
+            ar[a.resolve[a.nodes[i] + 1]] != br[b.resolve[b.nodes[i] + 1]])
+            return mismatch(Stage::normalized);
         if (x.target != absent && y.target != absent && ar[a.resolve[x.target]] != br[b.resolve[y.target]])
             return mismatch(Stage::normalized);
         const auto compared = operand(x, y);
@@ -540,7 +550,7 @@ Successors successors(const Program& code, std::size_t index, const View& view)
 
 Result Comparison::graph(const Program& left, const Program& right)
 {
-    const auto a = normalize(left, true), b = normalize(right, true);
+    const auto a = normalize(left, true, false), b = normalize(right, true, false);
     if (!a.acyclic_transfers || !b.acyclic_transfers)
         return {Status::inconclusive, Stage::control_flow, "cyclic jump-only detour is not normalized"};
     const auto an = left.instructions.size(), bn = right.instructions.size();
@@ -649,8 +659,16 @@ Result Comparison::code(PyCodeObject* left, PyCodeObject* right)
         return finish({Status::inconclusive, Stage::normalized, "unsupported closure construction or normalization work limit"});
     result = local(*ca, *cb);
     if (result) { result.stage = higher(result.stage, metadata_stage); return finish(result); }
-    if (!a.graph_supported || !b.graph_supported)
+    if (!a.graph_supported || !b.graph_supported) {
+        if (spend(a.instructions.size() + b.instructions.size())) {
+            result = local(*ca, *cb, true);
+            if (result) {
+                result.stage = higher(result.stage, metadata_stage);
+                return finish(result);
+            }
+        }
         return finish({Status::inconclusive, Stage::control_flow, "implicit block/exception/generator flow requires exact or local matching"});
+    }
     if (!spend(a.instructions.size() + b.instructions.size()))
         return finish({Status::inconclusive, Stage::control_flow, "verification work budget exhausted"});
     result = graph(*ca, *cb);

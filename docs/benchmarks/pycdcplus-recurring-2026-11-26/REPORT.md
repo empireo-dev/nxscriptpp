@@ -56,6 +56,26 @@ per-backend outcomes and regression counts. The 927 previously unresolved
 files that still fail pycdc are listed in
 `build/audits/recurring/prior-unresolved-still-rejected.json`.
 
+## Verifier follow-up
+
+A trial compared identical pycdc candidate source under both verifiers for
+2,845 remaining structural rejections. Matching acyclic jump chains while
+retaining instruction order, explicit targets and fallthrough accepted 163
+additional files. The integrated audit on the same 4,288 inputs confirmed
+the exact same 163 file identities and kept all 703 decompiler recoveries.
+Of the additional files, 129 had previously needed uncompyle6 and 34 had
+been unresolved.
+
+The combined targeted rerun gained 866 direct passes (20.20% of the previous
+failure pool). The fixed regression set retained 4,070 of 4,070 direct passes.
+All twelve Linux CTest suites passed, including negative tests for changed
+block targets and changed generator resumption. See the
+[paired verifier statistics](comparison-verifier.json).
+
+Of the original 1,005 previously unresolved inputs in this round, 893 still
+fail pycdc. Their manifest is
+`build/audits/recurring/prior-unresolved-after-verifier.json`.
+
 ## Open patterns
 
 - The decision-tree files still contain multiple short terminal branches

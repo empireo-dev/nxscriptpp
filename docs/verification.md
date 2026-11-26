@@ -54,9 +54,13 @@ If tier 1 cannot match, build a canonical view that:
 5. Normalizes closure slot order and capture construction by binding, as described below.
 6. Folds supported constant-only tuple construction in the comparison view.
 
-The remaining operations must still match in physical order. This tier does **not** erase arbitrary jumps or forget where they go.
+The remaining operations must still match in physical order.
 
-Exception, loop-block and generator instructions can pass this tier because their order and all explicit destinations still have to match. No exception-handler or generator-resumption graph is inferred or rearranged.
+### Jump chains around implicit flow
+
+If the first local comparison fails on code with implicit block, exception or generator flow, tier 2 can also follow acyclic unconditional jump chains. It pairs every remaining instruction in physical order and compares the resolved entry, explicit targets, and fallthrough edges. A jump chain can vary in length if both versions reach the same paired instructions.
+
+Block setup instructions retain their corresponding destinations. BREAK_LOOP, CONTINUE_LOOP, return and raise have no physical fallthrough. YIELD_VALUE keeps the checked edge where execution resumes. END_FINALLY and other block instructions keep their own operation and operands. The comparison preserves these instructions and their order, including ordinary instructions in dead regions. Jump-only cycles remain inconclusive.
 
 ### Closure binding normalization
 

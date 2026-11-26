@@ -49,8 +49,11 @@ for nxscriptpp. The pycdcplus series is committed in its local fork checkout.
   `build/audits/patterns/prior-unresolved-still-rejected.json`.
 - The next round recovers 703 of 4,288 remaining pycdc failures, including 78
   formerly unresolved files. All 4,070 regression files still pass directly.
-  The new set of 927 previously unresolved candidates remaining after pycdc
-  recovery is in `build/audits/recurring/prior-unresolved-still-rejected.json`.
+- Ordered jump-chain matching in verifier tier 2 recovers another 163 files
+  on the same pycdc output. This brings the batch to 866 direct recoveries
+  and retains all 4,070 regression passes. The remaining 893 previously
+  unresolved inputs are in
+  `build/audits/recurring/prior-unresolved-after-verifier.json`.
 
 References:
 
