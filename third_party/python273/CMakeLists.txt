@@ -11,7 +11,13 @@ if(WIN32)
     if(NOT MSVC)
         message(FATAL_ERROR "The Windows CPython 2.7.3 build currently requires MSVC or clang-cl")
     endif()
-    set(python273_config "${python273_source}/PC")
+    set(python273_config "${CMAKE_CURRENT_BINARY_DIR}/config")
+    # The Windows extension loader expects activation-context hooks from
+    # python27.dll. The statically embedded runtime uses built-in modules.
+    file(READ "${python273_source}/PC/pyconfig.h" windows_config)
+    string(REPLACE "#define HAVE_DYNAMIC_LOADING" "/* Dynamic extension loading disabled. */"
+        windows_config "${windows_config}")
+    file(CONFIGURE OUTPUT "${python273_config}/pyconfig.h" CONTENT "${windows_config}" @ONLY)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(python273_config "${CMAKE_CURRENT_BINARY_DIR}/config")
     file(MAKE_DIRECTORY "${python273_config}")
@@ -122,10 +128,7 @@ target_compile_definitions(python273 PRIVATE Py_BUILD_CORE)
 target_compile_definitions(python273 PUBLIC Py_NO_ENABLE_SHARED)
 
 if(WIN32)
-    target_sources(python273 PRIVATE
-        "${python273_source}/PC/getpathp.c"
-        "${python273_source}/Python/dynload_win.c"
-    )
+    target_sources(python273 PRIVATE "${python273_source}/PC/getpathp.c")
     # Modern UCRT already supplies round(); do not build CPython's old fallback.
     target_compile_definitions(python273 PUBLIC HAVE_ROUND)
     target_compile_definitions(python273 PRIVATE PLATFORM="win32")
