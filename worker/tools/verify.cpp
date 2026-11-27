@@ -336,6 +336,28 @@ void normalize_local_transfers(Program& code)
     std::vector<bool> targeted(size + 1, false);
     for (const auto& instruction : code.instructions)
         if (instruction.target != absent) targeted[instruction.target] = true;
+    // A short circuit can retain a known builtin bool, then immediately
+    // consume it in another test. Fold only that taken edge. The fallthrough
+    // still pops the bool, and an arbitrary truthy object is never folded.
+    for (std::size_t i = 1; i < size; ++i) {
+        auto& branch = code.instructions[i];
+        if (targeted[i] || code.instructions[i - 1].opcode != 12 ||
+            (branch.opcode != 111 && branch.opcode != 112) || branch.target <= i)
+            continue;
+        auto value = branch.opcode == 112;
+        auto at = branch.target;
+        for (unsigned skipped = 0; skipped < 8 && at < size && code.instructions[at].opcode == 12;
+             ++skipped) {
+            value = !value;
+            ++at;
+        }
+        if (at == size) continue;
+        const auto& consumer = code.instructions[at];
+        if (consumer.opcode != 114 && consumer.opcode != 115) continue;
+        branch.target = value == (consumer.opcode == 115) ? consumer.target : at + 1;
+        branch.opcode = branch.opcode == 112 ? 115 : 114;
+        targeted[branch.target] = true;
+    }
     // No instruction or protected region can enter this epilogue, and
     // RETURN_VALUE/RAISE_VARARGS cannot fall through to it.
     if (size >= 3) {
@@ -421,6 +443,16 @@ bool Comparison::normalize_tuples(Program& code)
         auto& instruction = code.instructions[i];
         // A target may start a new expression, but cannot enter one midway.
         if (targeted[i]) stack.clear();
+        if (instruction.opcode == 102 && instruction.argument == 2 && i + 1 < size &&
+            !targeted[i + 1] && code.instructions[i + 1].opcode == 92 &&
+            code.instructions[i + 1].argument == 2) {
+            // The tuple never escapes. Unpacking two stack values reverses
+            // them exactly as ROT_TWO does, without re-evaluating either.
+            instruction = Instruction{2, 0};
+            code.instructions[++i] = Instruction{9, 0};
+            stack.clear();
+            continue;
+        }
         if (instruction.opcode == 100) {
             stack.push_back({i, instruction.value, {}});
             continue;

@@ -100,6 +100,14 @@ void test_local_transfers()
 
     const auto double_not = module({101, 0, 0, 12, 12, 114, 12, 0, 100, 0, 0, 83, 100, 1, 0, 83});
     expect(plain.get(), double_not.get(), Stage::normalized);
+    const auto consuming = module({101, 0, 0, 114, 16, 0, 101, 1, 0, 114, 16, 0,
+                                   100, 0, 0, 83, 100, 1, 0, 83});
+    const auto retains_bool = module({101, 0, 0, 12, 12, 111, 11, 0, 101, 1, 0, 114, 18, 0,
+                                      100, 0, 0, 83, 100, 1, 0, 83});
+    expect(consuming.get(), retains_bool.get(), Stage::normalized);
+    const auto retains_object = module({101, 0, 0, 111, 9, 0, 101, 1, 0, 114, 16, 0,
+                                        100, 0, 0, 83, 100, 1, 0, 83});
+    reject(consuming.get(), retains_object.get()); // May invoke __nonzero__ twice on the same object.
     const auto member = module({101, 0, 0, 101, 1, 0, 107, 6, 0, 114, 16, 0, 100, 0, 0, 83, 100, 1, 0, 83});
     const auto nonmember = module({101, 0, 0, 101, 1, 0, 107, 7, 0, 115, 16, 0, 100, 0, 0, 83, 100, 1, 0, 83});
     expect(member.get(), nonmember.get(), Stage::normalized);
@@ -170,6 +178,18 @@ void test_graph()
     const auto duplicated = module({101, 0, 0, 114, 10, 0, 100, 0, 0, 83, 100, 0, 0, 83});
     require(nxscriptpp::verify_code_objects(shared.get(), duplicated.get()).status == Status::inconclusive,
             "non-bijective graph match accepted");
+}
+
+void test_parallel_assignment()
+{
+    const auto rotate = module({101, 0, 0, 101, 1, 0, 2, 90, 0, 0, 90, 1, 0, 100, 2, 0, 83});
+    const auto unpack = module({101, 0, 0, 101, 1, 0, 102, 2, 0, 92, 2, 0,
+                                90, 0, 0, 90, 1, 0, 100, 2, 0, 83});
+    expect(rotate.get(), unpack.get(), Stage::normalized);
+    auto swapped = raw(unpack.get());
+    swapped[13] = 1;
+    swapped[16] = 0;
+    reject(rotate.get(), module(swapped).get());
 }
 
 void test_unsupported_and_nested()
@@ -560,7 +580,8 @@ int main()
     int status = 0;
     try {
         test_constant_tuples(); test_constant_membership(); test_closure_bindings();
-        test_local(); test_local_transfers(); test_graph(); test_unsupported_and_nested(); test_limits_and_errors();
+        test_local(); test_local_transfers(); test_graph(); test_parallel_assignment();
+        test_unsupported_and_nested(); test_limits_and_errors();
         std::cout << "Staged native verifier checks passed\n";
     } catch (const std::exception& error) { std::cerr << error.what() << '\n'; status = 1; }
     Py_Finalize();

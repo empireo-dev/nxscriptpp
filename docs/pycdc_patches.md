@@ -1,5 +1,8 @@
 # pycdc patch log
 
+The [inconclusive-case follow-up](benchmarks/pycdcplus-inconclusive-2026-11-27/REPORT.md)
+records the remaining layout, exception, loop and verifier fixes.
+
 The [definite-rejection follow-up](benchmarks/pycdcplus-definite-2026-11-27/REPORT.md)
 records the literal, Unicode and control-flow fixes for nine rejected scripts.
 
