@@ -107,6 +107,19 @@ if(WIN32)
     )
     file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/timemodule.c"
         CONTENT "${time_source}" @ONLY)
+
+    # A static executable can start without advapi32 already loaded. Python's
+    # random module needs it when uncompyle6 imports the standard library.
+    file(READ "${python273_source}/Python/random.c" random_source)
+    string(REPLACE
+        "/* Obtain handle to the DLL containing CryptoAPI. This should not fail. */\n    hAdvAPI32 = GetModuleHandle(\"advapi32.dll\");"
+        "/* Keep the system CryptoAPI DLL loaded for the lifetime of the process. */\n    hAdvAPI32 = LoadLibraryExW(L\"advapi32.dll\", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);"
+        random_source "${random_source}"
+    )
+    file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/random.c"
+        CONTENT "${random_source}" @ONLY)
+    list(REMOVE_ITEM python273_sources "${python273_source}/Python/random.c")
+    list(APPEND python273_sources "${CMAKE_CURRENT_BINARY_DIR}/random.c")
 endif()
 
 add_library(python273 STATIC ${python273_sources} config.c)
