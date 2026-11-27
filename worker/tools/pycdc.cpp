@@ -26,7 +26,7 @@ Pycdc::Pycdc()
 }
 
 std::string Pycdc::decompile(std::span<const std::uint8_t> bytecode, PycdcLayout layout,
-                             bool* has_alternative) const
+                             PycdcAlternatives* alternatives) const
 {
     if (bytecode.size() < 9 || bytecode.size() > std::numeric_limits<int>::max())
         throw std::invalid_argument("invalid Python 2.7 bytecode size");
@@ -40,12 +40,19 @@ std::string Pycdc::decompile(std::span<const std::uint8_t> bytecode, PycdcLayout
         throw std::invalid_argument("expected stock Python 2.7 bytecode");
     if (!input.atEof())
         throw std::invalid_argument("trailing bytes after Python bytecode");
-    if (layout == PycdcLayout::folded)
+    if (uses_layout(layout, PycdcLayout::folded))
         module.prefer_folded_branches();
+    if (uses_layout(layout, PycdcLayout::optimizer_gaps))
+        module.prefer_optimizer_gaps();
+    if (uses_layout(layout, PycdcLayout::distributed_tests))
+        module.prefer_distributed_tests();
     std::ostringstream output;
     decompyle(module.code(), &module, output);
-    if (has_alternative)
-        *has_alternative = module.has_branch_alternative();
+    if (alternatives) {
+        alternatives->folded |= module.has_branch_alternative();
+        alternatives->optimizer_gaps |= module.has_optimizer_gap();
+        alternatives->distributed_tests |= module.has_distributed_test();
+    }
     return output.str();
 }
 

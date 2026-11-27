@@ -273,12 +273,12 @@ WorkerResult Worker::decompile(Buffer data, bool force_uncompyle6,
         // Notify before entering native code. IPC failures must escape this catch.
         if (progress) progress(DecompileStage::pycdc, {});
         std::optional<Buffer> accepted;
-        bool has_alternative = false;
-        for (const auto layout : {PycdcLayout::structured, PycdcLayout::folded}) {
-            if (layout == PycdcLayout::folded && !has_alternative) break;
+        PycdcAlternatives alternatives;
+        for (const auto layout : pycdc_layouts) {
+            if (!alternatives.allows(layout)) continue;
             try {
                 init_pycdc();
-                const auto fast = _pycdc->decompile(bytecode, layout, &has_alternative);
+                const auto fast = _pycdc->decompile(bytecode, layout, &alternatives);
                 Buffer source(fast.begin(), fast.end());
                 if (std::ranges::any_of(source, [](std::uint8_t byte) { return byte >= 128; })) {
                     constexpr std::string_view cookie = "# coding: utf-8\n";
@@ -421,12 +421,12 @@ WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
     bool fast_rejected = false;
     std::string fast_failure;
     if (!force_uncompyle6) {
-        bool has_alternative = false;
-        for (const auto layout : {PycdcLayout::structured, PycdcLayout::folded}) {
-            if (layout == PycdcLayout::folded && !has_alternative) break;
+        PycdcAlternatives alternatives;
+        for (const auto layout : pycdc_layouts) {
+            if (!alternatives.allows(layout)) continue;
             const bool rendered = step(ProcessingStage::pycdc, [&] {
                 init_pycdc();
-                auto candidate = _pycdc->decompile(last_good, layout, &has_alternative);
+                auto candidate = _pycdc->decompile(last_good, layout, &alternatives);
                 source.assign(candidate.begin(), candidate.end());
                 if (std::ranges::any_of(source, [](std::uint8_t byte) { return byte >= 128; })) {
                     constexpr std::string_view cookie = "# coding: utf-8\n";

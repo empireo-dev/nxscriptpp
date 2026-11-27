@@ -97,6 +97,16 @@ void test_local_transfers()
     different_comparison[7] = 3; // != can invoke arbitrary comparison code.
     reject(identity.get(), module(different_comparison).get());
 
+
+    const auto double_not = module({101, 0, 0, 12, 12, 114, 12, 0, 100, 0, 0, 83, 100, 1, 0, 83});
+    expect(plain.get(), double_not.get(), Stage::normalized);
+    const auto member = module({101, 0, 0, 101, 1, 0, 107, 6, 0, 114, 16, 0, 100, 0, 0, 83, 100, 1, 0, 83});
+    const auto nonmember = module({101, 0, 0, 101, 1, 0, 107, 7, 0, 115, 16, 0, 100, 0, 0, 83, 100, 1, 0, 83});
+    expect(member.get(), nonmember.get(), Stage::normalized);
+    auto different_branch = raw(nonmember.get());
+    different_branch[9] = 114;
+    reject(member.get(), module(different_branch).get());
+
     // A transfer can enter a branch directly, without executing the NOT.
     const auto enters_branch = module({113, 7, 0, 101, 0, 0, 12, 115, 14, 0, 100, 0, 0, 83, 100, 1, 0, 83});
     reject(plain.get(), enters_branch.get());

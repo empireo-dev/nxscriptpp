@@ -336,21 +336,30 @@ void normalize_local_transfers(Program& code)
             ret = Instruction{9, 0};
         }
     }
+    const auto invert = [](unsigned op) { return op == 114 ? 115u : 114u; };
     for (std::size_t i = 1; i < size; ++i) {
-        auto& branch = code.instructions[i];
-        auto& test = code.instructions[i - 1];
-        if (targeted[i] || (branch.opcode != 114 && branch.opcode != 115))
+        if (targeted[i] || (code.instructions[i].opcode != 114 && code.instructions[i].opcode != 115))
             continue;
-        const auto invert = [](unsigned op) { return op == 114 ? 115u : 114u; };
-        if (test.opcode == 12) {
-            // UNARY_NOT has tested the value once. The jump tests a builtin bool.
-            test = branch;
-            test.opcode = invert(branch.opcode);
-            branch = Instruction{9, 0};
-        } else if (test.opcode == 107 && test.argument == 9) {
-            // Python 2.7 peepholes NOT after an identity test into IS NOT.
-            test.argument = 8;
+        auto at = i;
+        auto branch = code.instructions[i];
+        while (at > 0 && !targeted[at] && code.instructions[at - 1].opcode == 12) {
+            // Only the first NOT can invoke a user-defined truth test.
+            // The rest of the chain and the branch consume builtin booleans.
             branch.opcode = invert(branch.opcode);
+            --at;
+        }
+        if (at != i) {
+            code.instructions[at] = branch;
+            for (auto removed = at + 1; removed <= i; ++removed)
+                code.instructions[removed] = Instruction{9, 0};
+        }
+        if (at > 0 && !targeted[at]) {
+            auto& test = code.instructions[at - 1];
+            if (test.opcode == 107 && (test.argument == 7 || test.argument == 9)) {
+                // IN/NOT IN and IS/IS NOT produce builtin bool values.
+                --test.argument;
+                code.instructions[at].opcode = invert(branch.opcode);
+            }
         }
     }
 }
@@ -734,7 +743,7 @@ Result Comparison::code(PyCodeObject* left, PyCodeObject* right)
             ops[size - 2].opcode == 100 && ops[size - 2].value == Py_None &&
             (ops[size - 3].opcode == 83 || ops[size - 3].opcode == 130);
         return trailing_return || std::any_of(ops.begin(), ops.end(),
-            [](const Instruction& i) { return i.opcode == 12 || (i.opcode == 107 && i.argument == 9); });
+            [](const Instruction& i) { return i.opcode == 12 || (i.opcode == 107 && (i.argument == 7 || i.argument == 9)); });
     };
     const bool rewrite_a = can_rewrite(*ca), rewrite_b = can_rewrite(*cb);
     std::optional<Program> left_rewrite, right_rewrite;

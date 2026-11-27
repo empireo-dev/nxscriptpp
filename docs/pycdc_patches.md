@@ -1,7 +1,9 @@
 # pycdc patch log
 
-The [source review](benchmarks/pycdcplus-source-review-2026-11-27/REPORT.md)
-records ten repairs found by inspecting opcode and control-flow handling.
+The [300-failure follow-up](benchmarks/pycdcplus-goal-300-2026-11-27/REPORT.md)
+tracks the latest loop, branch and optimizer repairs. The
+[source review](benchmarks/pycdcplus-source-review-2026-11-27/REPORT.md)
+records ten earlier repairs found by inspecting opcode and control-flow handling.
 The [500-failure follow-up](benchmarks/pycdcplus-goal-500-2026-11-27/REPORT.md)
 contains the latest full-corpus result. The
 [target-batch report](benchmarks/pycdcplus-target-batch-2026-11-26/REPORT.md)

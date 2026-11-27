@@ -1064,10 +1064,10 @@ setting=1/2
 )PY"), "loop-alternate-layouts");
         Bytes loop_bytecode{3, 0xf3, 13, 10, 0, 0, 0, 0};
         loop_bytecode.insert(loop_bytecode.end(), alternate_loop.begin(), alternate_loop.end());
-        bool has_alternate = false;
-        const auto structured = pycdc.decompile(loop_bytecode, nxscriptpp::PycdcLayout::structured, &has_alternate);
+        nxscriptpp::PycdcAlternatives loop_alternatives;
+        const auto structured = pycdc.decompile(loop_bytecode, nxscriptpp::PycdcLayout::structured, &loop_alternatives);
         const auto folded = pycdc.decompile(loop_bytecode, nxscriptpp::PycdcLayout::folded);
-        if (!has_alternate || structured == folded || !python.verify(alternate_loop, bytes(structured)) ||
+        if (!loop_alternatives.folded || structured == folded || !python.verify(alternate_loop, bytes(structured)) ||
             !python.verify(alternate_loop, bytes(folded))) {
             throw std::runtime_error("loop-tail alternate layouts lost a branch or the code after the loop");
         }
@@ -1172,6 +1172,111 @@ def g(a, b, c, d):
         work(2)
     return [v for v in range(3) if (a if b else c and d)]
 )PY");
+        check(python, pycdc, "constant-true loop and continuation", R"PY(def f(g, work):
+    while 1:
+        if g():
+            break
+        work()
+    return work(1)
+)PY");
+        check(python, pycdc, "constant-true loops in alternate suites", R"PY(def f(g, h, work):
+    if g():
+        while 1:
+            work(1)
+    else:
+        while 1:
+            if h():
+                break
+            work(2)
+    return work(3)
+)PY");
+        check(python, pycdc, "compound loop test with backward rejection edges", R"PY(def f(xs, a, b, c, work):
+    for x in xs:
+        if a(x) and (not b(x) or c(x)):
+            work(x)
+    return work(1)
+)PY");
+        check(python, pycdc, "inner else at a threaded loop-tail separator", R"PY(def f(xs, test, emit):
+    for x in xs:
+        if test(x):
+            if test(1):
+                emit(x, 1)
+            else:
+                emit(x, 2)
+        else:
+            if test(2):
+                emit(x, 3)
+            else:
+                emit(x, 4)
+    return emit(0)
+)PY");
+        check(python, pycdc, "threaded loop guard before explicit continue", R"PY(def f(xs, test, emit):
+    for x in xs:
+        if test(x):
+            if test(1) and test(2):
+                emit(x, 1)
+            continue
+        if test(3):
+            emit(x, 2)
+    return emit(0)
+)PY");
+        check(python, pycdc, "comparison chain inside a tested predicate", R"PY(def f(x, a, b):
+    if a() or b() and -1 <= x <= 1:
+        return 1
+    return 0
+)PY");
+        check(python, pycdc, "continue in an if else suite", R"PY(def f(xs, test, emit):
+    for x in xs:
+        if test(x):
+            emit(x, 1)
+        else:
+            emit(x, 2)
+            continue
+        emit(x, 3)
+    return emit(0)
+)PY");
+        check(python, pycdc, "for else continues the enclosing loop", R"PY(def f(xs, inner, test, emit):
+    for x in xs:
+        for y in inner(x):
+            if test(y):
+                break
+        else:
+            continue
+        emit(y)
+    return emit(0)
+)PY");
+        check(python, pycdc, "try else after a handler skips the loop tail", R"PY(def f(xs, read, test, work):
+    for x in xs:
+        try:
+            result = read(x)
+        except ValueError as err:
+            if test(err):
+                work(x)
+                continue
+        else:
+            return work(result)
+    return work()
+)PY");
+        check(python, pycdc, "empty success suite with a common threaded exit", R"PY(def f(a, b, c, gate, work):
+    if gate():
+        if a() and (b() or c()):
+            pass
+        else:
+            work(1)
+    return work(2)
+)PY");
+        const std::string gap(260, '\n');
+        const auto optimizer_code = python.compile(bytes("x = 0\n" + gap + "y = None\n"
+            "def f():\n" + gap + "    return 1 << 8\n"), "optimizer-gaps");
+        Bytes gap_bytecode{3, 0xf3, 13, 10, 0, 0, 0, 0};
+        gap_bytecode.insert(gap_bytecode.end(), optimizer_code.begin(), optimizer_code.end());
+        nxscriptpp::PycdcAlternatives optimizer_alternatives;
+        const auto optimized = pycdc.decompile(gap_bytecode, nxscriptpp::PycdcLayout::structured,
+                                               &optimizer_alternatives);
+        const auto kept_gaps = pycdc.decompile(gap_bytecode, nxscriptpp::PycdcLayout::optimizer_gaps);
+        if (!optimizer_alternatives.optimizer_gaps || python.verify(optimizer_code, bytes(optimized)) ||
+            !python.verify(optimizer_code, bytes(kept_gaps)))
+            throw std::runtime_error("optimizer gap did not preserve the input's operand and name resolution");
         const auto original = python.compile(bytes("def f(a,b):\n    return a and b\n"), "wrong-operator");
         if (python.verify(original, bytes("def f(a,b):\n    return a or b\n")))
             throw std::runtime_error("verifier accepted a changed short-circuit operator");
