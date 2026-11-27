@@ -89,6 +89,17 @@ if(WIN32)
         CONTENT "${posix_source}" @ONLY)
     list(REMOVE_ITEM python273_sources "${python273_source}/Modules/posixmodule.c")
     list(APPEND python273_sources "${CMAKE_CURRENT_BINARY_DIR}/posixmodule.c")
+
+    # Apply the old CRT aliases after the headers so that the timezone
+    # members declared by <sys/timeb.h> keep their original names.
+    file(READ "${python273_source}/Modules/timemodule.c" time_source)
+    string(REPLACE
+        "#if defined(__BORLANDC__)\n/* These overrides not needed for Win32 */"
+        "#if defined(__BORLANDC__) || defined(_MSC_VER)\n/* Use the underscored CRT aliases. */"
+        time_source "${time_source}"
+    )
+    file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/timemodule.c"
+        CONTENT "${time_source}" @ONLY)
 endif()
 
 add_library(python273 STATIC ${python273_sources} config.c)
@@ -141,6 +152,10 @@ set(runtime_modules
 )
 list(TRANSFORM runtime_modules PREPEND "${python273_source}/Modules/")
 list(TRANSFORM runtime_modules APPEND ".c")
+if(WIN32)
+    list(REMOVE_ITEM runtime_modules "${python273_source}/Modules/timemodule.c")
+    list(APPEND runtime_modules "${CMAKE_CURRENT_BINARY_DIR}/timemodule.c")
+endif()
 target_sources(python273 PRIVATE ${runtime_modules})
 
 # Recent libc exports sinpi(); rename CPython's private helper in a build copy.
@@ -150,9 +165,6 @@ file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/mathmodule.c" CONTENT "${math
 target_sources(python273 PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/mathmodule.c")
 if(WIN32)
     target_sources(python273 PRIVATE "${python273_source}/PC/_subprocess.c")
-    # The Universal CRT exposes these globals under their underscored names.
-    set_source_files_properties("${python273_source}/Modules/timemodule.c" PROPERTIES
-        COMPILE_DEFINITIONS "timezone=_timezone;daylight=_daylight;tzname=_tzname;tzset=_tzset")
 else()
     target_sources(python273 PRIVATE
         "${python273_source}/Modules/fcntlmodule.c"
