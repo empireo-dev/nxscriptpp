@@ -42,6 +42,7 @@ extern void init_sha512(void);
 extern void initunicodedata(void);
 #ifdef MS_WINDOWS
 extern void init_subprocess(void);
+extern void initmsvcrt(void);
 #else
 extern void initfcntl(void);
 extern void initselect(void);
@@ -68,6 +69,7 @@ struct _inittab _PyImport_Inittab[] = {
     {"unicodedata", initunicodedata},
 #ifdef MS_WINDOWS
     {"_subprocess", init_subprocess},
+    {"msvcrt", initmsvcrt},
 #else
     {"fcntl", initfcntl},
     {"select", initselect},

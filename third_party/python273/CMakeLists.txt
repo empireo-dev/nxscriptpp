@@ -181,7 +181,10 @@ string(REPLACE "sinpi(" "nx_python_sinpi(" math_source "${math_source}")
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/mathmodule.c" CONTENT "${math_source}" @ONLY)
 target_sources(python273 PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/mathmodule.c")
 if(WIN32)
-    target_sources(python273 PRIVATE "${python273_source}/PC/_subprocess.c")
+    target_sources(python273 PRIVATE
+        "${python273_source}/PC/_subprocess.c"
+        "${python273_source}/PC/msvcrtmodule.c"
+    )
 else()
     target_sources(python273 PRIVATE
         "${python273_source}/Modules/fcntlmodule.c"
