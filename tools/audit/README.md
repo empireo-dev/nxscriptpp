@@ -67,7 +67,7 @@ python3 tools/audit_decompilation.py run \
 
 `--backend pycdc` skips uncompyle6; `--backend uncompyle6` skips pycdc. Optional
 `--save-candidates` retains pycdc text for diagnosis, including invalid source.
-Candidates are not accepted output. Names are job IDs from `stdout.txt`.
+Candidates are not accepted output. Names are job IDs from `stdout.txt`. When pycdc renders two candidates for verification, the capture contains the latest one.
 
 Failure manifests retain source hashes, embedded paths and hashed prepared
 bytecode cache locations. Reruns reuse verified cached inputs. Missing caches

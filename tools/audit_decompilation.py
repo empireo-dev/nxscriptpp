@@ -109,15 +109,15 @@ static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND")
     worker_end = source.index('WorkerResult Worker::compile(', worker_begin)
     worker_prefix, worker_suffix = source[:worker_begin], source[worker_end:]
     source = source[worker_begin:worker_end]
-    source = replace_once(source, '            if (_python_tools->verify(original, source))',
-        '            audit_candidate(source.data(), source.size());\n            if (_python_tools->verify(original, source))')
+    source = replace_once(source, '                if (_python_tools->verify(original, source))',
+        '                audit_candidate(source.data(), source.size());\n                if (_python_tools->verify(original, source))')
     source = replace_once(source, '    if (!force_uncompyle6) {',
         '    if (!force_uncompyle6 && audit_backend != "uncompyle6") {')
-    source = replace_once(source, '''        } catch (const std::exception&) {
-            // Backend errors and invalid generated source select the fallback.''', '''        } catch (const std::exception& error) {
-            if (dynamic_cast<const std::bad_alloc*>(&error)) audit_memory_failure();
-            audit_error("FAST_ERROR", error.what());
-            // Backend errors and invalid generated source select the fallback.''')
+    source = replace_once(source, '''            } catch (const std::exception&) {
+                // Invalid output can still have a verified alternate layout.''', '''            } catch (const std::exception& error) {
+                if (dynamic_cast<const std::bad_alloc*>(&error)) audit_memory_failure();
+                audit_error("FAST_ERROR", error.what());
+                // Invalid output can still have a verified alternate layout.''')
     source = replace_once(source, '    if (progress) progress(DecompileStage::uncompyle6, {});', '''    if (audit_backend == "pycdc")
         throw std::runtime_error("audit: pycdc candidate not accepted");
     if (progress) progress(DecompileStage::uncompyle6, {});''')

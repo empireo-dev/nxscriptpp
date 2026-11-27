@@ -1053,6 +1053,24 @@ setting=1/2
             work(3)
     return 1
 )PY");
+        const auto alternate_loop = python.compile(bytes(R"PY(def f(xs, a, b, work):
+    for x in xs:
+        if a(x):
+            work(1)
+        else:
+            if b(x):
+                work(2)
+    work(3)
+)PY"), "loop-alternate-layouts");
+        Bytes loop_bytecode{3, 0xf3, 13, 10, 0, 0, 0, 0};
+        loop_bytecode.insert(loop_bytecode.end(), alternate_loop.begin(), alternate_loop.end());
+        bool has_alternate = false;
+        const auto structured = pycdc.decompile(loop_bytecode, nxscriptpp::PycdcLayout::structured, &has_alternate);
+        const auto folded = pycdc.decompile(loop_bytecode, nxscriptpp::PycdcLayout::folded);
+        if (!has_alternate || structured == folded || !python.verify(alternate_loop, bytes(structured)) ||
+            !python.verify(alternate_loop, bytes(folded))) {
+            throw std::runtime_error("loop-tail alternate layouts lost a branch or the code after the loop");
+        }
         const auto original = python.compile(bytes("def f(a,b):\n    return a and b\n"), "wrong-operator");
         if (python.verify(original, bytes("def f(a,b):\n    return a or b\n")))
             throw std::runtime_error("verifier accepted a changed short-circuit operator");

@@ -273,20 +273,25 @@ WorkerResult Worker::decompile(Buffer data, bool force_uncompyle6,
         // Notify before entering native code. IPC failures must escape this catch.
         if (progress) progress(DecompileStage::pycdc, {});
         std::optional<Buffer> accepted;
-        try {
-            init_pycdc();
-            const auto fast = _pycdc->decompile(bytecode);
-            Buffer source(fast.begin(), fast.end());
-            if (std::ranges::any_of(source, [](std::uint8_t byte) { return byte >= 128; })) {
-                constexpr std::string_view cookie = "# coding: utf-8\n";
-                source.insert(source.begin(), cookie.begin(), cookie.end());
-            }
-            if (_python_tools->verify(original, source))
-                accepted = std::move(source);
-            else
+        bool has_alternative = false;
+        for (const auto layout : {PycdcLayout::structured, PycdcLayout::folded}) {
+            if (layout == PycdcLayout::folded && !has_alternative) break;
+            try {
+                init_pycdc();
+                const auto fast = _pycdc->decompile(bytecode, layout, &has_alternative);
+                Buffer source(fast.begin(), fast.end());
+                if (std::ranges::any_of(source, [](std::uint8_t byte) { return byte >= 128; })) {
+                    constexpr std::string_view cookie = "# coding: utf-8\n";
+                    source.insert(source.begin(), cookie.begin(), cookie.end());
+                }
+                if (_python_tools->verify(original, source)) {
+                    accepted = std::move(source);
+                    break;
+                }
                 fast_rejected = true;
-        } catch (const std::exception&) {
-            // Backend errors and invalid generated source select the fallback.
+            } catch (const std::exception&) {
+                // Invalid output can still have a verified alternate layout.
+            }
         }
         if (accepted) {
             if (progress) progress(DecompileStage::complete, {});
@@ -416,29 +421,33 @@ WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
     bool fast_rejected = false;
     std::string fast_failure;
     if (!force_uncompyle6) {
-        const bool rendered = step(ProcessingStage::pycdc, [&] {
-            init_pycdc();
-            auto candidate = _pycdc->decompile(last_good);
-            source.assign(candidate.begin(), candidate.end());
-            if (std::ranges::any_of(source, [](std::uint8_t byte) { return byte >= 128; })) {
-                constexpr std::string_view cookie = "# coding: utf-8\n";
-                source.insert(source.begin(), cookie.begin(), cookie.end());
-            }
-        });
-        if (rendered) {
-            bool accepted = false;
-            const bool compared = step(ProcessingStage::verify_pycdc, [&] {
-                init_python();
-                accepted = static_cast<bool>(_python_tools->verify(marshal_payload(last_good), source));
+        bool has_alternative = false;
+        for (const auto layout : {PycdcLayout::structured, PycdcLayout::folded}) {
+            if (layout == PycdcLayout::folded && !has_alternative) break;
+            const bool rendered = step(ProcessingStage::pycdc, [&] {
+                init_pycdc();
+                auto candidate = _pycdc->decompile(last_good, layout, &has_alternative);
+                source.assign(candidate.begin(), candidate.end());
+                if (std::ranges::any_of(source, [](std::uint8_t byte) { return byte >= 128; })) {
+                    constexpr std::string_view cookie = "# coding: utf-8\n";
+                    source.insert(source.begin(), cookie.begin(), cookie.end());
+                }
             });
-            if (compared && accepted) {
-                if (progress) progress(ProcessingStage::complete, path);
-                return {std::move(source), path, {}};
+            if (rendered) {
+                bool accepted = false;
+                const bool compared = step(ProcessingStage::verify_pycdc, [&] {
+                    init_python();
+                    accepted = static_cast<bool>(_python_tools->verify(marshal_payload(last_good), source));
+                });
+                if (compared && accepted) {
+                    if (progress) progress(ProcessingStage::complete, path);
+                    return {std::move(source), path, {}};
+                }
+                fast_rejected |= compared; // A throw/compile failure is a tool failure.
+                if (!compared) fast_failure = error;
+            } else {
+                fast_failure = error;
             }
-            fast_rejected = compared; // A throw/compile failure is a tool failure.
-            if (!compared) fast_failure = error;
-        } else {
-            fast_failure = error;
         }
     }
     bool fallback_rejected = false;

@@ -160,3 +160,7 @@ store stack depth and explicit final returns. The unchanged verifier accepts
 45,667 of 47,438 files directly from pycdc. See the
 [patch list and full comparison](benchmarks/pycdcplus-corpus-goal-2026-11-26/REPORT.md)
 for the individual changes and remaining regressions.
+
+The [regression follow-up](benchmarks/pycdcplus-regressions-2026-11-27/REPORT.md)
+fixes loop cleanup ownership and adds one verified retry for ambiguous branch
+layouts. It restores all 49 demoted direct passes using the same verifier.

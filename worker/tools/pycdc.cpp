@@ -25,7 +25,8 @@ Pycdc::Pycdc()
         throw std::runtime_error("pycdc does not support Python 2.7");
 }
 
-std::string Pycdc::decompile(std::span<const std::uint8_t> bytecode) const
+std::string Pycdc::decompile(std::span<const std::uint8_t> bytecode, PycdcLayout layout,
+                             bool* has_alternative) const
 {
     if (bytecode.size() < 9 || bytecode.size() > std::numeric_limits<int>::max())
         throw std::invalid_argument("invalid Python 2.7 bytecode size");
@@ -39,8 +40,12 @@ std::string Pycdc::decompile(std::span<const std::uint8_t> bytecode) const
         throw std::invalid_argument("expected stock Python 2.7 bytecode");
     if (!input.atEof())
         throw std::invalid_argument("trailing bytes after Python bytecode");
+    if (layout == PycdcLayout::folded)
+        module.prefer_folded_branches();
     std::ostringstream output;
     decompyle(module.code(), &module, output);
+    if (has_alternative)
+        *has_alternative = module.has_branch_alternative();
     return output.str();
 }
 

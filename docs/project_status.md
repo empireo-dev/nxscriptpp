@@ -13,8 +13,11 @@ for nxscriptpp. The pycdcplus series is committed in its local fork checkout.
 
 ## Decompiler checkpoint
 
+The [regression follow-up](benchmarks/pycdcplus-regressions-2026-11-27/REPORT.md)
+records the loop ownership repair and the bounded second pycdc layout.
+
 - Fork: /home/deer/projects/pycdcplus; origin empireo-dev/pycdcplus.
-- nxscriptpp bundles pycdcplus revision `e5d3ad4c1eb955d0b7fcf8bab037d08b8c811023`.
+- nxscriptpp bundles pycdcplus revision `2ab34ecf5375e8d4004cf8b37048b660a8b02747`.
 - The earlier target batch is committed locally. One handler-boundary repair
   covers two survey targets, and a separate commit handles missing exception
   stack state as a recoverable error.
