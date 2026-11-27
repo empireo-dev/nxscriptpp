@@ -1,7 +1,11 @@
 # pycdc patch log
 
-The [target-batch report](benchmarks/pycdcplus-target-batch-2026-11-26/REPORT.md)
-records the latest repairs and recovery counts. The
+The [source review](benchmarks/pycdcplus-source-review-2026-11-27/REPORT.md)
+records ten repairs found by inspecting opcode and control-flow handling.
+The [500-failure follow-up](benchmarks/pycdcplus-goal-500-2026-11-27/REPORT.md)
+contains the latest full-corpus result. The
+[target-batch report](benchmarks/pycdcplus-target-batch-2026-11-26/REPORT.md)
+records earlier targeted repairs and recovery counts. The
 [recurring-failure report](benchmarks/pycdcplus-recurring-2026-11-26/REPORT.md)
 covers the previous pycdcplus batch and verifier follow-up. The
 [preceding failure-pattern report](benchmarks/pycdcplus-failure-patterns-2026-11-26/REPORT.md)
@@ -16,10 +20,11 @@ This ledger records our installed pycdc changes so the same failure patterns can
 be checked when improving uncompyle6. It is a checklist of symptoms, not a claim
 that both backends have the same bugs. Add a row whenever another repair lands.
 
-The repairs now live directly in the [pycdcplus fork](https://github.com/empireo-dev/pycdcplus),
-as 15 separate commits. See [migration details](pycdcplus_migration.md) and
-[the pinned source revision](../third_party/pycdc/SOURCE.json). CMake builds the
-fork's own static-library target without transforming its sources.
+The repairs live in the [pycdcplus fork](https://github.com/empireo-dev/pycdcplus).
+The original CMake patches were migrated as 15 separate commits. CMake builds
+the fork's own static-library target from the pinned revision.
+See the [migration details](pycdcplus_migration.md) and
+[the pinned source revision](../third_party/pycdc/SOURCE.json).
 Python 2.7-specific algorithm changes remain version-guarded.
 Every candidate still has to compile and pass the native verifier.
 

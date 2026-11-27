@@ -1104,6 +1104,74 @@ setting=1/2
     def call(self):
         return self.__private()
 )PY");
+        check(python, pycdc, "chained slice targets", R"PY(def f(a, b, c, d, lo, hi, value):
+    a[:] = b[lo:] = c[:hi] = d[lo:hi] = value()
+    a.x = b[:] = (c, d) = value()
+)PY");
+        check(python, pycdc, "exec expression and namespaces", R"PY(def f(a, b, c, ns):
+    exec (a in b)
+    exec ((a in b) and c) in ns
+    exec (not a in b) in ns, ns
+)PY");
+        check(python, pycdc, "redirected print with logical and comparison operands", R"PY(def f(a, b, c, d, stream):
+    print >> (a() or b()), (c() or d()), a()
+    print >> stream, a() < b() < c(), (a() and c()), d()
+)PY");
+        check(python, pycdc, "short-circuited yield discarded at a join", R"PY(def f(a, b, c, d):
+    a() and (yield b())
+    c() or (yield d())
+)PY");
+        check(python, pycdc, "mixed conditions with a shared success edge", R"PY(def f(a, b, c, d, work):
+    if (a() and b()) or (c() or d()):
+        work(1)
+    else:
+        work(2)
+    while (a() and b()) or (c() or d()):
+        if work(3):
+            break
+        if work(4):
+            continue
+    else:
+        work(5)
+)PY");
+        check(python, pycdc, "conditional values in loop headers", R"PY(def f(a, b, c, work):
+    for x in a if b else c:
+        work(x)
+    while a if b else c:
+        if work(1):
+            break
+)PY");
+        check(python, pycdc, "comprehensions inside statement loop headers", R"PY(def f(a, b, c, work):
+    for x in [y for y in b if c]:
+        work(x)
+    while [y for y in b if c]:
+        if work(1):
+            break
+        work([x for x in a])
+)PY");
+        check(python, pycdc, "return of a conditional short-circuit operand", R"PY(def f(a, b, c, d):
+    return a and (b if c else d)
+def g(a, b, c, d):
+    return a or (b if c else d)
+)PY");
+        check(python, pycdc, "container and expanded-call operands in loop headers", R"PY(def f(a, b, c, d, lo, hi, value, work):
+    for x in [a()] if b else c:
+        work(x)
+    for x in a(*b, **c) if d else value:
+        work(x)
+    for x in {lo: value()} if d else c:
+        work(x)
+    while a[lo:hi] if b else c:
+        if work(1):
+            break
+)PY");
+        check(python, pycdc, "threaded test of a conditional false arm", R"PY(def f(a, b, c, d, work):
+    if a if b else c and d:
+        work(1)
+    else:
+        work(2)
+    return [v for v in range(3) if (a if b else c and d)]
+)PY");
         const auto original = python.compile(bytes("def f(a,b):\n    return a and b\n"), "wrong-operator");
         if (python.verify(original, bytes("def f(a,b):\n    return a or b\n")))
             throw std::runtime_error("verifier accepted a changed short-circuit operator");
