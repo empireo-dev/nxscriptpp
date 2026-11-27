@@ -1,5 +1,8 @@
 # pycdc patch log
 
+The [16-case fallback follow-up](benchmarks/pycdcplus-sixteen-fallback-2026-11-27/REPORT.md)
+covers the next source-layout and control-flow fixes.
+
 The [fallback comparison follow-up](benchmarks/pycdcplus-fallback-comparison-2026-11-27/REPORT.md)
 records the repairs from comparing pycdc with verified uncompyle6 output.
 
