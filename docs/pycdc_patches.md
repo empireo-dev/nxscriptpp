@@ -164,3 +164,8 @@ for the individual changes and remaining regressions.
 The [regression follow-up](benchmarks/pycdcplus-regressions-2026-11-27/REPORT.md)
 fixes loop cleanup ownership and adds one verified retry for ambiguous branch
 layouts. It restores all 49 demoted direct passes using the same verifier.
+
+The [500-file target round](benchmarks/pycdcplus-goal-500-2026-11-27/REPORT.md)
+repairs constant-None returns and assignment chains, nested alternate suites,
+mixed tests, loop exits and private declarations. The full unpack retained
+all previous direct passes and reduced pycdc failures to 735.

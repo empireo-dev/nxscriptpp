@@ -60,7 +60,20 @@ The remaining operations must still match in physical order.
 
 If the first local comparison fails on code with implicit block, exception or generator flow, tier 2 can also follow acyclic unconditional jump chains. It pairs every remaining instruction in physical order and compares the resolved entry, explicit targets, and fallthrough edges. A jump chain can vary in length if both versions reach the same paired instructions.
 
-Block setup instructions retain their corresponding destinations. BREAK_LOOP, CONTINUE_LOOP, return and raise have no physical fallthrough. YIELD_VALUE keeps the checked edge where execution resumes. END_FINALLY and other block instructions keep their own operation and operands. The comparison preserves these instructions and their order, including ordinary instructions in dead regions. Jump-only cycles remain inconclusive.
+Consuming Boolean branches compare false and true destinations in that order. Block setup instructions retain their corresponding destinations. BREAK_LOOP, CONTINUE_LOOP, return and raise have no physical fallthrough. YIELD_VALUE keeps the checked edge where execution resumes. END_FINALLY and other block instructions keep their own operation and operands. The comparison preserves these instructions and their order, including ordinary instructions in dead regions. Jump-only cycles remain inconclusive.
+
+### Immediate Boolean tests and terminal returns
+
+If earlier comparisons fail, a consuming branch can be matched to one immediately
+preceded by UNARY_NOT. The operand's truth test still runs exactly once, and
+the true and false edges must match after inversion. Identity comparisons
+support the analogous IS/IS NOT inversion. A separate jump entry into the
+branch prevents either rewrite. Rich comparisons and value-retaining branches
+retain their own opcodes and operand semantics.
+
+An untargeted trailing LOAD_CONST None and RETURN_VALUE pair may be skipped
+when it immediately follows RETURN_VALUE or RAISE_VARARGS. Setup targets and
+jump targets into either instruction prevent that rewrite.
 
 ### Closure binding normalization
 
@@ -94,6 +107,9 @@ Starting at both entries, traverse paired operations and their labelled successo
 - POP_JUMP_IF_FALSE and POP_JUMP_IF_TRUE can match despite opposite physical branch spelling, because edges are paired by **false** and **true** outcomes. Both variants pop their tested value.
 - JUMP_IF_*_OR_POP instructions keep their distinct opcodes and taken/fallthrough roles. Their stack behavior cannot be confused with POP_JUMP.
 - FOR_ITER keeps separate iteration and exhaustion edges.
+- SETUP_LOOP keeps its body entry and unwind destination. A matching BREAK_LOOP
+  unwinds the corresponding active loop. CONTINUE_LOOP keeps its resume
+  destination, and POP_BLOCK remains a matched instruction.
 - Return and raise are distinct terminal operations.
 
 Maintain mappings in both directions. One meaningful operation cannot silently match several different operations on the other side. Revisited pairs close loops without repeatedly traversing them. There is no speculative graph-isomorphism search or combinatorial backtracking.
@@ -104,9 +120,8 @@ This accepts reordered blocks, noncyclic jump detours, and unreachable ordinary 
 
 If either code object contains the following, tier 3 returns inconclusive:
 
-- SETUP_LOOP, SETUP_EXCEPT, SETUP_FINALLY or SETUP_WITH.
-- BREAK_LOOP or CONTINUE_LOOP.
-- POP_BLOCK, END_FINALLY or WITH_CLEANUP.
+- SETUP_EXCEPT, SETUP_FINALLY or SETUP_WITH.
+- END_FINALLY or WITH_CLEANUP.
 - YIELD_VALUE.
 
 Their implicit block-stack, exception or resumption edges require a richer model. Such code still has access to tiers 1 and 2. Rejecting an unsupported graph case is preferable to treating an exception handler as unreachable ordinary code.

@@ -81,6 +81,49 @@ void test_local()
     require(result.status == Status::different, "operand conflict was not reported");
 }
 
+void test_local_transfers()
+{
+    // Compare the polarity of a consuming branch after a single truth test.
+    const auto plain = module({101, 0, 0, 114, 10, 0, 100, 0, 0, 83, 100, 1, 0, 83});
+    const auto negated = module({101, 0, 0, 12, 115, 11, 0, 100, 0, 0, 83, 100, 1, 0, 83});
+    expect(plain.get(), negated.get(), Stage::normalized);
+    const auto wrong = module({101, 0, 0, 12, 114, 11, 0, 100, 0, 0, 83, 100, 1, 0, 83});
+    reject(plain.get(), wrong.get());
+
+    const auto identity = module({101, 0, 0, 101, 1, 0, 107, 8, 0, 114, 16, 0, 100, 0, 0, 83, 100, 1, 0, 83});
+    const auto inverted = module({101, 0, 0, 101, 1, 0, 107, 9, 0, 115, 16, 0, 100, 0, 0, 83, 100, 1, 0, 83});
+    expect(identity.get(), inverted.get(), Stage::normalized);
+    auto different_comparison = raw(inverted.get());
+    different_comparison[7] = 3; // != can invoke arbitrary comparison code.
+    reject(identity.get(), module(different_comparison).get());
+
+    // A transfer can enter a branch directly, without executing the NOT.
+    const auto enters_branch = module({113, 7, 0, 101, 0, 0, 12, 115, 14, 0, 100, 0, 0, 83, 100, 1, 0, 83});
+    reject(plain.get(), enters_branch.get());
+
+    const auto ret = module({100, 0, 0, 83});
+    const auto epilogue = module({100, 0, 0, 83, 100, 2, 0, 83});
+    expect(ret.get(), epilogue.get(), Stage::normalized);
+    const auto reachable = module({113, 7, 0, 100, 0, 0, 83, 100, 2, 0, 83});
+    reject(ret.get(), reachable.get());
+
+    // A synthetic protected region forces ordered matching of both edges.
+    const auto edge_false = module({120, 17, 0, 101, 0, 0, 114, 15, 0, 113, 12, 0, 100, 0, 0, 100, 1, 0, 87, 83});
+    const auto edge_true = module({120, 17, 0, 101, 0, 0, 115, 12, 0, 113, 15, 0, 100, 0, 0, 100, 1, 0, 87, 83});
+    expect(edge_false.get(), edge_true.get(), Stage::normalized);
+    auto changed_edge = raw(edge_true.get());
+    changed_edge[7] = 15;
+    reject(edge_false.get(), module(changed_edge).get());
+
+    // The loop body is reordered, but setup and both truth paths match.
+    const auto loop = module({120, 14, 0, 101, 0, 0, 114, 13, 0, 100, 0, 0, 83, 100, 1, 0, 83, 100, 2, 0, 83});
+    const auto reordered_loop = module({120, 14, 0, 101, 0, 0, 115, 13, 0, 100, 1, 0, 83, 100, 0, 0, 83, 100, 2, 0, 83});
+    expect(loop.get(), reordered_loop.get(), Stage::control_flow);
+    auto moved_setup_target = raw(reordered_loop.get());
+    moved_setup_target[1] = 6;
+    reject(loop.get(), module(moved_setup_target).get());
+}
+
 void test_graph()
 {
     const auto original = module({100, 0, 0, 83});
@@ -477,7 +520,7 @@ int main()
     Py_InitializeEx(0);
     int status = 0;
     try {
-        test_constant_tuples(); test_closure_bindings(); test_local(); test_graph(); test_unsupported_and_nested(); test_limits_and_errors();
+        test_constant_tuples(); test_closure_bindings(); test_local(); test_local_transfers(); test_graph(); test_unsupported_and_nested(); test_limits_and_errors();
         std::cout << "Staged native verifier checks passed\n";
     } catch (const std::exception& error) { std::cerr << error.what() << '\n'; status = 1; }
     Py_Finalize();

@@ -1071,6 +1071,39 @@ setting=1/2
             !python.verify(alternate_loop, bytes(folded))) {
             throw std::runtime_error("loop-tail alternate layouts lost a branch or the code after the loop");
         }
+        check(python, pycdc, "bare return with unreachable code", R"PY(def f(work):
+    return
+    work()
+)PY");
+        check(python, pycdc, "chained assignment of None", R"PY(class _Example(object):
+    def f(self):
+        self.a = self.b = self.c = None
+        local1 = local2 = None
+        return local1, local2
+)PY");
+        check(python, pycdc, "nested statement and continuation inside else", R"PY(def f(a, b, work):
+    if a:
+        work(1)
+    else:
+        if b:
+            work(2)
+        else:
+            work(3)
+        work(4)
+    work(5)
+)PY");
+        check(python, pycdc, "short circuit straight to the statement body", R"PY(def f(a, b, c, d, work):
+    if a() or b() and (c() or d()):
+        work(1)
+    else:
+        work(2)
+)PY");
+        check(python, pycdc, "private declaration in an underscored class", R"PY(class _Example(object):
+    def __private(self):
+        return 1
+    def call(self):
+        return self.__private()
+)PY");
         const auto original = python.compile(bytes("def f(a,b):\n    return a and b\n"), "wrong-operator");
         if (python.verify(original, bytes("def f(a,b):\n    return a or b\n")))
             throw std::runtime_error("verifier accepted a changed short-circuit operator");

@@ -49,6 +49,7 @@ struct Instruction {
 struct Program {
     std::vector<Instruction> instructions;
     bool graph_supported = true;
+    bool has_loop_blocks = false;
 };
 
 Program decode(PyCodeObject* code)
@@ -98,9 +99,10 @@ Program decode(PyCodeObject* code)
         if (op == 107 && arg > 11) throw std::runtime_error("invalid comparison operand");
         if (op == 130 && arg > 3) throw std::runtime_error("invalid raise operand");
         // Implicit block-stack/exception/resumption edges need a richer model.
-        if (op == 80 || op == 81 || op == 86 || op == 87 || op == 88 ||
-            op == 119 || op == 120 || op == 121 || op == 122 || op == 143)
+        if (op == 81 || op == 86 || op == 88 || op == 121 || op == 122 || op == 143)
             result.graph_supported = false;
+        if (op == 80 || op == 87 || op == 119 || op == 120)
+            result.has_loop_blocks = true;
         result.instructions.push_back(instruction);
     }
     boundaries.push_back(size);
@@ -315,6 +317,44 @@ Result same(Stage stage) { return {Status::same, stage, "matched supported opera
 Result mismatch(Stage stage) { return {Status::inconclusive, stage, "instruction structures do not match supported rules"}; }
 Stage higher(Stage a, Stage b) { return std::max(a, b); }
 
+void normalize_local_transfers(Program& code)
+{
+    const auto size = code.instructions.size();
+    std::vector<bool> targeted(size + 1, false);
+    for (const auto& instruction : code.instructions)
+        if (instruction.target != absent) targeted[instruction.target] = true;
+    // No instruction or protected region can enter this epilogue, and
+    // RETURN_VALUE/RAISE_VARARGS cannot fall through to it.
+    if (size >= 3) {
+        const auto& terminal = code.instructions[size - 3];
+        auto& none = code.instructions[size - 2];
+        auto& ret = code.instructions[size - 1];
+        if ((terminal.opcode == 83 || terminal.opcode == 130) &&
+            !targeted[size - 2] && !targeted[size - 1] &&
+            none.opcode == 100 && none.value == Py_None && ret.opcode == 83) {
+            none = Instruction{9, 0};
+            ret = Instruction{9, 0};
+        }
+    }
+    for (std::size_t i = 1; i < size; ++i) {
+        auto& branch = code.instructions[i];
+        auto& test = code.instructions[i - 1];
+        if (targeted[i] || (branch.opcode != 114 && branch.opcode != 115))
+            continue;
+        const auto invert = [](unsigned op) { return op == 114 ? 115u : 114u; };
+        if (test.opcode == 12) {
+            // UNARY_NOT has tested the value once. The jump tests a builtin bool.
+            test = branch;
+            test.opcode = invert(branch.opcode);
+            branch = Instruction{9, 0};
+        } else if (test.opcode == 107 && test.argument == 9) {
+            // Python 2.7 peepholes NOT after an identity test into IS NOT.
+            test.argument = 8;
+            branch.opcode = invert(branch.opcode);
+        }
+    }
+}
+
 const Program& Comparison::program(PyCodeObject* code)
 {
     if (const auto it = _programs.find(code); it != _programs.end()) return it->second;
@@ -510,6 +550,16 @@ Result Comparison::local(const Program& left, const Program& right, bool all_tra
     for (std::size_t i = 0; i < a.nodes.size(); ++i) {
         const auto& x = left.instructions[a.nodes[i]];
         const auto& y = right.instructions[b.nodes[i]];
+        if (all_transfers && (x.opcode == 114 || x.opcode == 115) && (y.opcode == 114 || y.opcode == 115)) {
+            const auto edges = [](const View& view, const auto& rank, std::size_t at, const Instruction& branch) {
+                const auto taken = rank[view.resolve[branch.target]];
+                const auto fall = rank[view.resolve[at + 1]];
+                return branch.opcode == 114 ? std::pair{taken, fall} : std::pair{fall, taken};
+            };
+            if (edges(a, ar, a.nodes[i], x) != edges(b, br, b.nodes[i], y))
+                return mismatch(Stage::normalized);
+            continue;
+        }
         const auto xop = unconditional(x.opcode) ? 113 : x.opcode;
         const auto yop = unconditional(y.opcode) ? 113 : y.opcode;
         if (xop != yop) return mismatch(Stage::normalized);
@@ -539,7 +589,14 @@ Successors successors(const Program& code, std::size_t index, const View& view)
 {
     const auto& instruction = code.instructions[index];
     const auto next = view.resolve[index + 1];
-    if (instruction.opcode == 83 || instruction.opcode == 130) return {};
+    // A BREAK unwinds the active loop; its destination was checked on
+    // the paired SETUP_LOOP. Exception and generator blocks are excluded.
+    if (instruction.opcode == 80 || instruction.opcode == 83 || instruction.opcode == 130)
+        return {};
+    if (instruction.opcode == 119)
+        return {{{view.resolve[instruction.target], 0}}, 1};
+    if (instruction.opcode == 120)
+        return {{{next, view.resolve[instruction.target]}}, 2};
     if (instruction.opcode == 114) return {{{view.resolve[instruction.target], next}}, 2}; // False, true.
     if (instruction.opcode == 115) return {{{next, view.resolve[instruction.target]}}, 2};
     // Keep short-circuit and iterator edge roles, including their distinct stack effects.
@@ -659,19 +716,53 @@ Result Comparison::code(PyCodeObject* left, PyCodeObject* right)
         return finish({Status::inconclusive, Stage::normalized, "unsupported closure construction or normalization work limit"});
     result = local(*ca, *cb);
     if (result) { result.stage = higher(result.stage, metadata_stage); return finish(result); }
-    if (!a.graph_supported || !b.graph_supported) {
-        if (spend(a.instructions.size() + b.instructions.size())) {
-            result = local(*ca, *cb, true);
-            if (result) {
-                result.stage = higher(result.stage, metadata_stage);
-                return finish(result);
-            }
-        }
-        return finish({Status::inconclusive, Stage::control_flow, "implicit block/exception/generator flow requires exact or local matching"});
-    }
+    const bool graph_supported = a.graph_supported && b.graph_supported;
+    const bool ordered_flow = !graph_supported || a.has_loop_blocks || b.has_loop_blocks;
     if (!spend(a.instructions.size() + b.instructions.size()))
         return finish({Status::inconclusive, Stage::control_flow, "verification work budget exhausted"});
+    if (ordered_flow) {
+        result = local(*ca, *cb, true);
+        if (result) {
+            result.stage = higher(result.stage, metadata_stage);
+            return finish(result);
+        }
+    }
+    const auto can_rewrite = [](const Program& source) {
+        const auto& ops = source.instructions;
+        const auto size = ops.size();
+        const bool trailing_return = size >= 3 && ops.back().opcode == 83 &&
+            ops[size - 2].opcode == 100 && ops[size - 2].value == Py_None &&
+            (ops[size - 3].opcode == 83 || ops[size - 3].opcode == 130);
+        return trailing_return || std::any_of(ops.begin(), ops.end(),
+            [](const Instruction& i) { return i.opcode == 12 || (i.opcode == 107 && i.argument == 9); });
+    };
+    const bool rewrite_a = can_rewrite(*ca), rewrite_b = can_rewrite(*cb);
+    std::optional<Program> left_rewrite, right_rewrite;
+    if ((rewrite_a || rewrite_b) && spend(a.instructions.size() + b.instructions.size())) {
+        if (rewrite_a) {
+            left_rewrite = *ca;
+            normalize_local_transfers(*left_rewrite);
+        }
+        if (rewrite_b) {
+            right_rewrite = *cb;
+            normalize_local_transfers(*right_rewrite);
+        }
+        const auto& left_view = left_rewrite ? *left_rewrite : *ca;
+        const auto& right_view = right_rewrite ? *right_rewrite : *cb;
+        // Keep the original comparison available. A targeted branch on only
+        // one side can prevent a rewrite that was legal on the other side.
+        result = local(left_view, right_view, ordered_flow);
+        if (result) {
+            result.stage = higher(result.stage, metadata_stage);
+            return finish(result);
+        }
+    }
+    if (!graph_supported)
+        return finish({Status::inconclusive, Stage::control_flow, "implicit exception or generator flow requires exact or local matching"});
     result = graph(*ca, *cb);
+    if (!result && (left_rewrite || right_rewrite)) {
+        result = graph(left_rewrite ? *left_rewrite : *ca, right_rewrite ? *right_rewrite : *cb);
+    }
     result.stage = higher(result.stage, metadata_stage);
     return finish(result);
 }

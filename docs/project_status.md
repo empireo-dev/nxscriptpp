@@ -1,11 +1,11 @@
-# Project checkpoint — 2026-11-26
+# Project checkpoint — 2026-11-27
 
 ## Current priority
 
 The app flow and UI are implemented. The latest pycdcplus series repairs
-conditional values, loop alternatives and operand stack handling. See the
-[corpus survey](benchmarks/pycdcplus-corpus-goal-2026-11-26/REPORT.md)
-for the repairs and paired results.
+return values, nested conditionals and loop edges. The
+[full unpack report](benchmarks/pycdcplus-goal-500-2026-11-27/REPORT.md)
+records the corpus results and the remaining failure count.
 
 One executable, OS core count and worker heuristic in main, and buffer-only
 Worker methods remain the application's design. Commits and pushes are authorized
@@ -17,7 +17,7 @@ The [regression follow-up](benchmarks/pycdcplus-regressions-2026-11-27/REPORT.md
 records the loop ownership repair and the bounded second pycdc layout.
 
 - Fork: /home/deer/projects/pycdcplus; origin empireo-dev/pycdcplus.
-- nxscriptpp bundles pycdcplus revision `2ab34ecf5375e8d4004cf8b37048b660a8b02747`.
+- nxscriptpp bundles pycdcplus revision `74a276bd4569590a9b32c2cce034f6d6df30b3e4`.
 - The earlier target batch is committed locally. One handler-boundary repair
   covers two survey targets, and a separate commit handles missing exception
   stack state as a recoverable error.
@@ -72,12 +72,13 @@ References:
 - [Verifier design](verification.md)
 - [Audit workflow](../tools/audit/README.md)
 
-The latest full survey has 1,771 direct pycdc failures out of 47,438
-and 644 unresolved after fallback. The
-[full survey report](benchmarks/pycdcplus-corpus-goal-2026-11-26/REPORT.md)
-records the fixes and paired statistics. Retained output, prepared bytecode,
-and failure manifests are in `build/audits/goal-2000/full`. Archived statistics
-from the previous full run are in `build/audits/goal-2000/previous-full-stats`.
+The latest full survey has 735 direct pycdc failures out of
+47,438 and 263 unresolved after fallback. The
+[500-file target report](benchmarks/pycdcplus-goal-500-2026-11-27/REPORT.md)
+records the repairs, new verifier rules and paired results. Retained output,
+prepared bytecode and failure manifests are in `build/audits/goal-500/full`.
+Previous full-run statistics are archived in
+`build/audits/goal-500/previous-full-stats`.
 
 ## Already implemented in the application
 
