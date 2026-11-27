@@ -150,6 +150,9 @@ file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/mathmodule.c" CONTENT "${math
 target_sources(python273 PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/mathmodule.c")
 if(WIN32)
     target_sources(python273 PRIVATE "${python273_source}/PC/_subprocess.c")
+    # The Universal CRT exposes these globals under their underscored names.
+    set_source_files_properties("${python273_source}/Modules/timemodule.c" PROPERTIES
+        COMPILE_DEFINITIONS "timezone=_timezone;daylight=_daylight;tzname=_tzname;tzset=_tzset")
 else()
     target_sources(python273 PRIVATE
         "${python273_source}/Modules/fcntlmodule.c"
