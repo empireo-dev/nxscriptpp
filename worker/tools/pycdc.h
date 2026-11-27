@@ -15,10 +15,11 @@ enum class PycdcLayout : unsigned {
     optimizer_gaps = 2,
     distributed_tests = 4,
     explicit_continues = 8,
+    literal_control_flow = 16,
 };
 
 inline constexpr auto pycdc_layouts = [] {
-    constexpr auto count = 2 * static_cast<unsigned>(PycdcLayout::explicit_continues);
+    constexpr auto count = 2 * static_cast<unsigned>(PycdcLayout::literal_control_flow);
     std::array<PycdcLayout, count> layouts{};
     for (std::size_t i = 0; i < layouts.size(); ++i)
         layouts[i] = static_cast<PycdcLayout>(i);
@@ -35,13 +36,15 @@ struct PycdcAlternatives {
     bool optimizer_gaps = false;
     bool distributed_tests = false;
     bool explicit_continues = false;
+    bool literal_control_flow = false;
 
     bool allows(PycdcLayout layout) const
     {
         return (folded || !uses_layout(layout, PycdcLayout::folded)) &&
             (optimizer_gaps || !uses_layout(layout, PycdcLayout::optimizer_gaps)) &&
             (distributed_tests || !uses_layout(layout, PycdcLayout::distributed_tests)) &&
-            (explicit_continues || !uses_layout(layout, PycdcLayout::explicit_continues));
+            (explicit_continues || !uses_layout(layout, PycdcLayout::explicit_continues)) &&
+            (literal_control_flow || !uses_layout(layout, PycdcLayout::literal_control_flow));
     }
 };
 

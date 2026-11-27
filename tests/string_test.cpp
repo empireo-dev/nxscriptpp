@@ -141,6 +141,14 @@ int main() {
         for (const auto* content : {"u'\\u00e9\\u2603\\U0001f642'", "u'\\ud800\\udfff'",
                                     "u'\\u2028\\u2029\\ufeff'"})
             for (bool future : {false, true}) check(python, pycdc, content, future);
+        const auto surrogate_pattern = python.compile(bytes(
+            "pattern = u'[\\ud800-\\udbff][\\udc00-\\udfff]'\n"), "surrogates.py");
+        Bytes surrogate_pyc{3, 0xf3, 13, 10, 0, 0, 0, 0};
+        surrogate_pyc.insert(surrogate_pyc.end(), surrogate_pattern.begin(), surrogate_pattern.end());
+        const auto surrogate_source = pycdc.decompile(surrogate_pyc);
+        if (surrogate_source.find("[\\ud800-\\udbff][\\udc00-\\udfff]") == std::string::npos ||
+            !python.verify(surrogate_pattern, bytes(surrogate_source)))
+            throw std::runtime_error("pycdc did not preserve lone surrogate escapes");
         // Full byte range; no source character is trusted to survive formatting.
         std::string all_bytes = "b'";
         const char* hex = "0123456789abcdef";

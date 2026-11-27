@@ -51,10 +51,13 @@ std::string Pycdc::decompile(std::span<const std::uint8_t> bytecode, PycdcLayout
         module.prefer_distributed_tests();
     if (uses_layout(layout, PycdcLayout::explicit_continues))
         module.prefer_explicit_continues();
+    if (uses_layout(layout, PycdcLayout::literal_control_flow))
+        module.prefer_literal_control_flow();
     static_assert(static_cast<unsigned>(PycdcLayout::folded) == PycModule::fold_branches);
     static_assert(static_cast<unsigned>(PycdcLayout::optimizer_gaps) == PycModule::optimizer_gaps);
     static_assert(static_cast<unsigned>(PycdcLayout::distributed_tests) == PycModule::distribute_tests);
     static_assert(static_cast<unsigned>(PycdcLayout::explicit_continues) == PycModule::explicit_continues);
+    static_assert(static_cast<unsigned>(PycdcLayout::literal_control_flow) == PycModule::literal_control_flow);
     std::vector<PycModule::LayoutPreference> preferences;
     preferences.reserve(scoped.size());
     for (const auto& option : scoped)
@@ -67,6 +70,7 @@ std::string Pycdc::decompile(std::span<const std::uint8_t> bytecode, PycdcLayout
         alternatives->optimizer_gaps |= module.has_optimizer_gap();
         alternatives->distributed_tests |= module.has_distributed_test();
         alternatives->explicit_continues |= module.has_explicit_continue();
+        alternatives->literal_control_flow |= module.has_literal_control_flow();
     }
     return output.str();
 }
