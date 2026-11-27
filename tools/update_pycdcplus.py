@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-DESTINATION = ROOT / 'third_party/pycdc'
+DESTINATION = ROOT / 'lib/pycdc'
 
 
 def bundle(source, revision):

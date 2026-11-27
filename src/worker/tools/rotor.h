@@ -1,6 +1,6 @@
 #pragma once
 
-#include "third_party/rotor/rotor_core.h"
+#include "lib/rotor/rotor_core.h"
 
 #include <cstdint>
 #include <span>

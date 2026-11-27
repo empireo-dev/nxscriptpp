@@ -47,7 +47,7 @@ The repairs live in the [pycdcplus fork](https://github.com/empireo-dev/pycdcplu
 The original CMake patches were migrated as 15 separate commits. CMake builds
 the fork's own static-library target from the pinned revision.
 See the [migration details](pycdcplus_migration.md) and
-[the pinned source revision](../third_party/pycdc/SOURCE.json).
+[the pinned source revision](../lib/pycdc/SOURCE.json).
 Python 2.7-specific algorithm changes remain version-guarded.
 Every candidate still has to compile and pass the native verifier.
 

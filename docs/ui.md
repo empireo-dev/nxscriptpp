@@ -38,7 +38,7 @@ printed once to the ordinary terminal, with every folder and error retained.
 FTXUI's statically linked DOM and screen libraries provide framed panels, table
 separators, color and the progress gauge; its component event loop is not used.
 The pinned, unmodified MIT source archive and license are bundled under
-`third_party/ftxui`, so configuration needs no new network download.
+`lib/ftxui`, so configuration needs no new network download.
 
 Average times (global and per worker) and ETA are sampled for display only once
 per second. Counts, progress, file names and heartbeats still update at 20 FPS.
@@ -81,7 +81,7 @@ messages and diagnostic tails are sanitized before display.
 
 ## Preview and checks
 
-With `NXSCRIPTPP_BUILD_TESTS=ON`, build and run `build/ui_preview` (or the
+With `NXSCRIPTPP_BUILD_TESTS=ON`, build and run `out/bin/ui_preview` (or the
 corresponding Windows executable). It simulates 96 jobs across three slots, including
 skips and verification failures, without touching game data. It exercises the steady heartbeat and failure overlay on the same loop. Redirect
 its output to see the plain report. It is a development tool, not an app command.

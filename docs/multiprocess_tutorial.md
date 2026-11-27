@@ -6,12 +6,12 @@ Read it alongside these files:
 
 | File | Responsibility |
 | --- | --- |
-| [main.cpp](../main.cpp) | Choose master or worker mode; start the master |
-| [master.h](../master.h), [master.cpp](../master.cpp) | Own child processes, distribute jobs, collect results |
-| [worker/worker_main.cpp](../worker/worker_main.cpp) | Receive messages, call the persistent Worker, send results |
-| [worker/job_io.cpp](../worker/job_io.cpp) | Dispatch commands and read/write files outside Worker |
-| [worker/worker.h](../worker/worker.h), [worker/worker.cpp](../worker/worker.cpp) | Own processing tools; eventually perform each job |
-| [ipc/protocol.h](../ipc/protocol.h), [ipc/protocol.cpp](../ipc/protocol.cpp) | Turn requests/results into bytes and back |
+| [main.cpp](../src/main.cpp) | Choose master or worker mode; start the master |
+| [master.h](../src/master.h), [master.cpp](../src/master.cpp) | Own child processes, distribute jobs, collect results |
+| [worker/worker_main.cpp](../src/worker/worker_main.cpp) | Receive messages, call the persistent Worker, send results |
+| [worker/job_io.cpp](../src/worker/job_io.cpp) | Dispatch commands and read/write files outside Worker |
+| [worker/worker.h](../src/worker/worker.h), [worker/worker.cpp](../src/worker/worker.cpp) | Own processing tools; eventually perform each job |
+| [ipc/protocol.h](../src/ipc/protocol.h), [ipc/protocol.cpp](../src/ipc/protocol.cpp) | Turn requests/results into bytes and back |
 
 ## 1. The pieces, before following the code
 

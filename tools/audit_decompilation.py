@@ -72,7 +72,7 @@ def replace_once(source, before, after):
 
 def build_probe(build, work):
     # Record real verifier outcomes, including failed compact and ordinary candidates.
-    source = (ROOT/'worker/tools/python_tools.cpp').read_text()
+    source = (ROOT/'src/worker/tools/python_tools.cpp').read_text()
     source = replace_once(source, '#include "python_tools.h"',
         '#include "python_tools.h"\n#include <cstdio>\nextern unsigned long long audit_job_id;\nvoid audit_error(const char*, const char*);\n[[noreturn]] void audit_memory_failure() noexcept;')
     source = replace_once(source, '    return verify_code_objects(left.get(), right.get(), miss);', '''    const auto result = verify_code_objects(left.get(), right.get(), miss);
@@ -82,7 +82,7 @@ def build_probe(build, work):
     source = replace_once(source, '    PyErr_NormalizeException(&type, &value, &traceback);',
         '    if (type && PyErr_GivenExceptionMatches(type, PyExc_MemoryError)) audit_memory_failure();\n    PyErr_NormalizeException(&type, &value, &traceback);')
     (work/'python_tools.cpp').write_text(source)
-    source = (ROOT/'worker/worker_main.cpp').read_text()
+    source = (ROOT/'src/worker/worker_main.cpp').read_text()
     source = replace_once(source, '#include "worker_main.h"',
         '#include "worker_main.h"\nextern unsigned long long audit_job_id;\nvoid audit_error(const char*, const char*);\n[[noreturn]] void audit_memory_failure() noexcept;')
     source = replace_once(source, '        const auto started = std::chrono::steady_clock::now();', '''        audit_job_id = message.id;
@@ -96,7 +96,7 @@ def build_probe(build, work):
     source = replace_once(source, '        } catch (const std::exception& error) {',
         '        } catch (const std::exception& error) {\n            if (dynamic_cast<const std::bad_alloc*>(&error)) audit_memory_failure();')
     (work/'worker_main.cpp').write_text(source)
-    source = (ROOT/'worker/worker.cpp').read_text()
+    source = (ROOT/'src/worker/worker.cpp').read_text()
     source = '''#include <cstdlib>
 #include <string>
 extern void audit_error(const char*, const char*);
@@ -124,13 +124,13 @@ static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND")
     (work/'worker.cpp').write_text(worker_prefix + source + worker_suffix)
     # Job I/O now returns failures directly; retain the audit's poisoned-worker
     # exit on allocation failure before that error can be turned into a result.
-    source = (ROOT/'worker/job_io.cpp').read_text()
+    source = (ROOT/'src/worker/job_io.cpp').read_text()
     source = replace_once(source, '#include "job_io.h"',
         '#include "job_io.h"\n[[noreturn]] void audit_memory_failure() noexcept;')
     source = replace_once(source, '    } catch (const std::exception& error) {\n        report.failure =',
         '    } catch (const std::exception& error) {\n        if (dynamic_cast<const std::bad_alloc*>(&error)) audit_memory_failure();\n        report.failure =')
     (work/'job_io.cpp').write_text(source)
-    source = (ROOT/'master.cpp').read_text()
+    source = (ROOT/'src/master.cpp').read_text()
     source = '#include <cstdlib>\n#include <cstdio>\n' + source
     source = replace_once(source, '    const auto output_root = std::filesystem::absolute(_options.output);',
         '    const auto output_root = std::filesystem::absolute(_options.output);\n    unsigned completed_jobs = 0;\n    const auto* recycle_env = std::getenv("NXSCRIPTPP_AUDIT_RECYCLE");\n    const auto recycle_after = recycle_env ? std::strtoul(recycle_env, nullptr, 10) : 32;')
@@ -156,10 +156,10 @@ static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND")
     const auto stop''')
     (work/'master.cpp').write_text(source)
     commands = json.loads((build/'compile_commands.json').read_text())
-    original = shlex.split(next(c['command'] for c in commands if Path(c['file']) == ROOT/'master.cpp'))
-    command = ['c++', '-std=c++23', '-O2', '-I', str(ROOT), '-iquote', str(ROOT/'worker'),
-               '-iquote', str(ROOT/'worker/tools'), '-isystem', str(build/'_deps/python273_source-src/Include'),
-               '-isystem', str(build/'third_party/python273/config')]
+    original = shlex.split(next(c['command'] for c in commands if Path(c['file']) == ROOT/'src/master.cpp'))
+    command = ['c++', '-std=c++23', '-O2', '-I', str(ROOT/'src'), '-I', str(ROOT), '-iquote', str(ROOT/'src/worker'),
+               '-iquote', str(ROOT/'src/worker/tools'), '-isystem', str(build/'_deps/python273_source-src/Include'),
+               '-isystem', str(build/'lib/python273/config')]
     i = 0
     while i < len(original):
         if original[i].startswith(('-I', '-D')):
@@ -171,22 +171,22 @@ static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND")
     command += [str(ROOT/'tools/audit/probe.cpp')]
     command += [str(work/name) for name in ['python_tools.cpp', 'worker_main.cpp', 'worker.cpp', 'master.cpp', 'job_io.cpp']]
     obj = build/'CMakeFiles/nxscriptpp.dir'
-    command += [str(obj/(name+'.o')) for name in ['ipc/protocol.cpp',
-        'worker/tools/verify.cpp', 'worker/tools/literal_compaction.cpp', 'worker/tools/marshal.cpp',
-        'worker/tools/opcode.cpp', 'worker/tools/pycdc.cpp', 'worker/tools/rotor.cpp', 'third_party/rotor/rotor_core.c']]
+    command += [str(obj/(name+'.o')) for name in ['src/ipc/protocol.cpp',
+        'src/worker/tools/verify.cpp', 'src/worker/tools/literal_compaction.cpp', 'src/worker/tools/marshal.cpp',
+        'src/worker/tools/opcode.cpp', 'src/worker/tools/pycdc.cpp', 'src/worker/tools/rotor.cpp', 'lib/rotor/rotor_core.c']]
     command += [str(build/name) for name in ['_deps/boost-build/libs/process/libboost_process.a',
         '_deps/boost-build/libs/date_time/libboost_date_time.a', '_deps/boost-build/libs/container/libboost_container.a',
-        '_deps/boost-build/libs/context/libboost_context.a', 'third_party/python273/libpython273.a',
+        '_deps/boost-build/libs/context/libboost_context.a', 'lib/python273/libpython273.a',
         '_deps/pycdc_source-build/libpycdc_embed.a', '_deps/zlib_source-build/libz.a']]
     command += ['-lm', '-ldl', '-pthread', '-o', str(work/'probe')]
     subprocess.run(command, cwd=build, check=True)
-    files = ['worker/worker.cpp', 'worker/worker_main.cpp', 'worker/job_io.cpp', 'worker/tools/python_tools.cpp',
-             'master.cpp', 'master.h', 'statistics.h', 'run_observer.h', 'processing_stage.h', 'decompile_stage.h',
-             'ipc/protocol.cpp', 'ipc/job_wire.h', 'ipc/result_wire.h', 'ipc/failure.h',
-             'worker/tools/verify.cpp', 'worker/tools/literal_compaction.cpp', 'worker/tools/opcode.cpp',
-             'worker/tools/pycdc.cpp', 'worker/tools/python_resources.h', 'tools/audit/probe.cpp',
+    files = ['src/worker/worker.cpp', 'src/worker/worker_main.cpp', 'src/worker/job_io.cpp', 'src/worker/tools/python_tools.cpp',
+             'src/master.cpp', 'src/master.h', 'src/statistics.h', 'src/run_observer.h', 'src/processing_stage.h', 'src/decompile_stage.h',
+             'src/ipc/protocol.cpp', 'src/ipc/job_wire.h', 'src/ipc/result_wire.h', 'src/ipc/failure.h',
+             'src/worker/tools/verify.cpp', 'src/worker/tools/literal_compaction.cpp', 'src/worker/tools/opcode.cpp',
+             'src/worker/tools/pycdc.cpp', 'src/worker/tools/python_resources.h', 'tools/audit/probe.cpp',
              'tools/audit_decompilation.py']
-    files += ['third_party/pycdc/CMakeLists.txt', 'third_party/pycdc/SOURCE.json']
+    files += ['lib/pycdc/CMakeLists.txt', 'lib/pycdc/SOURCE.json']
     # Hash the actual compiled fork sources, including a development checkout.
     # A repository pin alone would miss uncommitted edits in that checkout.
     fork_source = Path(next(c['file'] for c in commands if Path(c['file']).name == 'ASTree.cpp')).parent
@@ -532,7 +532,7 @@ def main():
     p = commands.add_parser('run')
     p.add_argument('--manifest', type=Path, required=True)
     p.add_argument('--work-dir', type=Path, required=True)
-    p.add_argument('--build', type=Path, default=ROOT/'build')
+    p.add_argument('--build', type=Path, default=ROOT/'out/build')
     p.add_argument('--backend', choices=['pipeline', 'pycdc', 'uncompyle6'], default='pipeline')
     p.add_argument('--workers', type=int, default=2)
     p.add_argument('--recycle-after', type=int, default=32, help='audit-only worker recycling; 0 disables')

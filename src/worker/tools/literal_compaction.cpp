@@ -1,5 +1,5 @@
 // Native adaptation of nxscript literal-compaction logic.
-// MIT notice: third_party/python_modules/LICENSE-literal27.txt.
+// MIT notice: lib/python_modules/LICENSE-literal27.txt.
 #include "literal_compaction.h"
 #include <Python.h>
 #include <algorithm>

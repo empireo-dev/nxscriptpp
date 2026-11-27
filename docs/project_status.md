@@ -21,7 +21,7 @@ records the loop ownership repair and the bounded second pycdc layout.
 - The earlier target batch is committed locally. One handler-boundary repair
   covers two survey targets, and a separate commit handles missing exception
   stack state as a recoverable error.
-- nxscriptpp consumes the fork archive pinned in third_party/pycdc/SOURCE.json.
+- nxscriptpp consumes the fork archive pinned in lib/pycdc/SOURCE.json.
   Source edits belong in the fork, not CMake patch scripts. A development checkout
   override and tools/update_pycdcplus.py are available.
 - Earlier incremental 10,000-file result: 7,426 pycdc (74.26%), 2,303 fallback,

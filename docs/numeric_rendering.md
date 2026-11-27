@@ -4,7 +4,7 @@ The numeric renderer now lives directly in the pycdcplus fork: `numeric_render.h
 `bytecode.cpp` and `pyc_numeric.cpp`, introduced by commit `bb2b76c3fc82`.
 The old CMake patch and replacement templates have been removed from nxscriptpp.
 The bundled fork revision and archive checksum are recorded in
-[the source pin](../third_party/pycdc/SOURCE.json). The helper uses C++17
+[the source pin](../lib/pycdc/SOURCE.json). The helper uses C++17
 locale-independent char conversion (the application already requires C++23).
 
 ## Rendering rules

@@ -1,5 +1,12 @@
 # Release builds
 
+## Local builds
+
+See [BUILDING.md](../BUILDING.md) for the Windows and Linux presets, tests, and
+offline Boost setup.
+
+## GitHub releases
+
 Run the **Release** workflow manually from the Actions tab to build and test
 the selected ref on Ubuntu and Windows. A manual run uploads the downloadable
 artifacts to that workflow run.

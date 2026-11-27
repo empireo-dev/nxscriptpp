@@ -18,11 +18,11 @@ Command-line tools are disabled by default when embedded in nxscriptpp.
 Application adapters, verification, fallback routing and benchmarks remain here.
 
 To use the sibling checkout during development, configure nxscriptpp with:
-  cmake -S . -B build -DNXSCRIPTPP_PYCDCPLUS_SOURCE_DIR=/path/to/pycdcplus
+  cmake --preset build -DNXSCRIPTPP_PYCDCPLUS_SOURCE_DIR=/path/to/pycdcplus
 
 To bundle a new committed revision (working-tree changes are excluded):
   python3 tools/update_pycdcplus.py --source /path/to/pycdcplus --revision HEAD
-  cmake -S . -B build -DNXSCRIPTPP_PYCDCPLUS_SOURCE_DIR=
+  cmake --preset build -DNXSCRIPTPP_PYCDCPLUS_SOURCE_DIR=
 
 The update helper regenerates SOURCE.json and replaces the previously pinned
 fork archive. Commit those nxscriptpp changes together when ready to distribute.

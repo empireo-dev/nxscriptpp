@@ -13,9 +13,10 @@ compile_commands.json
 __pycache__/
 *.py[cod]
 
-# Editor caches and local state (shared VS Code configuration is tracked)
+# Editor configuration and local state
 /.cache/
 /.vs/
+/.vscode/
 *.code-workspace
 
 # Compiled artifacts

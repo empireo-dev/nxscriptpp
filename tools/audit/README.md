@@ -11,9 +11,9 @@ the inspected game scripts. Verification rules stay unchanged.
 python3 tools/audit_decompilation.py sample \
   --corpus /path/to/unpacked/script/_unnamed --count 10000 \
   --include docs/benchmarks/verification-1000-2026-11-24/manifest.json \
-  --output build/audits/sample.json
+  --output out/build/audits/sample.json
 python3 tools/audit_decompilation.py run \
-  --manifest build/audits/sample.json --work-dir build/audits/baseline
+  --manifest out/build/audits/sample.json --work-dir out/build/audits/baseline
 ```
 
 Sampling balances ten file-size deciles and uses a fixed seed. Every encrypted
@@ -58,11 +58,11 @@ Each completed run exports these manifests under `failure_sets/`:
 
 ```sh
 python3 tools/audit_decompilation.py run \
-  --manifest build/audits/baseline/failure_sets/pycdc_failed.json \
-  --work-dir build/audits/pycdc-patch1 --backend pycdc --save-candidates
+  --manifest out/build/audits/baseline/failure_sets/pycdc_failed.json \
+  --work-dir out/build/audits/pycdc-patch1 --backend pycdc --save-candidates
 python3 tools/audit_decompilation.py run \
-  --manifest build/audits/baseline/failure_sets/both_failed.json \
-  --work-dir build/audits/pipeline-patch1
+  --manifest out/build/audits/baseline/failure_sets/both_failed.json \
+  --work-dir out/build/audits/pipeline-patch1
 ```
 
 `--backend pycdc` skips uncompyle6; `--backend uncompyle6` skips pycdc. Optional
@@ -79,13 +79,13 @@ ignored build tree.
 
 ```sh
 python3 tools/audit/recover.py recover \
-  --from-work build/audits/interrupted --output build/audits/recovered
+  --from-work out/build/audits/interrupted --output out/build/audits/recovered
 python3 tools/audit_decompilation.py run \
-  --manifest build/audits/recovered/resume_manifest.json \
-  --work-dir build/audits/resumed
-python3 tools/audit/recover.py merge --manifest build/audits/sample.json \
-  --runs build/audits/recovered build/audits/resumed \
-  --output build/audits/complete
+  --manifest out/build/audits/recovered/resume_manifest.json \
+  --work-dir out/build/audits/resumed
+python3 tools/audit/recover.py merge --manifest out/build/audits/sample.json \
+  --runs out/build/audits/recovered out/build/audits/resumed \
+  --output out/build/audits/complete
 ```
 
 Recovery keeps only jobs with a recorded successful native verification,
@@ -97,9 +97,9 @@ remaps job IDs; it never treats an interrupted job as a completed rejection.
 
 ```sh
 python3 tools/audit/overlay.py \
-  --baseline build/audits/complete \
-  --reruns build/audits/pycdc-patch1 build/audits/pycdc-patch2 \
-  --output build/audits/current
+  --baseline out/build/audits/complete \
+  --reruns out/build/audits/pycdc-patch1 out/build/audits/pycdc-patch2 \
+  --output out/build/audits/current
 ```
 
 This produces a composite summary and updated failure manifests without running
@@ -139,7 +139,7 @@ systemd scope as well as using the audit's worker limits, for example:
 ```sh
 systemd-run --user --scope --collect \
   -p MemoryHigh=512M -p MemoryMax=768M -p MemorySwapMax=128M \
-  cmake --build build --parallel 1
+  cmake --build --preset build --parallel 1
 ```
 
 This caps the entire child scope, including the compiler. Existing per-worker

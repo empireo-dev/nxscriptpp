@@ -17,7 +17,7 @@ from pathlib import Path
 import re
 
 HAVE_ARGUMENT = 0x5A
-DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / "worker/tools/opcode_tables.h"
+DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / "src/worker/tools/opcode_tables.h"
 DEFAULT_ENCODE_OUTPUT = DEFAULT_OUTPUT.with_name("opcode_encode_tables.h")
 SCHEMAS = {
     "opdirect": "perm_hex perm_dec stock_hex stock_dec name has_arg source".split(),

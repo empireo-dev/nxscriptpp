@@ -13,11 +13,11 @@ Pycdc exceptions and compilation errors in its generated source select uncompyle
 
 A transport-neutral progress callback announces `pycdc`, `uncompyle6`, and `complete`. The worker process flushes these updates to the master before entering each backend. If IPC disconnects during the pycdc attempt, the master terminates/reaps the child, replaces its process and pipes, and retries the same original input with `force_uncompyle6`. This flag travels from JobItem through JobWire/WorkerJob to Worker::decompile; it bypasses pycdc initialization and execution. Only one such retry is allowed. A fallback crash records a communication failure and the replacement worker continues with other jobs. The original input is reread; this recovers the decompilation stage, not the dead process's in-memory buffers. No processing timeout is implemented yet.
 
-The implementation is in [verify.cpp](../worker/tools/verify.cpp), separated from the compiler/import adapter in [python_tools.cpp](../worker/tools/python_tools.cpp). It does not use uncompyle6's historical Python verifier.
+The implementation is in [verify.cpp](../src/worker/tools/verify.cpp), separated from the compiler/import adapter in [python_tools.cpp](../src/worker/tools/python_tools.cpp). It does not use uncompyle6's historical Python verifier.
 
 ## What the result means
 
-[verify.h](../worker/tools/verify.h) exposes `VerificationResult` with a status, tier and reason:
+[verify.h](../src/worker/tools/verify.h) exposes `VerificationResult` with a status, tier and reason:
 
 | Status | Meaning | Decompiler action |
 | --- | --- | --- |
@@ -183,7 +183,7 @@ There is still no production wall-clock deadline for decompilation attempts.
 
 The interpreter is initialized once per worker. Standard-library and pinned decompiler sources are bundled and imported through an in-memory loader; sys.path is cleared. No external Python installation, site packages, extracted modules, temporary bytecode files or helper processes are required. The fallback package is imported only if needed.
 
-Versions, checksums and licenses remain under third_party/python_modules. The developer-only tools/generate_python_resources.py regenerates the checked-in resource header; ordinary CMake builds require neither Python 3 nor resource downloads.
+Versions, checksums and licenses remain under lib/python_modules. The developer-only tools/generate_python_resources.py regenerates the checked-in resource header; ordinary CMake builds require neither Python 3 nor resource downloads.
 
 ## Background
 

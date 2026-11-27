@@ -22,8 +22,8 @@ indentation, variable names or file hashes. It never modifies input bytecode.
 The handler traversal is iterative, stops on the first shared target, and stores
 only traversal state. No game script is executed during decompilation or audits.
 
-Implementation: [runtime rendering hooks](../third_party/python_modules/runtime.py)
-and [Python 2.7 grammar guard](../third_party/python_modules/uncompyle6_patches.py).
+Implementation: [runtime rendering hooks](../lib/python_modules/runtime.py)
+and [Python 2.7 grammar guard](../lib/python_modules/uncompyle6_patches.py).
 Regression coverage: [exception tests](../tests/exception_test.cpp), including
 real else clauses, bare/multiple/nested handlers, independent adjacent try blocks,
 for/while loops, break/continue/return exits and finally. A deliberately misplaced

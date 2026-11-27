@@ -37,7 +37,7 @@ requirement. No new exception-handler algorithm or verifier relaxation was added
 
 ## nxscriptpp integration
 
-`third_party/pycdc/SOURCE.json` records a pinned, locally bundled archive of the
+`lib/pycdc/SOURCE.json` records a pinned, locally bundled archive of the
 fork, generated using `git archive` from the committed tree. The fork retains
 upstream license notices, authorship and Git history. The stock archive, source
 patch scripts, replacement templates and old patch generator were removed.
@@ -47,16 +47,16 @@ network download for this dependency, and do not need a sibling clone.
 For development against the checkout:
 
 ```sh
-cmake -S . -B build -DNXSCRIPTPP_PYCDCPLUS_SOURCE_DIR=/path/to/pycdcplus
-cmake --build build --parallel 1
+cmake --preset build -DNXSCRIPTPP_PYCDCPLUS_SOURCE_DIR=/path/to/pycdcplus
+cmake --build --preset build --parallel 1
 ```
 
 After committing changes in pycdcplus, refresh the bundled dependency:
 
 ```sh
 python3 tools/update_pycdcplus.py --source /path/to/pycdcplus --revision HEAD
-cmake -S . -B build -DNXSCRIPTPP_PYCDCPLUS_SOURCE_DIR=
-cmake --build build --parallel 1
+cmake --preset build -DNXSCRIPTPP_PYCDCPLUS_SOURCE_DIR=
+cmake --build --preset build --parallel 1
 ```
 
 The helper updates the archive and source pin without committing or pushing.

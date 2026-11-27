@@ -14,12 +14,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def generate():
     sources = {}
-    with tarfile.open(ROOT / 'third_party/python273/Python-2.7.3.tgz') as archive:
+    with tarfile.open(ROOT / 'lib/python273/Python-2.7.3.tgz') as archive:
         for entry in archive:
             name = entry.name.partition('/Lib/')[2]
             if name.endswith('.py') and not name.startswith(('test/', 'lib2to3/tests/', 'idlelib/', 'lib-tk/', 'plat-', 'ctypes/', 'distutils/', 'ensurepip/')):
                 sources[name] = archive.extractfile(entry).read()
-    vendor = ROOT / 'third_party/python_modules'
+    vendor = ROOT / 'lib/python_modules'
     with tarfile.open(vendor / 'python_modules.tar.gz') as archive:
         for entry in archive:
             if entry.isfile() and entry.name.endswith('.py'):
@@ -45,7 +45,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    output = ROOT / 'worker/tools/python_resources.h'
+    output = ROOT / 'src/worker/tools/python_resources.h'
     result = generate()
     if args.check:
         if output.read_bytes() != result:

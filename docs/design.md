@@ -87,13 +87,25 @@ The master launches additional instances of the same executable using Boost.Proc
 
 The master and worker remain separate components in source code and CMake, despite sharing one executable.
 
-## 2.2 Proposed project structure
+## 2.2 Project structure
 
 ```
-project/├── CMakeLists.txt├── app/│   └── main.cpp├── master/│   ├── CMakeLists.txt│   ├── Master.cpp│   ├── ProcessPool.cpp│   ├── WorkerSlot.cpp│   └── ui/│       ├── CliUI.cpp│       ├── HeartbeatUI.cpp│       └── Statistics.cpp├── worker/│   ├── CMakeLists.txt│   ├── Worker.cpp│   ├── Pipeline.cpp│   ├── Rotor.cpp│   ├── BytecodeDecoder.cpp│   ├── BytecodeAssembler.cpp│   ├── PycdcAdapter.cpp│   └── PythonRuntime.cpp├── common/│   ├── Protocol.cpp│   ├── Protocol.hpp│   ├── Job.hpp│   └── Result.hpp├── third_party/│   ├── pycdc/│   ├── rotor/│   └── python273/└── tests/
+project/
+|-- CMakeLists.txt
+|-- CMakePresets.json
+|-- src/
+|   |-- main.cpp
+|   |-- master.cpp
+|   |-- ipc/
+|   |-- ui/
+|   `-- worker/
+|-- lib/
+|-- tests/
+|-- tools/
+`-- out/
 ```
 
-The structure is illustrative. Individual files and classes may be combined where appropriate.
+See [local builds](releasing.md#local-builds) for the generated directories under `out/`.
 
 The master must not depend on Python or pycdc implementation details.
 

@@ -1,0 +1,43 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "ninja",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/${presetName}"
+    },
+    {
+      "name": "build",
+      "displayName": "Linux Release",
+      "inherits": "ninja",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "build-debug",
+      "displayName": "Linux Debug",
+      "inherits": "build",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "build-win",
+      "displayName": "Windows Release",
+      "inherits": "ninja",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "build-win-debug",
+      "displayName": "Windows Debug",
+      "inherits": "build-win",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "build", "configurePreset": "build" },
+    { "name": "build-debug", "configurePreset": "build-debug" },
+    { "name": "build-win", "configurePreset": "build-win" },
+    { "name": "build-win-debug", "configurePreset": "build-win-debug" }
+  ]
+}
