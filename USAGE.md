@@ -1,0 +1,122 @@
+# Using nxscriptpp
+
+Start with **`unpack`** to recover Python source from an entire folder of
+encrypted NeoX scripts. It finds `.enc` files recursively, decrypts them,
+restores standard Python 2.7 bytecode, and decompiles them to verified `.py`
+files in the recovered directory tree.
+
+```sh
+nxscriptpp unpack --in "unpacked/script" --out "recovered scripts"
+```
+
+Use **`pack`** to go the other way. It compiles every `.py` file in a source
+tree, applies the NeoX opcode mapping, and encrypts the results as `.enc`
+files.
+
+```sh
+nxscriptpp pack --in "recovered scripts" --out packed
+```
+
+The other six commands run individual steps so you can keep or inspect the
+intermediate bytecode.
+
+```text
+nxscriptpp COMMAND --in PATH --out DIRECTORY [--overwrite]
+nxscriptpp {pack|encrypt} --in FILE --out DIRECTORY [--path SCRIPT_PATH] [--overwrite]
+nxscriptpp --help
+nxscriptpp COMMAND --help
+```
+
+On Windows, invoke `nxscriptpp.exe` or give the path to the executable, for
+example `.\out\bin-win\nxscriptpp.exe` from the repository root. Quote paths
+that contain spaces. [Build instructions](BUILDING.md)
+
+## Commands
+
+| Command       | Input             | Output            | What it does                                                                                   |
+| ------------- | ----------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
+| `unpack`      | NeoX `.enc`       | Python 2.7 `.py`  | Decrypts, restores standard opcodes, and decompiles to verified source. This is what you need. |
+| `pack`        | Python 2.7 `.py`  | NeoX `.enc`       | Compiles source, applies the NeoX opcode mapping, and writes an encrypted entry.               |
+| `decrypt`     | NeoX `.enc`       | NeoX `.pyc`       | Decrypts the entry and recovers its script path. The opcodes are still NeoX opcodes.           |
+| `deobfuscate` | NeoX `.pyc`       | Python 2.7 `.pyc` | Restores standard Python 2.7 opcodes and preserves relative file paths.                        |
+| `decompile`   | Python 2.7 `.pyc` | Python 2.7 `.py`  | Recovers source, recompiles it, and saves it after bytecode verification.                      |
+| `compile`     | Python 2.7 `.py`  | Python 2.7 `.pyc` | Compiles source with embedded CPython 2.7.3.                                                   |
+| `obfuscate`   | Python 2.7 `.pyc` | NeoX `.pyc`       | Applies the NeoX opcode mapping and preserves relative file paths.                             |
+| `encrypt`     | NeoX `.pyc`       | NeoX `.enc`       | Writes an encrypted entry whose filename is derived from its embedded script path.             |
+
+`unpack` works on script entries that have already been extracted from the
+game archives. Use npkextpp to extract `.npk` archives.
+[npkextpp](https://github.com/empireo-dev/npkextpp)
+
+## Options
+
+| Option               | Commands                | Meaning                                                                                                                                                                           |
+| -------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-h`, `--help`       | Global and all commands | Prints general or command-specific help and exits.                                                                                                                                |
+| `--in PATH`          | All commands            | Required. An existing file or directory. Directories are scanned recursively for the command’s input extension, case-insensitively. A file with a different extension is ignored. |
+| `--out DIRECTORY`    | All commands            | Required. A separate output directory, created as needed. For directory input, it must be outside the input tree.                                                                 |
+| `--overwrite`        | All commands            | Replaces existing output files. By default, existing regular output files are skipped.                                                                                            |
+| `--path SCRIPT_PATH` | `pack`, `encrypt`       | Sets the path stored inside the encrypted entry for a single input file. Use a relative path such as `ui/item.py`.                                                                |
+
+## Examples
+
+Keep the intermediate bytecode to inspect each step separately.
+
+```sh
+nxscriptpp decrypt --in extracted/entry.enc --out neox-bytecode
+nxscriptpp deobfuscate --in neox-bytecode --out stock-bytecode
+nxscriptpp decompile --in stock-bytecode --out recovered
+```
+
+Compile, obfuscate, and encrypt as separate steps.
+
+```sh
+nxscriptpp compile --in source --out stock-bytecode
+nxscriptpp obfuscate --in stock-bytecode --out neox-bytecode
+nxscriptpp encrypt --in neox-bytecode --out packed
+```
+
+Pack one script with an explicit embedded path and replace any prior output.
+
+```sh
+nxscriptpp pack --in edited/item.py --path ui/item.py --out packed --overwrite
+```
+
+## Output paths
+
+Inside a NeoX archive, encrypted scripts use hashed filenames in a flat list.
+The original script path, such as `ui/item.py`, is stored inside the encrypted
+Python bytecode. Removing encryption reveals the path, which nxscriptpp uses
+to rebuild the directory tree on disk.
+
+### Removing encryption - path is restored
+
+1. `decrypt` and `unpack` recover the script path from the bytecode and write
+   the file at that path. If the `.enc` file was in a subfolder, that subfolder
+   stays at the start of the output path.
+2. `decrypt` removes the recovered script path from the bytecode it saves.
+3. If the `.enc` file was in a subfolder, `decrypt` stores that folder in the
+   bytecode instead. This record is lost when you decompile to source.
+
+### Adding encryption - path is saved to file
+
+1. `pack` takes the script’s path from the input tree and stores it in the
+   bytecode before encrypting it.
+2. `pack` writes all encrypted files directly into the output folder in one flat list.
+3. If you start from bytecode with a saved folder, `encrypt` puts the `.enc`
+   file in that subfolder of the output folder.
+
+`compile` and `decompile` keep the input-relative tree and change the file
+extension. `obfuscate` and `deobfuscate` keep the path and extension.
+
+## Progress and exit status
+
+The live terminal dashboard shows the worker pool, processing stages, progress,
+and ETA. Redirected output uses a plain report. The final summary distinguishes
+new outputs, skipped files, and failures.
+
+| Exit code        | Meaning                                                                                                                                                  |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`              | Successful completion, including help, skipped outputs, or a run with no matching files.                                                                 |
+| `1`              | At least one job failed or the run encountered an application error.                                                                                     |
+| CLI11 error code | Invalid command line. Common values are `105` for validation errors, `106` for a missing required command or option, and `109` for unexpected arguments. |

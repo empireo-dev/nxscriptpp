@@ -81,7 +81,7 @@ messages and diagnostic tails are sanitized before display.
 
 ## Preview and checks
 
-With `NXSCRIPTPP_BUILD_TESTS=ON`, build and run `out/bin/ui_preview` (or the
+With `NXSCRIPTPP_BUILD_TESTS=ON`, build and run `out/bin/tests/ui_preview` (or the
 corresponding Windows executable). It simulates 96 jobs across three slots, including
 skips and verification failures, without touching game data. It exercises the steady heartbeat and failure overlay on the same loop. Redirect
 its output to see the plain report. It is a development tool, not an app command.

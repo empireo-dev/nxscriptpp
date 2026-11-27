@@ -15,7 +15,7 @@ def run(interrupt=False):
  master,slave=pty.openpty();width,height=120,36
  fcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack('HHHH',height,width,0,0))
  env=dict(os.environ,TERM='xterm-256color',LC_ALL='C.UTF-8');env.pop('NO_COLOR',None)
- process=subprocess.Popen([str(root/'out/bin/ui_preview')],stdin=subprocess.DEVNULL,stdout=slave,stderr=slave,env=env);os.close(slave)
+ process=subprocess.Popen([str(root/'out/bin/tests/ui_preview')],stdin=subprocess.DEVNULL,stdout=slave,stderr=slave,env=env);os.close(slave)
  screen=pyte.HistoryScreen(width,height,history=10000);stream=pyte.Stream(screen)
  data=bytearray();pending=bytearray();frames=0;resizes=0;start=time.monotonic();sample_changes=[];previous_sample=None;sent=False
  while time.monotonic()-start<20:
@@ -65,7 +65,7 @@ def run(interrupt=False):
  (root/'out/build/ui-ftxui-pty.log').write_bytes(raw)
  return {'live_frames':frames,'live_scrollback_rows':len(screen.history.top),'resizes':resizes,'timing_changes_seconds':sample_changes,'final_errors':6}
 report=run();report.update(run(True));
-plain=subprocess.run([str(root/'out/bin/ui_preview')],capture_output=True,text=True,timeout=20)
+plain=subprocess.run([str(root/'out/bin/tests/ui_preview')],capture_output=True,text=True,timeout=20)
 assert plain.returncode==0 and '\x1b' not in plain.stdout and '96/96' in plain.stdout and plain.stdout.count('Original:')==6
 report['plain_report']=True
 print(json.dumps(report))

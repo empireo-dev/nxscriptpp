@@ -1,8 +1,10 @@
 # Building nxscriptpp
 
 The build produces `nxscriptpp` on Linux or `nxscriptpp.exe` on Windows. The
-executable embeds CPython 2.7.3 and its Python modules. You can use a release
-binary from GitHub if you only need to run the tool. [GitHub Releases](https://github.com/empireo-dev/nxscriptpp/releases)
+executable embeds CPython 2.7.3, its Python modules, and the other application
+libraries. It uses the shared compiler runtime installed on the target system.
+You can use a release binary from GitHub if you only need to run the tool.
+[GitHub Releases](https://github.com/empireo-dev/nxscriptpp/releases)
 
 CMake builds the dependencies in `lib/` from bundled sources and downloads
 Boost on the first configure of each build directory. For a build without
@@ -107,14 +109,14 @@ build directory. Reconfigure the preset to change it.
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `NXSCRIPTPP_BUILD_TESTS` | `OFF` | Builds the native tests and `ui_preview` in the corresponding `out/bin*` directory. |
+| `NXSCRIPTPP_BUILD_TESTS` | `OFF` | Builds the native tests and `ui_preview` in the corresponding `out/bin*/tests/` directory. |
 | `FETCHCONTENT_SOURCE_DIR_BOOST` | Unset | Uses an extracted Boost CMake source tree. See section 6. |
 | `NXSCRIPTPP_PYCDCPLUS_SOURCE_DIR` | Empty | Uses an absolute path to a compatible pycdcplus development checkout. Clear the value to go back to the pinned archive in `lib/pycdc/`. |
-| `CMAKE_MSVC_RUNTIME_LIBRARY` | CMake default | Windows local builds use the DLL runtime. The Windows Release workflow sets `MultiThreaded` to link the runtime statically. |
 
-The Linux Release workflow passes
-`"-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc"` to link the GCC
-runtime libraries statically. It still uses the system C library.
+Local and release builds use the toolchain's default runtime linkage. Windows
+Release builds use the DLL runtime (`/MD`) and require the x64 Visual C++
+runtime on the target system. Linux Release builds use the system's shared GCC
+and C++ runtime libraries.
 [Release workflow](.github/workflows/release.yml)
 
 Run the native tests after enabling them and building all targets.

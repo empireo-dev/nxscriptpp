@@ -75,6 +75,7 @@ target_link_libraries(nxscriptpp PRIVATE ftxui::dom ftxui::screen CLI11::CLI11 B
 option(NXSCRIPTPP_BUILD_TESTS "Build focused native transformation tests" OFF)
 if(NXSCRIPTPP_BUILD_TESTS)
     enable_testing()
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/tests")
     add_executable(ui_tests tests/ui_test.cpp src/ui/dashboard.cpp src/ui/heartbeat.cpp src/ui/terminal.cpp src/ui/text.cpp)
     target_compile_features(ui_tests PRIVATE cxx_std_23)
     target_compile_options(ui_tests PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
