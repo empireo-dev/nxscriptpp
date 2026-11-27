@@ -1,5 +1,8 @@
 # pycdc patch log
 
+The [last three fallback cases](benchmarks/pycdcplus-last-fallback-2026-11-27/REPORT.md)
+records the final fixes for scripts previously accepted through uncompyle6.
+
 The [16-case fallback follow-up](benchmarks/pycdcplus-sixteen-fallback-2026-11-27/REPORT.md)
 covers the next source-layout and control-flow fixes.
 
