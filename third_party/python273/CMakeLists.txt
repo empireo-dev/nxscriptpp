@@ -18,6 +18,7 @@ if(WIN32)
     string(REPLACE "#define HAVE_DYNAMIC_LOADING" "/* Dynamic extension loading disabled. */"
         windows_config "${windows_config}")
     file(CONFIGURE OUTPUT "${python273_config}/pyconfig.h" CONTENT "${windows_config}" @ONLY)
+    configure_file("${python273_source}/PC/errmap.h" "${python273_config}/errmap.h" COPYONLY)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(python273_config "${CMAKE_CURRENT_BINARY_DIR}/config")
     file(MAKE_DIRECTORY "${python273_config}")
