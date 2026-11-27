@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/empireo-dev/pycdcplus",
-  "revision": "73d6f5ffaca58aa0c0f3f7fe67373423279fadcf",
+  "revision": "86cfa4e0b845671c2c423d6976d7cbe701fab1ef",
   "upstream_base": "b4289760970dbc399684f1e155ec6d1ea1cc787e",
-  "archive": "pycdcplus-73d6f5ffaca58aa0c0f3f7fe67373423279fadcf.tar.gz",
-  "sha256": "3cd70a2fdafa447d7d7e9d1ad8fa7c05ebc5474a8aa6672196a8ce3f954d1a93"
+  "archive": "pycdcplus-86cfa4e0b845671c2c423d6976d7cbe701fab1ef.tar.gz",
+  "sha256": "c330ba2f723d25d5fe76cd63ff7c648ea193c7c67893cc73b7e3a0136da5e2e3"
 }

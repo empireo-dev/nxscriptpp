@@ -1,5 +1,8 @@
 # pycdc patch log
 
+The [fallback comparison follow-up](benchmarks/pycdcplus-fallback-comparison-2026-11-27/REPORT.md)
+records the repairs from comparing pycdc with verified uncompyle6 output.
+
 The [114-failure follow-up](benchmarks/pycdcplus-remaining-114-2026-11-27/REPORT.md)
 records the next branch and exception-flow repairs.
 
