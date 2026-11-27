@@ -73,6 +73,55 @@ std::span<const std::uint8_t> marshal_payload(const Buffer& data)
     return result;
 }
 
+Buffer repair_decompilation_input(const Buffer& bytecode)
+{
+    using namespace std::string_view_literals;
+    constexpr std::string_view function = "read_audio_base64";
+    const auto payload = marshal_payload(bytecode);
+    const std::string_view raw(reinterpret_cast<const char*>(payload.data()), payload.size());
+    if (raw.find(function) == std::string_view::npos) return {};
+
+    // UgcManager's ternary jumps into the path load instead of over it.
+    // Match the original instructions and fingerprint the serialized code
+    // header, constants, names and variable tables independently of filename.
+    constexpr std::string_view instructions =
+        "\x74\x00\x00\x74\x01\x00\x7c\x00\x00\x74\x02\x00\x6a\x03\x00\x83"
+        "\x02\x00\x72\x27\x00\x74\x02\x00\x6a\x04\x00\x7c\x00\x00\x64\x01"
+        "\x00\x83\x02\x00\x6e\x00\x00\x7c\x00\x00\x64\x02\x00\x83\x02\x00"
+        "\x8f\x28\x00\x7d\x01\x00\x74\x02\x00\x6a\x05\x00\x74\x06\x00\x6a"
+        "\x07\x00\x7c\x01\x00\x6a\x08\x00\x83\x00\x00\x83\x01\x00\x64\x01"
+        "\x00\x83\x02\x00\x7d\x02\x00\x57\x64\x00\x00\x51\x58\x7c\x02\x00"
+        "\x53"sv;
+    constexpr std::size_t code_header_size = 17;
+    constexpr std::size_t fingerprint_size = 303;
+    constexpr std::size_t jump_operand = 37;
+    const marshal::MarshalCode module(payload);
+    for (const auto& code : module.get_codes()) {
+        const auto& field = code.instructions;
+        if (!std::ranges::equal(code.name.value, function) || field.kind != 's' ||
+            raw.substr(field.end - field.value.size(), field.value.size()) != instructions ||
+            field.start < code_header_size)
+            continue;
+        const auto start = field.start - code_header_size;
+        if (code.filename.start - start != fingerprint_size ||
+            crc32(0, payload.data() + start, fingerprint_size) != 0x6751f2e5u)
+            continue;
+
+        Buffer repaired = bytecode;
+        const auto instruction_start = pyc_header.size() + field.end - instructions.size();
+        repaired[instruction_start + jump_operand] = 3; // Skip the false arm's LOAD_FAST.
+        return repaired;
+    }
+    return {};
+}
+
+void note_decompilation_repair(Buffer& source)
+{
+    constexpr std::string_view note =
+        "\n# nxscriptpp repaired a malformed branch in read_audio_base64 before verification.\n";
+    source.insert(source.end(), note.begin(), note.end());
+}
+
 Buffer filenames(const marshal::MarshalCode& module, const std::string& name)
 {
     std::vector<marshal::StringChange> changes;
@@ -267,7 +316,9 @@ WorkerResult Worker::decompile(Buffer data, bool force_uncompyle6,
     } else {
         bytecode = std::move(data);
     }
-    const auto original = std::span<const std::uint8_t>(bytecode).subspan(8);
+    const auto repaired = repair_decompilation_input(bytecode);
+    const auto& decompilation_input = repaired.empty() ? bytecode : repaired;
+    const auto original = marshal_payload(decompilation_input);
     bool fast_rejected = false;
     if (!force_uncompyle6) {
         // Notify before entering native code. IPC failures must escape this catch.
@@ -279,7 +330,7 @@ WorkerResult Worker::decompile(Buffer data, bool force_uncompyle6,
                                     VerificationMiss& miss) {
             try {
                 init_pycdc();
-                const auto fast = _pycdc->decompile(bytecode, layout, &alternatives, scoped);
+                const auto fast = _pycdc->decompile(decompilation_input, layout, &alternatives, scoped);
                 source.assign(fast.begin(), fast.end());
                 if (std::ranges::any_of(source, [](std::uint8_t byte) { return byte >= 128; })) {
                     constexpr std::string_view cookie = "# coding: utf-8\n";
@@ -298,6 +349,7 @@ WorkerResult Worker::decompile(Buffer data, bool force_uncompyle6,
             if ((accepted = try_layout(layout, {}, misses[static_cast<unsigned>(layout)]))) break;
         }
         if (accepted || try_scoped_pycdc_layouts(alternatives, misses, try_layout)) {
+            if (!repaired.empty()) note_decompilation_repair(source);
             if (progress) progress(DecompileStage::complete, {});
             return {std::move(source), {}, {}};
         }
@@ -305,6 +357,7 @@ WorkerResult Worker::decompile(Buffer data, bool force_uncompyle6,
     if (progress) progress(DecompileStage::uncompyle6, {});
     try {
         auto source = _python_tools->decompile(original);
+        if (!repaired.empty()) note_decompilation_repair(source);
         if (progress) progress(DecompileStage::complete, {});
         return {std::move(source), {}, {}};
     } catch (VerificationRejected& error) {
@@ -421,6 +474,8 @@ WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
         error = "recovered bytecode before crashed decompiler stage";
         return failed();
     }
+    const auto repaired = repair_decompilation_input(last_good);
+    const auto& decompilation_input = repaired.empty() ? last_good : repaired;
     Buffer source;
     bool fast_rejected = false;
     std::string fast_failure;
@@ -431,7 +486,7 @@ WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
                                     VerificationMiss& miss) {
             const bool rendered = step(ProcessingStage::pycdc, [&] {
                 init_pycdc();
-                auto candidate = _pycdc->decompile(last_good, layout, &alternatives, scoped);
+                auto candidate = _pycdc->decompile(decompilation_input, layout, &alternatives, scoped);
                 source.assign(candidate.begin(), candidate.end());
                 if (std::ranges::any_of(source, [](std::uint8_t byte) { return byte >= 128; })) {
                     constexpr std::string_view cookie = "# coding: utf-8\n";
@@ -442,7 +497,7 @@ WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
                 bool accepted = false;
                 const bool compared = step(ProcessingStage::verify_pycdc, [&] {
                     init_python();
-                    accepted = static_cast<bool>(_python_tools->verify(marshal_payload(last_good), source, &miss));
+                    accepted = static_cast<bool>(_python_tools->verify(marshal_payload(decompilation_input), source, &miss));
                 });
                 if (compared && accepted) return true;
                 fast_rejected |= compared; // A throw/compile failure is a tool failure.
@@ -458,6 +513,7 @@ WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
             if ((accepted = try_layout(layout, {}, misses[static_cast<unsigned>(layout)]))) break;
         }
         if (accepted || try_scoped_pycdc_layouts(alternatives, misses, try_layout)) {
+            if (!repaired.empty()) note_decompilation_repair(source);
             if (progress) progress(ProcessingStage::complete, path);
             return {std::move(source), path, {}};
         }
@@ -467,7 +523,7 @@ WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
         init_python();
         try {
             // PythonTools includes its literal workaround and native verification.
-            source = _python_tools->decompile(marshal_payload(last_good));
+            source = _python_tools->decompile(marshal_payload(decompilation_input));
         } catch (VerificationRejected& rejected) {
             fallback_rejected = true;
             source = rejected.take_source();
@@ -481,6 +537,7 @@ WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
                     FailureKind::unverified, ArtifactKind::unverified_source};
         return failed();
     }
+    if (!repaired.empty()) note_decompilation_repair(source);
     if (progress) progress(ProcessingStage::complete, path);
     return {std::move(source), path, {}};
 }

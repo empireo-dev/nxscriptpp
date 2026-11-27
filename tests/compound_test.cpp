@@ -84,6 +84,45 @@ void check(const fs::path& root) {
     auto unpacked=worker.unpack(packed.data,"archive");
     require(!unpacked.error && unpacked.path==fs::path("archive/pkg/item.py") && matches(compiled.data,unpacked.data),"direct unpack path/logic");
     auto forced=worker.unpack(packed.data,{},true);require(!forced.error && matches(compiled.data,forced.data),"forced fallback unpack");
+
+    const auto audio_source = bytes(
+        "from __future__ import absolute_import, print_function\n"
+        "def read_audio_base64(path):\n"
+        "    with open(six.text_type(path, 'utf-8') if isinstance(path, six.binary_type) else path, 'rb') as f:\n"
+        "        audio_b64 = six.ensure_text(base64.b64encode(f.read()), 'utf-8')\n"
+        "    return audio_b64\n");
+    const auto audio = worker.compile(audio_source, "module/ugc/UgcManager.py");
+    const auto malformed_audio = [&] {
+        marshal::MarshalCode fixture(std::span(audio.data).subspan(8));
+        const auto field = fixture.get_codes().front().instructions;
+        Buffer instructions(field.value.begin(), field.value.end());
+        require(instructions.size() == 97 && instructions[36] == 110 && instructions[37] == 3,
+                "audio fixture lacks the expected ternary jump");
+        instructions[37] = 0;
+        const auto payload = fixture.replace_strings({{field, std::move(instructions)}});
+        Buffer pyc(audio.data.begin(), audio.data.begin() + 8);
+        pyc.insert(pyc.end(), payload.begin(), payload.end());
+        return pyc;
+    }();
+    require(!matches(malformed_audio, audio_source), "verifier accepted the malformed input as equivalent");
+    const auto has_repair_note = [](const Buffer& source) {
+        return std::string(source.begin(), source.end()).find("repaired a malformed branch") != std::string::npos;
+    };
+    auto repaired = worker.decompile(malformed_audio);
+    require(!repaired.error && has_repair_note(repaired.data) && matches(audio.data, repaired.data),
+            "standalone decompile failed to repair the known audio branch");
+    auto clean_audio = worker.decompile(audio.data);
+    require(!clean_audio.error && !has_repair_note(clean_audio.data), "repair marked already-valid input");
+    auto audio_obfuscated = worker.obfuscate(malformed_audio);
+    require(!audio_obfuscated.error, "obfuscating malformed audio fixture");
+    auto audio_restored = worker.deobfuscate(audio_obfuscated.data);
+    require(!audio_restored.error && audio_restored.data == malformed_audio, "raw bytecode round trip applied the repair");
+    auto audio_encrypted = worker.encrypt(audio_obfuscated.data, "module/ugc/UgcManager.py");
+    require(!audio_encrypted.error, "encrypting malformed audio fixture");
+    repaired = worker.unpack(audio_encrypted.data);
+    require(!repaired.error && has_repair_note(repaired.data) && matches(audio.data, repaired.data),
+            "unpack failed to repair the known audio branch");
+
     auto stopped=worker.pack(source,"pkg/item.py",{}, {},ProcessingStage::obfuscate);
     require(stopped.error && stopped.artifact==ArtifactKind::intermediate && matches(stopped.data,source),"compile checkpoint recovery");
     auto badpath=worker.pack(source,"pkg/item.py",fs::path("../escape.py"));

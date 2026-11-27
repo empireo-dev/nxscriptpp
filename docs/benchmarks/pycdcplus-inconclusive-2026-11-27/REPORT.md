@@ -38,3 +38,6 @@ The generated `can_invite` and `real_reward_panel` functions also matched
 the original truth-test counts and decisions when tested with an object
 whose truth value changes between calls. All 7,894 previously passing
 scripts in the regression sample and all 12 project tests passed.
+
+The [final input repair](../ugc-manager-recovery-2026-11-27/REPORT.md)
+covers `UgcManager.pyc` and the replay of all 13 outstanding scripts.
