@@ -1,5 +1,8 @@
 # pycdc patch log
 
+The [114-failure follow-up](benchmarks/pycdcplus-remaining-114-2026-11-27/REPORT.md)
+records the next branch and exception-flow repairs.
+
 The [269-failure follow-up](benchmarks/pycdcplus-goal-zero-2026-11-27/REPORT.md)
 records the exception, loop, closure and renderer fixes from this pass.
 
