@@ -104,7 +104,8 @@ std::vector<std::uint8_t> PythonTools::compile(std::span<const std::uint8_t> sou
     return bytes(result.get());
 }
 
-VerificationResult PythonTools::verify(std::span<const std::uint8_t> original, std::span<const std::uint8_t> source)
+VerificationResult PythonTools::verify(std::span<const std::uint8_t> original, std::span<const std::uint8_t> source,
+                                      VerificationMiss* miss)
 {
     auto left = load(original);
     auto* code = reinterpret_cast<PyCodeObject*>(left.get());
@@ -112,7 +113,7 @@ VerificationResult PythonTools::verify(std::span<const std::uint8_t> original, s
     if (!filename) python_error("reading verification filename");
     const auto rebuilt = compile(source, filename);
     auto right = load(rebuilt);
-    return verify_code_objects(left.get(), right.get());
+    return verify_code_objects(left.get(), right.get(), miss);
 }
 
 std::vector<std::uint8_t> PythonTools::decompile(std::span<const std::uint8_t> original)

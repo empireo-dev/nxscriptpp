@@ -21,6 +21,29 @@ void check(nxscriptpp::PythonTools& python, nxscriptpp::Pycdc& pycdc,
     if (!result) throw std::runtime_error(name + ": " + result.reason + "\n" + recovered);
     ++tested;
 }
+
+void check_scoped_selection()
+{
+    using namespace nxscriptpp;
+    PycdcAlternatives alternatives;
+    alternatives.folded = true;
+    PycdcLayoutMisses misses;
+    misses[1] = {5, 3, "first"};
+    const bool accepted = try_scoped_pycdc_layouts(alternatives, misses,
+        [](PycdcLayout base, std::span<const PycdcScopeLayout> scopes, VerificationMiss& rejected) {
+            if (base != PycdcLayout::folded || scopes.empty() || scopes.front().first_line != 5 ||
+                scopes.front().layout != PycdcLayout::structured)
+                throw std::runtime_error("Unexpected scoped layout for first function");
+            if (scopes.size() == 1) {
+                rejected = {9, 3, "second"};
+                return false;
+            }
+            return scopes.back().first_line == 9 &&
+                scopes.back().layout == PycdcLayout::structured;
+        });
+    if (!accepted)
+        throw std::runtime_error("A compiling layout did not reuse alternatives from a syntax error");
+}
 } // namespace
 
 int main()
@@ -30,6 +53,7 @@ int main()
     Py_InitializeEx(0);
     int status = 0;
     try {
+        check_scoped_selection();
         nxscriptpp::PythonTools python;
         nxscriptpp::Pycdc pycdc;
         for (const auto* expression : {
@@ -928,6 +952,43 @@ setting=1/2
         except KeyError: b()
         b(1)
     finally: c()
+)PY");
+        check(python, pycdc, "finally after a complete try-else", R"PY(def f(read, update, done):
+    try:
+        update()
+        try:
+            value = read()
+        except ValueError:
+            value = 0
+        else:
+            value = update(value)
+    finally:
+        done()
+    return value
+)PY");
+        check(python, pycdc, "with inside a handler before a bare raise", R"PY(def f(start, lock, clean, done):
+    try:
+        start()
+    except ValueError:
+        with lock:
+            clean()
+        raise
+    done()
+)PY");
+        check(python, pycdc, "cell variables in an optimized-away closure", R"PY(def f(value, show):
+    if 0:
+        x = y = None
+        lambda: (x, y, value)
+    show(value)
+)PY");
+        check(python, pycdc, "unreachable statements inside an else suite", R"PY(def f(flag, work):
+    if flag:
+        work(1)
+    else:
+        work(2)
+        return
+        work(3)
+    work(4)
 )PY");
         check(python, pycdc, "decision tree repeated default", R"PY(def f(a,b,c,d,e,g):
     if a():

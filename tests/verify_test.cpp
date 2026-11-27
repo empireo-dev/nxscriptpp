@@ -471,6 +471,35 @@ void test_constant_tuples()
     reject(clone(base.get(), deep, pool.get()).get(), single_folded.get());
 }
 
+void test_constant_membership()
+{
+    const auto base = module({100, 0, 0, 83});
+    const auto one = checked(PyInt_FromLong(1)), two = checked(PyInt_FromLong(2));
+    const auto tuple = checked(PyTuple_Pack(2, one.get(), two.get()));
+    const auto pool = checked(PyTuple_Pack(3, tuple.get(), one.get(), two.get()));
+    for (const std::uint8_t operation : {6, 7}) {
+        const auto expanded = clone(base.get(), {100, 1, 0, 100, 1, 0, 100, 2, 0, 103, 2, 0,
+            107, operation, 0, 83}, pool.get());
+        const auto folded = clone(base.get(), {100, 1, 0, 100, 0, 0, 107, operation, 0, 83}, pool.get());
+        expect(expanded.get(), folded.get(), Stage::normalized);
+        const auto swapped = clone(base.get(), {100, 1, 0, 100, 2, 0, 100, 1, 0, 103, 2, 0,
+            107, operation, 0, 83}, pool.get());
+        reject(swapped.get(), folded.get());
+    }
+    const auto compare = [&](std::uint8_t container) {
+        return clone(base.get(), {100, 1, 0, 100, 1, 0, 100, 2, 0, container, 2, 0, 107, 2, 0, 83},
+            pool.get());
+    };
+    reject(compare(103).get(), compare(102).get());
+
+    // A jump into the expression can supply a different container.
+    const auto jumped_list = clone(base.get(), {100, 1, 0, 114, 18, 0, 100, 1, 0,
+        100, 1, 0, 100, 2, 0, 103, 2, 0, 107, 6, 0, 83}, pool.get());
+    const auto jumped_tuple = clone(base.get(), {100, 1, 0, 114, 12, 0, 100, 1, 0,
+        100, 0, 0, 107, 6, 0, 83}, pool.get());
+    reject(jumped_list.get(), jumped_tuple.get());
+}
+
 void test_limits_and_errors()
 {
     const auto original = module({100, 0, 0, 83});
@@ -530,7 +559,8 @@ int main()
     Py_InitializeEx(0);
     int status = 0;
     try {
-        test_constant_tuples(); test_closure_bindings(); test_local(); test_local_transfers(); test_graph(); test_unsupported_and_nested(); test_limits_and_errors();
+        test_constant_tuples(); test_constant_membership(); test_closure_bindings();
+        test_local(); test_local_transfers(); test_graph(); test_unsupported_and_nested(); test_limits_and_errors();
         std::cout << "Staged native verifier checks passed\n";
     } catch (const std::exception& error) { std::cerr << error.what() << '\n'; status = 1; }
     Py_Finalize();

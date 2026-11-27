@@ -75,7 +75,7 @@ def build_probe(build, work):
     source = (ROOT/'worker/tools/python_tools.cpp').read_text()
     source = replace_once(source, '#include "python_tools.h"',
         '#include "python_tools.h"\n#include <cstdio>\nextern unsigned long long audit_job_id;\nvoid audit_error(const char*, const char*);\n[[noreturn]] void audit_memory_failure() noexcept;')
-    source = replace_once(source, '    return verify_code_objects(left.get(), right.get());', '''    const auto result = verify_code_objects(left.get(), right.get());
+    source = replace_once(source, '    return verify_code_objects(left.get(), right.get(), miss);', '''    const auto result = verify_code_objects(left.get(), right.get(), miss);
     std::fprintf(stderr, "AUDIT VERIFY %llu %d %d\\n", audit_job_id, int(result.status), int(result.stage));
     audit_error("VERIFY_REASON", result.reason);
     return result;''')
@@ -109,8 +109,8 @@ static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND")
     worker_end = source.index('WorkerResult Worker::compile(', worker_begin)
     worker_prefix, worker_suffix = source[:worker_begin], source[worker_end:]
     source = source[worker_begin:worker_end]
-    source = replace_once(source, '                if (_python_tools->verify(original, source))',
-        '                audit_candidate(source.data(), source.size());\n                if (_python_tools->verify(original, source))')
+    source = replace_once(source, '                if (_python_tools->verify(original, source, &miss))',
+        '                audit_candidate(source.data(), source.size());\n                if (_python_tools->verify(original, source, &miss))')
     source = replace_once(source, '    if (!force_uncompyle6) {',
         '    if (!force_uncompyle6 && audit_backend != "uncompyle6") {')
     source = replace_once(source, '''            } catch (const std::exception&) {
@@ -198,8 +198,9 @@ static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND")
 
 def child_limits(memory_mib):
     def apply():
-        limit = memory_mib * 1024 * 1024
-        resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+        if memory_mib:
+            limit = memory_mib * 1024 * 1024
+            resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     return apply
 
@@ -311,7 +312,7 @@ def execute(args, work):
                            if identity is not None and process_identity(pid) == identity}
                     total_rss = sum(rss.values())
                     peak_rss_mib = max(peak_rss_mib, total_rss)
-                    if total_rss > args.total_memory_mib and active:
+                    if args.total_memory_mib and total_rss > args.total_memory_mib and active:
                         job, state = max(active.items(), key=lambda item: rss.get(item[1]['pid'], 0))
                         if process_identity(state['pid']) == state['identity']:
                             event = dict(job=job, pid=state['pid'], stage=state['stage'],
@@ -535,8 +536,8 @@ def main():
     p.add_argument('--backend', choices=['pipeline', 'pycdc', 'uncompyle6'], default='pipeline')
     p.add_argument('--workers', type=int, default=2)
     p.add_argument('--recycle-after', type=int, default=32, help='audit-only worker recycling; 0 disables')
-    p.add_argument('--memory-mib', type=int, default=768, help='inherited per-process address-space limit')
-    p.add_argument('--total-memory-mib', type=int, default=1536, help='group RSS watchdog limit')
+    p.add_argument('--memory-mib', type=int, default=768, help='inherited per-process address-space limit; 0 disables')
+    p.add_argument('--total-memory-mib', type=int, default=1536, help='group RSS watchdog limit; 0 disables')
     p.add_argument('--save-candidates', action='store_true', help='retain pycdc source candidates for diagnosis')
     p.add_argument('--stage-timeout', type=float, default=300, help='audit watchdog per stage; 0 disables')
     p.set_defaults(action=run)
@@ -545,8 +546,9 @@ def main():
     p.add_argument('--summary-only', action='store_true', help='skip preparing failure-set manifests')
     p.set_defaults(action=lambda args: collect(args.work_dir.resolve(), args.summary_only))
     args = parser.parse_args()
-    if getattr(args, 'workers', 1) < 1 or getattr(args, 'stage_timeout', 0) < 0 or getattr(args, 'memory_mib', 1) < 1 or getattr(args, 'total_memory_mib', 1) < 1:
-        parser.error('workers must be positive and timeout nonnegative')
+    if getattr(args, 'workers', 1) < 1 or any(
+            getattr(args, name, 0) < 0 for name in ('stage_timeout', 'memory_mib', 'total_memory_mib')):
+        parser.error('workers must be positive and timeout and memory limits nonnegative')
     args.action(args)
 
 

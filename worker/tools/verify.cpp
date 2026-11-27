@@ -50,7 +50,14 @@ struct Program {
     std::vector<Instruction> instructions;
     bool graph_supported = true;
     bool has_loop_blocks = false;
+    bool has_captures = false;
+    bool has_literal_build = false;
 };
+
+bool membership_test(const Instruction& instruction)
+{
+    return instruction.opcode == 107 && (instruction.argument == 6 || instruction.argument == 7);
+}
 
 Program decode(PyCodeObject* code)
 {
@@ -103,6 +110,10 @@ Program decode(PyCodeObject* code)
             result.graph_supported = false;
         if (op == 80 || op == 87 || op == 119 || op == 120)
             result.has_loop_blocks = true;
+        if (op == 134) result.has_captures = true; // MAKE_CLOSURE
+        if (op == 102 || (membership_test(instruction) && !result.instructions.empty() &&
+            result.instructions.back().opcode == 103))
+            result.has_literal_build = true;
         result.instructions.push_back(instruction);
     }
     boundaries.push_back(size);
@@ -291,6 +302,7 @@ View normalize(const Program& code, bool all_transfers, bool ordered)
 
 class Comparison {
 public:
+    explicit Comparison(VerificationMiss* miss) : _miss(miss) {}
     Result code(PyCodeObject* left, PyCodeObject* right);
 
 private:
@@ -311,6 +323,7 @@ private:
     std::vector<std::unique_ptr<PyObject, Release>> _tuple_constants;
     unsigned _depth = 0;
     std::size_t _remaining_work = slow_work_budget;
+    VerificationMiss* _miss;
 };
 
 Result same(Stage stage) { return {Status::same, stage, "matched supported operations and control flow"}; }
@@ -412,7 +425,11 @@ bool Comparison::normalize_tuples(Program& code)
             stack.push_back({i, instruction.value, {}});
             continue;
         }
-        if (instruction.opcode != 102 || instruction.argument > stack.size()) {
+        const bool membership_list = instruction.opcode == 103 && i + 1 < size &&
+            !targeted[i + 1] && membership_test(code.instructions[i + 1]);
+        // CPython 2.7 can fold a constant list consumed by IN or NOT IN
+        // into a tuple. Both containers test the same items in order.
+        if ((instruction.opcode != 102 && !membership_list) || instruction.argument > stack.size()) {
             stack.clear();
             continue;
         }
@@ -666,7 +683,15 @@ Result Comparison::code(PyCodeObject* left, PyCodeObject* right)
     const auto& b = program(right);
     // A pending entry also prevents recursive constant/code cycles from succeeding.
     _comparisons.emplace(pair, Result{Status::inconclusive, Stage::exact, "recursive code constants"});
-    const auto finish = [&](Result result) { _comparisons[pair] = result; return result; };
+    const auto finish = [&](Result result) {
+        _comparisons[pair] = result;
+        if (!result && _miss && PyString_CheckExact(left->co_name) &&
+            (_depth > _miss->depth || (_depth == _miss->depth && left->co_firstlineno > _miss->first_line))) {
+            *_miss = {left->co_firstlineno, _depth,
+                std::string(PyString_AS_STRING(left->co_name), PyString_GET_SIZE(left->co_name))};
+        }
+        return result;
+    };
     if (left->co_argcount != right->co_argcount || left->co_nlocals != right->co_nlocals || left->co_flags != right->co_flags)
         return finish({Status::different, Stage::exact, "code argument/local layout or flags differ"});
     Stage metadata_stage = Stage::exact;
@@ -702,21 +727,19 @@ Result Comparison::code(PyCodeObject* left, PyCodeObject* right)
     auto result = ordered(a, b);
     // A nested normalized comparison cannot certify its parent's capture tuple
     // in isolation. Even if the raw parent loads match, check their associations.
-    if (result && result.stage == Stage::exact && metadata_stage == Stage::exact) return finish(result);
+    if (result && metadata_stage == Stage::exact &&
+        (result.stage == Stage::exact || (!a.has_captures && !b.has_captures)))
+        return finish(result);
     if (a.instructions.size() > max_slow_instructions || b.instructions.size() > max_slow_instructions ||
         !spend(a.instructions.size() + b.instructions.size()))
         return finish({Status::inconclusive, Stage::normalized, "slow verification size/work limit reached"});
     std::optional<Program> closure_a, closure_b;
     const auto normalized_view = [this](const Program& source, std::optional<Program>& storage) -> const Program* {
-        const auto has = [&](unsigned opcode) {
-            return std::any_of(source.instructions.begin(), source.instructions.end(),
-                [opcode](const auto& instruction) { return instruction.opcode == opcode; });
-        };
-        const bool closures = has(134), tuples = has(102);
-        if (!closures && !tuples) return &source;
+        const bool closures = source.has_captures;
+        if (!closures && !source.has_literal_build) return &source;
         storage = source;
         if (closures && !normalize_closures(*storage)) return nullptr;
-        if (tuples && !normalize_tuples(*storage)) return nullptr;
+        if (source.has_literal_build && !normalize_tuples(*storage)) return nullptr;
         return &*storage;
     };
     const auto* ca = normalized_view(a, closure_a);
@@ -777,11 +800,14 @@ Result Comparison::code(PyCodeObject* left, PyCodeObject* right)
 }
 } // namespace
 
-VerificationResult verify_code_objects(PyObject* original, PyObject* rebuilt)
+VerificationResult verify_code_objects(PyObject* original, PyObject* rebuilt, VerificationMiss* miss)
 {
     if (!original || !rebuilt || !PyCode_Check(original) || !PyCode_Check(rebuilt))
         throw std::invalid_argument("verification requires two code objects");
-    Comparison comparison;
-    return comparison.code(reinterpret_cast<PyCodeObject*>(original), reinterpret_cast<PyCodeObject*>(rebuilt));
+    if (miss) *miss = {};
+    Comparison comparison(miss);
+    auto result = comparison.code(reinterpret_cast<PyCodeObject*>(original), reinterpret_cast<PyCodeObject*>(rebuilt));
+    if (result && miss) *miss = {};
+    return result;
 }
 } // namespace nxscriptpp

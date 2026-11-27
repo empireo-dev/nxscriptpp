@@ -272,30 +272,34 @@ WorkerResult Worker::decompile(Buffer data, bool force_uncompyle6,
     if (!force_uncompyle6) {
         // Notify before entering native code. IPC failures must escape this catch.
         if (progress) progress(DecompileStage::pycdc, {});
-        std::optional<Buffer> accepted;
+        Buffer source;
         PycdcAlternatives alternatives;
-        for (const auto layout : pycdc_layouts) {
-            if (!alternatives.allows(layout)) continue;
+        PycdcLayoutMisses misses;
+        const auto try_layout = [&](PycdcLayout layout, std::span<const PycdcScopeLayout> scoped,
+                                    VerificationMiss& miss) {
             try {
                 init_pycdc();
-                const auto fast = _pycdc->decompile(bytecode, layout, &alternatives);
-                Buffer source(fast.begin(), fast.end());
+                const auto fast = _pycdc->decompile(bytecode, layout, &alternatives, scoped);
+                source.assign(fast.begin(), fast.end());
                 if (std::ranges::any_of(source, [](std::uint8_t byte) { return byte >= 128; })) {
                     constexpr std::string_view cookie = "# coding: utf-8\n";
                     source.insert(source.begin(), cookie.begin(), cookie.end());
                 }
-                if (_python_tools->verify(original, source)) {
-                    accepted = std::move(source);
-                    break;
-                }
+                if (_python_tools->verify(original, source, &miss)) return true;
                 fast_rejected = true;
             } catch (const std::exception&) {
                 // Invalid output can still have a verified alternate layout.
             }
+            return false;
+        };
+        bool accepted = false;
+        for (const auto layout : pycdc_layouts) {
+            if (!alternatives.allows(layout)) continue;
+            if ((accepted = try_layout(layout, {}, misses[static_cast<unsigned>(layout)]))) break;
         }
-        if (accepted) {
+        if (accepted || try_scoped_pycdc_layouts(alternatives, misses, try_layout)) {
             if (progress) progress(DecompileStage::complete, {});
-            return {std::move(*accepted), {}, {}};
+            return {std::move(source), {}, {}};
         }
     }
     if (progress) progress(DecompileStage::uncompyle6, {});
@@ -422,11 +426,12 @@ WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
     std::string fast_failure;
     if (!force_uncompyle6) {
         PycdcAlternatives alternatives;
-        for (const auto layout : pycdc_layouts) {
-            if (!alternatives.allows(layout)) continue;
+        PycdcLayoutMisses misses;
+        const auto try_layout = [&](PycdcLayout layout, std::span<const PycdcScopeLayout> scoped,
+                                    VerificationMiss& miss) {
             const bool rendered = step(ProcessingStage::pycdc, [&] {
                 init_pycdc();
-                auto candidate = _pycdc->decompile(last_good, layout, &alternatives);
+                auto candidate = _pycdc->decompile(last_good, layout, &alternatives, scoped);
                 source.assign(candidate.begin(), candidate.end());
                 if (std::ranges::any_of(source, [](std::uint8_t byte) { return byte >= 128; })) {
                     constexpr std::string_view cookie = "# coding: utf-8\n";
@@ -437,17 +442,24 @@ WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
                 bool accepted = false;
                 const bool compared = step(ProcessingStage::verify_pycdc, [&] {
                     init_python();
-                    accepted = static_cast<bool>(_python_tools->verify(marshal_payload(last_good), source));
+                    accepted = static_cast<bool>(_python_tools->verify(marshal_payload(last_good), source, &miss));
                 });
-                if (compared && accepted) {
-                    if (progress) progress(ProcessingStage::complete, path);
-                    return {std::move(source), path, {}};
-                }
+                if (compared && accepted) return true;
                 fast_rejected |= compared; // A throw/compile failure is a tool failure.
                 if (!compared) fast_failure = error;
             } else {
                 fast_failure = error;
             }
+            return false;
+        };
+        bool accepted = false;
+        for (const auto layout : pycdc_layouts) {
+            if (!alternatives.allows(layout)) continue;
+            if ((accepted = try_layout(layout, {}, misses[static_cast<unsigned>(layout)]))) break;
+        }
+        if (accepted || try_scoped_pycdc_layouts(alternatives, misses, try_layout)) {
+            if (progress) progress(ProcessingStage::complete, path);
+            return {std::move(source), path, {}};
         }
     }
     bool fallback_rejected = false;
