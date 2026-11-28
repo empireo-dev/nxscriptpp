@@ -110,6 +110,16 @@ if(NXSCRIPTPP_BUILD_TESTS)
     target_include_directories(python_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_link_libraries(python_tests PRIVATE Python273::Python ZLIB::ZLIBSTATIC)
     add_test(NAME python_tools COMMAND python_tests)
+    add_executable(verify_candidate EXCLUDE_FROM_ALL
+        tools/verify_candidate.cpp
+        src/worker/tools/verify.cpp
+        src/worker/tools/literal_compaction.cpp
+        src/worker/tools/python_tools.cpp
+        src/worker/tools/marshal.cpp
+    )
+    target_compile_features(verify_candidate PRIVATE cxx_std_23)
+    target_include_directories(verify_candidate PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(verify_candidate PRIVATE Python273::Python ZLIB::ZLIBSTATIC)
     add_executable(exception_tests tests/exception_test.cpp
         src/worker/tools/python_tools.cpp src/worker/tools/verify.cpp
         src/worker/tools/literal_compaction.cpp src/worker/tools/marshal.cpp)

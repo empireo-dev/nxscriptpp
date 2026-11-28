@@ -1,5 +1,42 @@
 # Failure-focused decompilation audits
 
+## Check one candidate on Windows or Linux
+
+Build the optional `verify_candidate` target with `NXSCRIPTPP_BUILD_TESTS=ON`.
+For example, in a Windows x64 Visual Studio developer shell:
+
+```powershell
+cmake --preset build-win -DNXSCRIPTPP_BUILD_TESTS=ON
+cmake --build --preset build-win --target verify_candidate
+.\out\bin-win\tests\verify_candidate.exe original.pyc candidate.py
+```
+
+On Linux use the `build` preset and `./out/bin/tests/verify_candidate`.
+Pass a stock, deobfuscated Python 2.7 `.pyc` and one `.py` candidate. The
+tool compiles the candidate with the embedded CPython 2.7.3 runtime and prints
+the production verifier's status, tier, reason, and best available failing
+code scope. Exit codes are `0` for a verified match, `1` for `different` or
+`inconclusive`, and `2` for usage, read, bytecode, or compilation errors.
+The tool compares the original as supplied. The worker's narrowly matched
+input repair and its decompiler retries take place in the full pipeline.
+
+For a direct look at the fork's output, build its standalone tools with Ninja
+from the same developer shell and use their output-file options.
+
+```powershell
+cmake -S ../pycdcplus -B out/pycdcplus-probe -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build out/pycdcplus-probe --parallel 4
+.\out\pycdcplus-probe\pycdas.exe --pycode-extra -o original.dis original.pyc
+.\out\pycdcplus-probe\pycdc.exe -o candidate.py original.pyc
+```
+
+Add `-DENABLE_BLOCK_DEBUG=ON -DENABLE_STACK_DEBUG=ON` at configure time for a
+parser trace. If the default standalone output contains non-ASCII source and
+has no encoding declaration, add the UTF-8 declaration the worker normally
+adds before verification. The worker can also try alternate render layouts.
+
+## Linux corpus audits
+
 Run from the repository root after building with CMake. These Linux developer
 tools compile a diagnostic executable from the project's existing objects and
 copies of the driver sources. They do not edit production sources or execute
