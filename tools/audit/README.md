@@ -10,7 +10,6 @@ the inspected game scripts. Verification rules stay unchanged.
 ```sh
 python3 tools/audit_decompilation.py sample \
   --corpus /path/to/unpacked/script/_unnamed --count 10000 \
-  --include docs/benchmarks/verification-1000-2026-11-24/manifest.json \
   --output out/build/audits/sample.json
 python3 tools/audit_decompilation.py run \
   --manifest out/build/audits/sample.json --work-dir out/build/audits/baseline
@@ -121,20 +120,15 @@ After committing the fork changes, run
 `python3 tools/update_pycdcplus.py --source /path/to/pycdcplus --revision HEAD`
 to refresh nxscriptpp's bundled source archive and pin. Configure with
 `-DNXSCRIPTPP_PYCDCPLUS_SOURCE_DIR=` to return to the bundled version.
-Historical audit snapshots describe the old CMake patch pipeline; new builds
-apply no source transformations. Benchmark drivers and native verification stay
-in nxscriptpp.
 
+## Checking for regressions
 
-## Required good-file regression set
+Compare the candidate and baseline using the same input manifest. Include
+files the baseline already verifies to detect regressions. Use
+`--backend pycdc` to compare the primary decompiler independently of fallback.
 
-Every pycdcplus patch must also retain all 3,500 successes in
-`docs/benchmarks/pycdc-regression-3500-2026-11-25/manifest.json`.
-The fixed selection, verified baseline and rerun command are documented in that
-directory. Run with `--backend pycdc` so fallback cannot hide a fast-path regression.
-
-For memory containment on this Linux host, run builds/audits in their own transient
-systemd scope as well as using the audit's worker limits, for example:
+On Linux with systemd, use a transient scope to apply a memory limit to the
+whole process group, including the compiler:
 
 ```sh
 systemd-run --user --scope --collect \

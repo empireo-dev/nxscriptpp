@@ -37,7 +37,7 @@ reaches the same target as the successful try's jump. That address is a shared
 continuation, so the existing try/except + following-statements grammar must be
 used instead. Genuine success-only else clauses remain available. This changes
 AST selection rather than rewriting source indentation. Original parser checks
-and native verification remain in force. See docs/uncompyle6_patches.md.
+and native verification remain in force. See docs/design/decompilation.md.
 
 The integration reads code_deparse's complete output stream. The convenience
 API deparse_code2str returns only the body text and drops the separately emitted

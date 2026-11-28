@@ -1,8 +1,0 @@
-{
-  "worker/worker.cpp": "6a3605a3e2622311bcbe9a963d2e2ed23d842bb67783d568c8c2ecd73d4fa7aa",
-  "worker/tools/verify.cpp": "65a971e5cdacb3431efc0a7383ea54cb680fb5563301b30e81af0c279e681d1d",
-  "worker/tools/python_tools.cpp": "7a9b6ceda46b53a1b1a1a0e124b90790765429d2460069c3eb977816e026e152",
-  "worker/tools/opcode.cpp": "825c854d6762c4a84875b10b2cec30f089fbcc8626fa098c0f4454168aa4fda7",
-  "worker/tools/pycdc.cpp": "ae5d01fd06e9ddab9b38ce09ec4a99410926234f640550f8f6e258a171dd0cfc",
-  "keys.h": "03cca43c1cce415e864d21525e5e9ce5f46a118c4d64102057e48c2303eb9fb6"
-}

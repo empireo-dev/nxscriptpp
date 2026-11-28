@@ -1,6 +1,0 @@
-{
-  "worker/tools/verify.cpp": "5c51a06ba4898b241afb745ad9c410874b4dbaf57f31b976d121f90361dd2823",
-  "third_party/pycdc/closure_patches.cmake": "3da156658057be11d2e42344a841e40303524745764ab9f587c12495772aacb8",
-  "third_party/pycdc/return_patches.cmake": "dd26ca7b677a0475b35a21f98577d27ad22f512bf6c61c05ae551ad66e7419e5",
-  "third_party/pycdc/import_patches.cmake": "4eeba8d346532a52b0c4c080161ca2db3627ed2b139ef9cba05493f2a7a8f4a5"
-}

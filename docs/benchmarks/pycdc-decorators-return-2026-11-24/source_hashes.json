@@ -1,6 +1,0 @@
-{
-  "third_party/pycdc/decorator_patches.cmake": "09eda2f6cfaec4d0f0b5fb9d442ba57e87cbd69e08e7d8d4629d7c9f4fdbe52f",
-  "third_party/pycdc/return_patches.cmake": "dd26ca7b677a0475b35a21f98577d27ad22f512bf6c61c05ae551ad66e7419e5",
-  "worker/tools/verify.cpp": "5c51a06ba4898b241afb745ad9c410874b4dbaf57f31b976d121f90361dd2823",
-  "worker/worker.cpp": "09b6fda6e49e8f9414e91ed3648d0d3f17046f456780918b37b99e69f9f38627"
-}
