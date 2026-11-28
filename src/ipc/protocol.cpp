@@ -142,6 +142,11 @@ Buffer encode_result_frame(const ResultWire& result)
     writer.path(result.output_path);
     writer.path(result.artifact_path);
     writer.integer(result.skipped, 1);
+    writer.integer(result.decompilation.has_value(), 1);
+    if (result.decompilation) {
+        writer.integer(static_cast<std::uint8_t>(result.decompilation->backend), 1);
+        writer.integer(static_cast<std::uint8_t>(result.decompilation->tier), 1);
+    }
     return writer.finish();
 }
 
@@ -243,6 +248,14 @@ ResultWire decode_result(std::span<const std::uint8_t> payload)
     result.output_path = reader.path();
     result.artifact_path = reader.path();
     result.skipped = reader.boolean();
+    if (reader.boolean()) {
+        const auto backend = reader.integer(1), tier = reader.integer(1);
+        if (backend > static_cast<std::uint8_t>(Decompiler::uncompyle6) ||
+            tier > static_cast<std::uint8_t>(VerificationStage::control_flow))
+            throw std::runtime_error("invalid decompilation result");
+        result.decompilation = Decompilation{static_cast<Decompiler>(backend),
+                                             static_cast<VerificationStage>(tier)};
+    }
     reader.finish();
     return result;
 }

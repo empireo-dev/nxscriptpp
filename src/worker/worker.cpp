@@ -329,6 +329,7 @@ WorkerResult Worker::decompile(Buffer data, bool force_uncompyle6,
     const auto& decompilation_input = repaired.empty() ? bytecode : repaired;
     const auto original = marshal_payload(decompilation_input);
     bool fast_rejected = false;
+    VerificationStage tier{};
     if (!force_uncompyle6) {
         // Notify before entering native code. IPC failures must escape this catch.
         if (progress) progress(DecompileStage::pycdc, {});
@@ -345,7 +346,11 @@ WorkerResult Worker::decompile(Buffer data, bool force_uncompyle6,
                     constexpr std::string_view cookie = "# coding: utf-8\n";
                     source.insert(source.begin(), cookie.begin(), cookie.end());
                 }
-                if (_python_tools->verify(original, source, &miss)) return true;
+                const auto verification = _python_tools->verify(original, source, &miss);
+                if (verification) {
+                    tier = verification.stage;
+                    return true;
+                }
                 fast_rejected = true;
             } catch (const std::exception&) {
                 // Invalid output can still have a verified alternate layout.
@@ -360,15 +365,15 @@ WorkerResult Worker::decompile(Buffer data, bool force_uncompyle6,
         if (accepted || try_scoped_pycdc_layouts(alternatives, misses, try_layout)) {
             if (!repaired.empty()) note_decompilation_repair(source);
             if (progress) progress(DecompileStage::complete, {});
-            return {std::move(source), {}, {}};
+            return {.data = std::move(source), .decompilation = Decompilation{Decompiler::pycdc, tier}};
         }
     }
     if (progress) progress(DecompileStage::uncompyle6, {});
     try {
-        auto source = _python_tools->decompile(original);
+        auto source = _python_tools->decompile(original, &tier);
         if (!repaired.empty()) note_decompilation_repair(source);
         if (progress) progress(DecompileStage::complete, {});
-        return {std::move(source), {}, {}};
+        return {.data = std::move(source), .decompilation = Decompilation{Decompiler::uncompyle6, tier}};
     } catch (VerificationRejected& error) {
         if (!fast_rejected) throw;
         return {error.take_source(), {}, error.what(), ProcessingStage::verify_uncompyle6,
@@ -486,6 +491,7 @@ WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
     const auto repaired = repair_decompilation_input(last_good);
     const auto& decompilation_input = repaired.empty() ? last_good : repaired;
     Buffer source;
+    VerificationStage tier{};
     bool fast_rejected = false;
     std::string fast_failure;
     if (!force_uncompyle6) {
@@ -506,7 +512,9 @@ WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
                 bool accepted = false;
                 const bool compared = step(ProcessingStage::verify_pycdc, [&] {
                     init_python();
-                    accepted = static_cast<bool>(_python_tools->verify(marshal_payload(decompilation_input), source, &miss));
+                    const auto verification = _python_tools->verify(marshal_payload(decompilation_input), source, &miss);
+                    accepted = static_cast<bool>(verification);
+                    if (accepted) tier = verification.stage;
                 });
                 if (compared && accepted) return true;
                 fast_rejected |= compared; // A throw/compile failure is a tool failure.
@@ -524,7 +532,8 @@ WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
         if (accepted || try_scoped_pycdc_layouts(alternatives, misses, try_layout)) {
             if (!repaired.empty()) note_decompilation_repair(source);
             if (progress) progress(ProcessingStage::complete, path);
-            return {std::move(source), path, {}};
+            return {.data = std::move(source), .path = path,
+                    .decompilation = Decompilation{Decompiler::pycdc, tier}};
         }
     }
     bool fallback_rejected = false;
@@ -532,7 +541,7 @@ WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
         init_python();
         try {
             // PythonTools includes its literal workaround and native verification.
-            source = _python_tools->decompile(marshal_payload(decompilation_input));
+            source = _python_tools->decompile(marshal_payload(decompilation_input), &tier);
         } catch (VerificationRejected& rejected) {
             fallback_rejected = true;
             source = rejected.take_source();
@@ -548,7 +557,8 @@ WorkerResult Worker::unpack(Buffer data, const fs::path& encrypted_folder,
     }
     if (!repaired.empty()) note_decompilation_repair(source);
     if (progress) progress(ProcessingStage::complete, path);
-    return {std::move(source), path, {}};
+    return {.data = std::move(source), .path = path,
+            .decompilation = Decompilation{Decompiler::uncompyle6, tier}};
 }
 
 WorkerResult Worker::pack(Buffer data, const fs::path& relative_path,

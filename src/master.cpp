@@ -59,8 +59,13 @@ Master::Master(Options options, std::size_t max_core_count)
         archives.insert(archives.end(), _options.additional_inputs.begin(), _options.additional_inputs.end());
         _archive = std::make_unique<ArchiveInput>(std::move(archives));
         _jobs.reserve(_archive->size());
-        for (std::size_t i = 0; i < _archive->size(); ++i)
-            _jobs.push_back(JobItem{i, _archive->label(i)});
+        const auto install_root = _options.install ? std::filesystem::absolute(*_options.install).lexically_normal()
+                                                   : std::filesystem::path{};
+        for (std::size_t i = 0; i < _archive->size(); ++i) {
+            auto label = _archive->label(i).lexically_normal();
+            auto root = _options.install ? install_root : label.parent_path().parent_path();
+            _jobs.push_back(JobItem{.id = i, .path = std::move(label), .input_root = std::move(root)});
+        }
         if (!_jobs.empty()) _archive_reader = std::make_unique<boost::asio::thread_pool>(1);
         _statistics = RunStatistics(_jobs.size());
         return;
@@ -205,7 +210,8 @@ boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
             if (_options.operation == Operation::compile) worker.resolved_path.replace_extension(".pyc");
             if (_options.operation == Operation::decompile) worker.resolved_path.replace_extension(".py");
         }
-        _statistics.begin_job(worker.id, job.id, job.path, worker.resolved_path);
+        const auto input_path = job.path.lexically_relative(job.input_root);
+        _statistics.begin_job(worker.id, job.id, input_path, worker.resolved_path);
         std::optional<ipc::Buffer> archive_payload;
         if (_archive) {
             try {
@@ -247,7 +253,17 @@ boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
                             throw std::runtime_error("worker returned an unexpected progress job ID");
                         worker.stage = update.stage;
                         if (!update.output_path.empty()) worker.resolved_path = update.output_path;
-                        _statistics.update_progress(worker.id, update.stage, update.output_path);
+                        auto display = update.output_path;
+                        if (update.stage != ProcessingStage::write) {
+                            if (_options.operation == Operation::unpack && !_archive && !display.empty() &&
+                                !input_path.parent_path().empty()) {
+                                // Loose encrypted inputs keep their containing folder in the output tree.
+                                display = display.lexically_relative(input_path.parent_path());
+                            } else if (_options.operation == Operation::decompile) {
+                                display = worker.resolved_path;
+                            }
+                        }
+                        _statistics.update_progress(worker.id, update.stage, update.output_path, display);
                         continue;
                     }
                     auto result = ipc::decode_result(payload);
@@ -361,29 +377,29 @@ void Master::run(RunObserver* observer)
         auto* worker = slot.get();
         boost::asio::co_spawn(_io_context, dispatch_worker(*worker),
             [this, worker, &first_worker_error, &active_workers](std::exception_ptr error) {
+                if (error) {
+                    if (!first_worker_error)
+                        first_worker_error = error;
+                    std::string message = "unknown worker communication failure";
+                    try {
+                        std::rethrow_exception(error);
+                    } catch (const std::exception& failure) {
+                        message = failure.what();
+                    } catch (...) {
+                    }
+                    if (worker->current_job) {
+                        record_result(ipc::ResultWire{*worker->current_job,
+                            ipc::Failure{ipc::FailureStage::communication, message, worker->stage},
+                            0, worker->resolved_path}, worker->id);
+                        worker->current_job.reset();
+                    }
+                    boost::system::error_code ignored;
+                    worker->input.close(ignored);
+                    worker->output.close(ignored);
+                    worker->child.terminate(ignored);
+                    // Recovery itself failed; this slot cannot continue.
+                }
                 if (--active_workers == 0 && _observer) _observer->stop();
-                if (!error)
-                    return;
-                if (!first_worker_error)
-                    first_worker_error = error;
-                std::string message = "unknown worker communication failure";
-                try {
-                    std::rethrow_exception(error);
-                } catch (const std::exception& failure) {
-                    message = failure.what();
-                } catch (...) {
-                }
-                if (worker->current_job) {
-                    record_result(ipc::ResultWire{*worker->current_job,
-                        ipc::Failure{ipc::FailureStage::communication, message, worker->stage},
-                        0, worker->resolved_path}, worker->id);
-                    worker->current_job.reset();
-                }
-                boost::system::error_code ignored;
-                worker->input.close(ignored);
-                worker->output.close(ignored);
-                worker->child.terminate(ignored);
-                // Recovery itself failed; this slot cannot continue.
             });
     }
     _io_context.run();

@@ -67,8 +67,8 @@ TerminalSize Terminal::get_size() const noexcept {
     size.height=std::max<std::size_t>(2,size.height);
     return size;
 }
-void Terminal::present(const std::vector<std::string>& lines, bool final, TerminalSize rendered_size) {
-    if (!_interactive && !final) return;
+bool Terminal::present(const std::vector<std::string>& lines, bool final, TerminalSize rendered_size) {
+    if (!_interactive && !final) return false;
     std::string output;
     if (final) {
         leave_live();
@@ -77,13 +77,22 @@ void Terminal::present(const std::vector<std::string>& lines, bool final, Termin
         const auto size = get_size();
         // A resize can land between DOM rendering and this write. Dropping that
         // obsolete frame prevents its wider rows from wrapping and scrolling.
-        if (size.width != rendered_size.width || size.height != rendered_size.height) return;
+        if (size.width != rendered_size.width || size.height != rendered_size.height) return false;
         const bool resized = size.width != _previous_size.width || size.height != _previous_size.height;
         if (!_alternate) {
-            output += "\x1b[?1049h\x1b[?25l";
+#ifdef _WIN32
+            // The console viewport may be parked in scrollback. Bring it to the
+            // current cursor before entering the alternate screen.
+            const auto console = GetStdHandle(STD_OUTPUT_HANDLE);
+            CONSOLE_SCREEN_BUFFER_INFO info;
+            if (GetConsoleScreenBufferInfo(console, &info))
+                SetConsoleCursorPosition(console, info.dwCursorPosition);
+#endif
+            output += "\x1b[?1049h\x1b[?25l\x1b[2J";
             _alternate = true;
+        } else if (resized) {
+            output += "\x1b[2J";
         }
-        if (resized) output += "\x1b[2J";
         output += "\x1b[H";
         const auto rows = std::min(lines.size(), size.height - 1);
         for (std::size_t i = 0; i < rows; ++i) {
@@ -95,5 +104,6 @@ void Terminal::present(const std::vector<std::string>& lines, bool final, Termin
         _previous_size = size;
     }
     std::cout << output << std::flush;
+    return static_cast<bool>(std::cout);
 }
 }

@@ -13,7 +13,7 @@ public:
     bool get_color() const noexcept { return _color; }
     TerminalSize get_size() const noexcept;
     void restore() noexcept;
-    void present(const std::vector<std::string>& lines, bool final, TerminalSize rendered_size);
+    bool present(const std::vector<std::string>& lines, bool final, TerminalSize rendered_size);
 private:
     bool _interactive=false, _unicode=false, _color=false;
     void leave_live() noexcept;

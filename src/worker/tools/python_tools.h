@@ -25,7 +25,8 @@ public:
     VerificationResult verify(std::span<const std::uint8_t> original, std::span<const std::uint8_t> source,
                               VerificationMiss* miss = nullptr);
     // Returns only a source candidate accepted by the native verifier.
-    std::vector<std::uint8_t> decompile(std::span<const std::uint8_t> original);
+    std::vector<std::uint8_t> decompile(std::span<const std::uint8_t> original,
+                                       VerificationStage* accepted_stage = nullptr);
 private:
     struct State;
     std::unique_ptr<State> _state;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "decompile_stage.h"
+#include "decompilation.h"
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -29,6 +30,7 @@ struct WorkerResult {
     ProcessingStage stage = ProcessingStage::complete;
     FailureKind failure_kind = FailureKind::failed;
     ArtifactKind artifact = ArtifactKind::none;
+    std::optional<Decompilation> decompilation;
 };
 
 class Worker {

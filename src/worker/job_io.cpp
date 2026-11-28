@@ -178,6 +178,7 @@ ipc::ResultWire execute_job(Worker& worker, const WorkerJob& job, std::uint64_t 
         }
         update(ProcessingStage::write, report.output_path);
         report.skipped = !write_file(job.output_root, result, job.overwrite, id);
+        if (!report.skipped) report.decompilation = result.decompilation;
     } catch (const VerificationRejected& error) {
         report.failure = ipc::Failure{ipc::FailureStage::processing, error.what(), ProcessingStage::verify_uncompyle6};
     } catch (const std::exception& error) {

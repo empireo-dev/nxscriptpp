@@ -32,6 +32,17 @@ int main() {
         require(s.get_failures_by_stage().at(ProcessingStage::decrypt)==1 && s.get_progress()==0.5,"failure/progress totals wrong");
         require(s.get_eta(t+6s)==6s, "ETA should include time from run start");
         require(s.get_eta(t+40s)>6s && !s.get_eta(t+161s), "ETA stall weighting/window expiry wrong");
+        RunStatistics decompiled(5);
+        decompiled.complete({}, "one", {.id = 0, .decompilation = Decompilation{Decompiler::pycdc, VerificationStage::exact}});
+        decompiled.complete({}, "two", {.id = 1, .decompilation = Decompilation{Decompiler::pycdc, VerificationStage::normalized}});
+        decompiled.complete({}, "three", {.id = 2, .decompilation = Decompilation{Decompiler::uncompyle6, VerificationStage::control_flow}});
+        decompiled.complete({}, "existing", {.id = 3, .skipped = true,
+            .decompilation = Decompilation{Decompiler::pycdc, VerificationStage::exact}});
+        decompiled.complete({}, "bad", {.id = 4, .failure = ipc::Failure{ipc::FailureStage::processing, "write failure"},
+            .decompilation = Decompilation{Decompiler::uncompyle6, VerificationStage::control_flow}});
+        require(decompiled.get_count(Decompiler::pycdc) == 2 && decompiled.get_count(Decompiler::uncompyle6) == 1 &&
+            decompiled.get_count(VerificationStage::exact) == 1 && decompiled.get_count(VerificationStage::normalized) == 1 &&
+            decompiled.get_count(VerificationStage::control_flow) == 1, "accepted decompilation totals are wrong");
         RunStatistics weighted(100); weighted.start(t);
         for(std::uint64_t i=0;i<10;++i) weighted.complete({},"input",{i,{},0,"output"},t+1s);
         require(weighted.get_eta(t+1s)==9s,"constant-rate ETA wrong");

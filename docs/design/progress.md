@@ -12,6 +12,9 @@ Folder totals use the first component of the resolved output path. Failures
 before path resolution are counted separately. Average job duration starts
 when a slot claims the job and includes any retry in that slot.
 
+Workers return the decompiler and verification tier that accepted the final
+source. The parent counts that pair once when the job writes its output.
+
 ETA divides the number of remaining jobs by recent completion throughput.
 It samples wall time and completions at one-second intervals over a
 two-minute window and gives more weight to recent intervals. Intervals with
@@ -22,9 +25,9 @@ on each redraw.
 ## Rendering
 
 A 50 ms Asio timer drives the FTXUI dashboard on the parent’s event loop.
-Heartbeat animations use a monotonic clock and belong to logical slots.
-Their cadence stays steady across changes in throughput and worker restarts.
-Errors trigger a short overlay.
+Each worker slot has a green status dot. A failed job turns its slot red for
+four presented frames. Frames dropped during a resize do not count toward
+the four.
 
 The live view uses an alternate screen. It limits rows and columns to the
 viewport and drops a frame if the window changes size before the write. The

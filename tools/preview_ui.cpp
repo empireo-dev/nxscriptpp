@@ -1,4 +1,4 @@
-// A small simulated workload for checking layout and animation without game data.
+// A small simulated workload for checking layout and worker indicators without game data.
 #include "ui/dashboard.h"
 #include <boost/asio/steady_timer.hpp>
 #include <functional>
@@ -34,14 +34,18 @@ int main() {
                         ProcessingStage::verify_uncompyle6,FailureKind::unverified};
                     result.artifact_path=std::filesystem::path("_unverified")/state.output_path;
                 } else if(id%13==0) result.skipped=true;
+                else result.decompilation = Decompilation{
+                    id % 5 ? Decompiler::pycdc : Decompiler::uncompyle6,
+                    static_cast<VerificationStage>(id % 3)};
                 stats.complete(worker,state.input_path,result);
                 dashboard.completed(stats,worker,result.failure.has_value());
                 begin(worker);
             }
             if(stats.get_counts().completed==stats.get_total()) {
-                stats.finish();dashboard.stop();dashboard.finish(stats);
+                stats.finish();dashboard.stop();
             } else advance();
         });
     };
     advance();context.run();
+    dashboard.finish(stats);
 }

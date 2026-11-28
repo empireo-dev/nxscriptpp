@@ -45,18 +45,6 @@ std::string_view stage(ProcessingStage value) {
     }
     return "unknown";
 }
-ft::Color heart_color(Color value) {
-    switch (value) {
-    case Color::dim: return ft::Color::GrayDark;
-    case Color::dark_green: return ft::Color::Green;
-    case Color::turquoise: return ft::Color::Cyan;
-    case Color::green: return ft::Color::GreenLight;
-    case Color::bright_green: return ft::Color::GreenLight;
-    case Color::red: return ft::Color::Red;
-    case Color::bright_red: return ft::Color::RedLight;
-    }
-    return ft::Color::Default;
-}
 ft::Element panel(std::string title, ft::Element content) {
     content = content | ft::color(ft::Color::GrayLight);
     if (title.empty()) return content | ft::borderRounded | ft::color(ft::Color::Cyan);
@@ -142,7 +130,7 @@ std::vector<std::string> screen_lines(ft::Screen& screen, bool styled, bool unic
 }
 }
 
-std::vector<std::string> render_dashboard(const RunStatistics& stats, const std::vector<HeartbeatUI>& hearts,
+std::vector<std::string> render_dashboard(const RunStatistics& stats, const std::vector<WorkerIndicator>& indicators,
     std::size_t width, bool unicode, bool styled, bool final, const DisplayTimings* timings, std::size_t height) {
     width = std::clamp<std::size_t>(width, 3, 500);
     const auto content_width = width > 4 ? width - 4 : 1;
@@ -150,7 +138,7 @@ std::vector<std::string> render_dashboard(const RunStatistics& stats, const std:
     const auto avg = timings ? timings->average_ms : counts.get_average_ms();
     const auto eta = timings ? timings->eta : stats.get_eta();
     ft::Elements sections;
-    sections.push_back(panel("", ft::hbox({ft::text(" nxscript++ ") | ft::bold | ft::color(ft::Color::CyanLight),
+    sections.push_back(panel("", ft::hbox({ft::text(" nxscriptpp " NXSCRIPTPP_VERSION " ") | ft::bold | ft::color(ft::Color::CyanLight),
         ft::text("NeoX script tools") | ft::dim, ft::filler()})));
     ft::Elements totals;
     totals.push_back(ft::hbox({ft::text(" Completed ") | ft::dim,
@@ -161,6 +149,11 @@ std::vector<std::string> render_dashboard(const RunStatistics& stats, const std:
         ft::text("Skipped " + number(counts.skipped) + "  ") | ft::color(ft::Color::Yellow),
         ft::text("Failed " + number(counts.failed) + "  ") | ft::color(counts.failed ? ft::Color(ft::Color::RedLight) : ft::Color(ft::Color::Default)),
         ft::text("Unverified " + number(counts.unverified)) | ft::dim}));
+    totals.push_back(ft::text(fit(" Decompiled  pycdc " + number(stats.get_count(Decompiler::pycdc)) +
+        "  uncompyle6 " + number(stats.get_count(Decompiler::uncompyle6)), content_width)));
+    totals.push_back(ft::text(fit(" Verified    Fast " + number(stats.get_count(VerificationStage::exact)) +
+        "  Medium " + number(stats.get_count(VerificationStage::normalized)) +
+        "  Smart " + number(stats.get_count(VerificationStage::control_flow)), content_width)));
     std::ostringstream percent; percent << std::fixed << std::setprecision(1) << stats.get_progress() * 100 << "% ";
     totals.push_back(ft::hbox({ft::text(" "), ft::gauge(static_cast<float>(stats.get_progress())) | ft::color(ft::Color::Cyan) | ft::flex,
                               ft::text(" " + percent.str()) | ft::bold}));
@@ -173,38 +166,48 @@ std::vector<std::string> render_dashboard(const RunStatistics& stats, const std:
         for (const auto& [value, count] : stats.get_failures_by_stage()) failures += " " + std::string(stage(value)) + " " + number(count) + ";";
         for (const auto& part : wrap(failures, content_width)) totals.push_back(ft::text(part) | ft::color(ft::Color::RedLight));
     }
+    const auto title_and_totals_height = 3 + 2 + totals.size();
     sections.push_back(panel("TOTAL", ft::vbox(std::move(totals))));
 
     const bool compact = width < 62;
     const bool show_stage = width >= 110;
-    const auto worker_lines = compact ? 3 : 1;
-    const auto available = height > 10 ? height - 10 : 6;
-    const auto worker_limit = height ? std::max<std::size_t>(1, available / (3 * worker_lines)) : stats.get_workers().size();
-    const auto shown_workers = std::min(stats.get_workers().size(), worker_limit);
+    const std::size_t worker_lines = compact ? 3 : 1;
+    const std::size_t worker_panel_height = compact ? 2 : 4; // Borders, and the table header and separator.
+    const auto worker_count = stats.get_workers().size();
+    const auto worker_overhead = title_and_totals_height + worker_panel_height;
+    const auto worker_space = height > worker_overhead ? height - worker_overhead : 0;
+    auto shown_workers = worker_count;
+    if (height && worker_count * worker_lines > worker_space)
+        shown_workers = worker_space ? (worker_space - 1) / worker_lines : 0;
+    const auto dot = unicode ? "●" : "*";
+    const auto dot_color = [&](std::size_t i) {
+        return !final && i < indicators.size() && indicators[i].is_red() ?
+            ft::Color::RedLight : ft::Color::GreenLight;
+    };
     ft::Element workers;
     if (compact) {
         ft::Elements entries;
         for (std::size_t i = 0; i < shown_workers; ++i) {
             const auto& worker = stats.get_workers()[i];
-            const auto file = worker.current_job ? path_text(worker.output_path.empty() ? worker.input_path : worker.output_path) : "[idle]";
+            const auto file = worker.current_job ? path_text(worker.current_file) : "[idle]";
             const auto value = timings && i < timings->worker_average_ms.size() ? timings->worker_average_ms[i] : worker.counts.get_average_ms();
-            entries.push_back(ft::text(fit("CPU " + number(i) + "  " + file, content_width)) | ft::color(ft::Color::Cyan));
+            entries.push_back(ft::hbox({ft::text(" "), ft::text(dot) | ft::color(dot_color(i)),
+                ft::text(fit(" CPU " + number(i) + "  " + file, content_width > 2 ? content_width - 2 : 1)) |
+                    ft::color(ft::Color::Cyan)}));
             entries.push_back(ft::text(fit("Count " + number(worker.counts.completed) + "  Avg " + average(value) + "  Failed " + number(worker.counts.failed), content_width)));
             entries.push_back(ft::text(fit(worker.current_job ? std::string(stage(worker.stage)) : "idle", content_width)) | ft::dim);
         }
         workers = ft::vbox(std::move(entries));
     } else {
         const auto file_width = width > (show_stage ? 57u : 40u) ? width - (show_stage ? 57 : 40) : 8;
-        std::vector<ft::Element> header{cell("CPU", 3), cell("HB", 2), cell("CURRENT FILE", file_width)};
+        std::vector<ft::Element> header{cell("CPU", 3), cell("", 2), cell("CURRENT FILE", file_width)};
         if (show_stage) header.push_back(cell("STAGE", 15));
         header.insert(header.end(), {cell("COUNT", 6), cell("AVG", 10), cell("FAILED", 6)});
         std::vector<std::vector<ft::Element>> rows{std::move(header)};
         for (std::size_t i = 0; i < shown_workers; ++i) {
             const auto& worker = stats.get_workers()[i];
-            auto glyph = i < hearts.size() ? hearts[i].symbol() : std::string_view("○");
-            std::string heartbeat = unicode ? std::string(glyph) : glyph == "○" ? "o" : "*";
-            const auto file = worker.current_job ? path_text(worker.output_path.empty() ? worker.input_path : worker.output_path) : "[idle]";
-            std::vector<ft::Element> row{cell(number(i), 3), cell(heartbeat, 2, i < hearts.size() ? heart_color(hearts[i].color()) : ft::Color::GrayDark),
+            const auto file = worker.current_job ? path_text(worker.current_file) : "[idle]";
+            std::vector<ft::Element> row{cell(number(i), 3), cell(dot, 2, dot_color(i)),
                 cell(file, file_width, worker.current_job ? ft::Color(ft::Color::Default) : ft::Color(ft::Color::GrayDark))};
             if (show_stage) row.push_back(cell(worker.current_job ? std::string(stage(worker.stage)) : "idle", 15, ft::Color::GrayDark));
             const auto value = timings && i < timings->worker_average_ms.size() ? timings->worker_average_ms[i] : worker.counts.get_average_ms();
@@ -214,38 +217,50 @@ std::vector<std::string> render_dashboard(const RunStatistics& stats, const std:
         }
         workers = table(std::move(rows));
     }
-    if (shown_workers < stats.get_workers().size()) workers = ft::vbox({workers,
-        ft::text(" +" + number(stats.get_workers().size() - shown_workers) + " workers in final report") | ft::dim});
+    const auto hidden_workers = worker_count - shown_workers;
+    if (hidden_workers) workers = ft::vbox({workers,
+        ft::text(" +" + number(hidden_workers) + " workers in final report") | ft::dim});
     sections.push_back(panel("CORES", workers));
 
     std::vector<FolderRow> folders{{"[root]", stats.get_root()}};
     for (const auto& [name, count] : stats.get_folders()) folders.push_back({path_text(name), count});
     CompletionStatistics unresolved; unresolved.failed = stats.get_unresolved_failures();
     folders.push_back({"[unresolved]", unresolved, true});
-    const auto worker_height = shown_workers * worker_lines + (compact ? 2 : 4) + (shown_workers < stats.get_workers().size());
-    const bool live_errors = height >= 3 + 6 + worker_height + 6 + 5 && !stats.get_errors().empty();
-    const auto used = 3 + 6 + worker_height + (live_errors ? 5 : 0);
-    auto folder_limit = height ? std::max<std::size_t>(1, height > used + 4 ? height - used - 4 : 1) : folders.size();
+    const auto occupied = worker_overhead + shown_workers * worker_lines + (hidden_workers != 0);
+    const auto remaining = height > occupied ? height - occupied : 0;
     const auto folder_rows = width >= 78 ? (folders.size() + 1) / 2 : folders.size();
-    if (folder_rows > folder_limit && folder_limit > 1) --folder_limit; // Leave room for the overflow note.
-    std::size_t hidden_folders = 0;
-    ft::Element folder_content;
-    if (width >= 78) {
-        const auto split = (folders.size() + 1) / 2;
-        std::vector<FolderRow> left(folders.begin(), folders.begin() + split), right(folders.begin() + split, folders.end());
-        if (left.size() > folder_limit) { hidden_folders += left.size() - folder_limit; left.resize(folder_limit); }
-        if (right.size() > folder_limit) { hidden_folders += right.size() - folder_limit; const auto last = right.back(); right.resize(folder_limit); right.back() = last; }
-        right.resize(left.size()); // Keep column separators aligned through the last row.
-        const auto half = (width - 3) / 2;
-        folder_content = ft::hbox({folder_table(left, half) | ft::size(ft::WIDTH, ft::EQUAL, static_cast<int>(half)),
-            ft::separator() | ft::color(ft::Color::Cyan), folder_table(right, half)});
-    } else {
-        if (folders.size() > folder_limit) { hidden_folders = folders.size() - folder_limit; const auto last = folders.back(); folders.resize(folder_limit); folders.back() = last; }
-        folder_content = folder_table(folders, width > 2 ? width - 2 : 1);
+    constexpr std::size_t folder_panel_height = 4;
+    constexpr std::size_t error_panel_height = 2;
+    constexpr std::size_t first_error_height = error_panel_height + 3;
+    const auto min_folder_height = folder_panel_height + 1 + (folder_rows > 1);
+    const bool live_errors = !stats.get_errors().empty() &&
+        (remaining >= min_folder_height + first_error_height ||
+         (remaining >= first_error_height && remaining < min_folder_height));
+    const auto folder_space = remaining - (live_errors ? first_error_height : 0);
+    std::size_t folder_height = 0;
+    if (!height || folder_space >= min_folder_height) {
+        auto folder_limit = height ? folder_space - folder_panel_height : folder_rows;
+        if (folder_rows > folder_limit) --folder_limit; // Leave room for the overflow note.
+        std::size_t hidden_folders = 0;
+        ft::Element folder_content;
+        if (width >= 78) {
+            const auto split = (folders.size() + 1) / 2;
+            std::vector<FolderRow> left(folders.begin(), folders.begin() + split), right(folders.begin() + split, folders.end());
+            if (left.size() > folder_limit) { hidden_folders += left.size() - folder_limit; left.resize(folder_limit); }
+            if (right.size() > folder_limit) { hidden_folders += right.size() - folder_limit; const auto last = right.back(); right.resize(folder_limit); right.back() = last; }
+            right.resize(left.size()); // Keep column separators aligned through the last row.
+            const auto half = (width - 3) / 2;
+            folder_content = ft::hbox({folder_table(left, half) | ft::size(ft::WIDTH, ft::EQUAL, static_cast<int>(half)),
+                ft::separator() | ft::color(ft::Color::Cyan), folder_table(right, half)});
+        } else {
+            if (folders.size() > folder_limit) { hidden_folders = folders.size() - folder_limit; const auto last = folders.back(); folders.resize(folder_limit); folders.back() = last; }
+            folder_content = folder_table(folders, width > 2 ? width - 2 : 1);
+        }
+        if (hidden_folders) folder_content = ft::vbox({folder_content,
+            ft::text(" +" + number(hidden_folders) + " folders in final report; enlarge terminal to see more") | ft::dim});
+        sections.push_back(panel("FOLDERS", folder_content));
+        folder_height = std::min(folder_rows, folder_limit) + folder_panel_height + (hidden_folders != 0);
     }
-    if (hidden_folders) folder_content = ft::vbox({folder_content,
-        ft::text(" +" + number(hidden_folders) + " folders in final report; enlarge terminal to see more") | ft::dim});
-    sections.push_back(panel("FOLDERS", folder_content));
 
     const auto& errors = stats.get_errors();
     if (final || live_errors) {
@@ -256,9 +271,8 @@ std::vector<std::string> render_dashboard(const RunStatistics& stats, const std:
             else for (const auto& part : wrap(label + safe, content_width)) entries.push_back(ft::text(part) | ft::color(color));
         };
         if (errors.empty()) entries.push_back(ft::text(" No failures.") | ft::dim);
-        const auto folder_height = std::min(folder_rows, folder_limit) + 4 + (hidden_folders != 0);
-        const auto occupied = 3 + 6 + worker_height + folder_height + 2;
-        const auto error_slots = height > occupied ? (height - occupied + 1) / 4 : 1;
+        const auto error_space = height > occupied + folder_height ? height - occupied - folder_height : 0;
+        const auto error_slots = error_space >= first_error_height ? 1 + (error_space - first_error_height) / 4 : 0;
         const auto visible_errors = std::min(errors.size(), std::max<std::size_t>(1, error_slots));
         const auto first = final ? 0 : errors.size() - visible_errors;
         for (std::size_t i = first; i < errors.size(); ++i) {
@@ -276,17 +290,18 @@ std::vector<std::string> render_dashboard(const RunStatistics& stats, const std:
         sections.push_back(panel(final ? "ERRORS" : "RECENT ERRORS", ft::vbox(std::move(entries))));
     }
     auto document = ft::vbox(std::move(sections));
+    document->ComputeRequirement();
+    auto rows = static_cast<std::size_t>(document->requirement().min_y);
+    if (height) rows = std::min(height, rows);
     auto screen = ft::Screen::Create(ft::Dimension::Fixed(static_cast<int>(width)),
-        height ? ft::Dimension::Fixed(static_cast<int>(height)) : ft::Dimension::Fit(document, true));
+        ft::Dimension::Fixed(static_cast<int>(rows)));
     ft::Render(screen, document);
     return screen_lines(screen, styled, unicode);
 }
 void Dashboard::start(boost::asio::io_context& context,const RunStatistics& stats) noexcept {
     try {
-        _last_heartbeat_tick = HeartbeatUI::Clock::now();
-        _statistics=&stats;_hearts.reserve(stats.get_workers().size());_diagnostics.resize(stats.get_workers().size());
-        const auto seed=static_cast<std::uint32_t>(HeartbeatUI::Clock::now().time_since_epoch().count());
-        for(std::size_t i=0;i<stats.get_workers().size();++i) _hearts.emplace_back(seed+static_cast<std::uint32_t>(i)*0x9e3779b9U);
+        _statistics = &stats;
+        _indicators.resize(stats.get_workers().size());
         if(_terminal.get_interactive() && stats.get_running()) {
             _timer = std::make_unique<boost::asio::steady_timer>(context);
             _signals = std::make_unique<boost::asio::signal_set>(context, SIGINT, SIGTERM);
@@ -298,54 +313,53 @@ void Dashboard::start(boost::asio::io_context& context,const RunStatistics& stat
             });
             draw(false);schedule();
         }
-    } catch(...) {stop();}
+    } catch(...) {cancel();}
 }
 void Dashboard::completed(const RunStatistics&,std::optional<std::size_t> worker,bool failed) noexcept {
-    if(worker && *worker<_hearts.size()) {
-        auto& heart=_hearts[*worker];heart.start();
-        if(failed) heart.skip_beat();
-    }
-
-}
-void Dashboard::diagnostic(std::size_t worker,std::string_view text) noexcept {
-    try {if(worker<_diagnostics.size()) {auto& tail=_diagnostics[worker];tail.append(text);if(tail.size()>8192) tail.erase(0,tail.size()-8192);}}
-    catch(...) {}
+    if (failed && worker && *worker < _indicators.size()) _indicators[*worker].fail();
 }
 void Dashboard::stop() noexcept {
+    _finishing = true;
+    if (!_timer || (!_last_frame_red && !has_red_indicator())) cancel();
+}
+void Dashboard::cancel() noexcept {
     _stopped=true;
     if(_timer) {try {_timer->cancel();} catch(...) {}}
     if(_signals) {try {_signals->cancel();} catch(...) {}}
+}
+bool Dashboard::has_red_indicator() const noexcept {
+    return std::ranges::any_of(_indicators, &WorkerIndicator::is_red);
 }
 void Dashboard::schedule() {
     if(_stopped || !_timer) return;
     _timer->expires_after(std::chrono::milliseconds{50});
     _timer->async_wait([this](const boost::system::error_code& error) {
         if(error || _stopped) return;
-        try {draw(false);schedule();} catch(...) {stop();}
+        if (_finishing && !has_red_indicator()) {
+            cancel();
+            return;
+        }
+        try {
+            schedule();
+            draw(false);
+            if (!std::cout) cancel();
+        } catch (...) {cancel();}
     });
 }
 void Dashboard::draw(bool final) {
-    const auto now = HeartbeatUI::Clock::now();
-    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - _last_heartbeat_tick);
-    _last_heartbeat_tick += elapsed;
-    for(std::size_t i=0;i<_hearts.size();++i) {
-        auto& heart=_hearts[i];
-        if(final || !_statistics->get_workers()[i].current_job) heart.stop();
-        else {heart.start();heart.advance_time(static_cast<HeartbeatUI::Time>(elapsed.count()));}
-    }
     _timings.sample(*_statistics, RunStatistics::Clock::now(), final);
     const auto size = _terminal.get_size();
+    // Leave the last column free so Windows hosts cannot wrap a live row.
     const auto width = final && !_terminal.get_interactive() ? 110 : size.width - 1;
-    auto lines = render_dashboard(*_statistics, _hearts, width, _terminal.get_unicode(),
+    auto lines = render_dashboard(*_statistics, _indicators, width, _terminal.get_unicode(),
         _terminal.get_color(), final, &_timings, final ? 0 : size.height - 1);
-    if(final) for(std::size_t i=0;i<_diagnostics.size();++i) if(!_diagnostics[i].empty()) {
-        lines.push_back(fit("Worker "+number(i)+" diagnostics (last 8 KiB)",width,_terminal.get_unicode()));
-        for(const auto& line:wrap(_diagnostics[i],width)) lines.push_back(line);
+    if (_terminal.present(lines, final, size) && !final) {
+        _last_frame_red = has_red_indicator();
+        for (auto& indicator : _indicators) indicator.advance_frame();
     }
-    _terminal.present(lines,final,size);
 }
 void Dashboard::finish(const RunStatistics& stats) noexcept {
-    stop();_statistics=&stats;
+    cancel();_statistics=&stats;
     try {draw(true);} catch(...) {std::cerr<<"nxscriptpp: could not render final report\n";}
 }
 }

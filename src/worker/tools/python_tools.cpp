@@ -116,7 +116,8 @@ VerificationResult PythonTools::verify(std::span<const std::uint8_t> original, s
     return verify_code_objects(left.get(), right.get(), miss);
 }
 
-std::vector<std::uint8_t> PythonTools::decompile(std::span<const std::uint8_t> original)
+std::vector<std::uint8_t> PythonTools::decompile(std::span<const std::uint8_t> original,
+                                               VerificationStage* accepted_stage)
 {
     auto function = checked(PyObject_GetAttrString(_state->module.get(), "fallback_source"), "finding fallback decompiler");
     auto input = load(original);
@@ -136,7 +137,10 @@ std::vector<std::uint8_t> PythonTools::decompile(std::span<const std::uint8_t> o
         }
         ordinary_attempted = !reduced;
         const auto verification = verify(original, source);
-        if (verification) return source;
+        if (verification) {
+            if (accepted_stage) *accepted_stage = verification.stage;
+            return source;
+        }
         if (!reduced)
             throw VerificationRejected(std::string("uncompyle6 verification rejected: ") + verification.reason, std::move(source));
         compact_failure = verification.reason;
@@ -151,6 +155,7 @@ std::vector<std::uint8_t> PythonTools::decompile(std::span<const std::uint8_t> o
     if (!verification)
         throw VerificationRejected(std::string("uncompyle6 verification rejected: ") + verification.reason +
             "; compact candidate: " + compact_failure + "; investigate this file", std::move(source));
+    if (accepted_stage) *accepted_stage = verification.stage;
     return source;
 }
 } // namespace nxscriptpp

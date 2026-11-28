@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(nxscriptpp LANGUAGES C CXX)
+project(nxscriptpp VERSION 0.9 LANGUAGES C CXX)
 
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -40,6 +40,7 @@ target_include_directories(cli11 SYSTEM INTERFACE
 )
 
 add_subdirectory(lib/npkextpp)
+add_compile_definitions(NXSCRIPTPP_VERSION="${PROJECT_VERSION}")
 add_library(nxscriptpp_archive STATIC src/archive/archive_input.cpp)
 target_compile_features(nxscriptpp_archive PUBLIC cxx_std_23)
 target_link_libraries(nxscriptpp_archive PUBLIC npk::core)
@@ -57,7 +58,6 @@ add_executable(nxscriptpp
     src/master.cpp
     src/core_count.cpp
     src/ui/dashboard.cpp
-    src/ui/heartbeat.cpp
     src/ui/terminal.cpp
     src/ui/text.cpp
     src/ipc/protocol.cpp
@@ -86,13 +86,13 @@ option(NXSCRIPTPP_BUILD_TESTS "Build focused native transformation tests" OFF)
 if(NXSCRIPTPP_BUILD_TESTS)
     enable_testing()
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/tests")
-    add_executable(ui_tests tests/ui_test.cpp src/ui/dashboard.cpp src/ui/heartbeat.cpp src/ui/terminal.cpp src/ui/text.cpp)
+    add_executable(ui_tests tests/ui_test.cpp src/ui/dashboard.cpp src/ui/terminal.cpp src/ui/text.cpp)
     target_compile_features(ui_tests PRIVATE cxx_std_23)
     target_compile_options(ui_tests PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
     target_include_directories(ui_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_link_libraries(ui_tests PRIVATE Boost::asio ftxui::dom ftxui::screen)
     add_test(NAME terminal_dashboard COMMAND ui_tests)
-    add_executable(ui_preview tools/preview_ui.cpp src/ui/dashboard.cpp src/ui/heartbeat.cpp src/ui/terminal.cpp src/ui/text.cpp)
+    add_executable(ui_preview tools/preview_ui.cpp src/ui/dashboard.cpp src/ui/terminal.cpp src/ui/text.cpp)
     target_compile_features(ui_preview PRIVATE cxx_std_23)
     target_compile_options(ui_preview PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
     target_include_directories(ui_preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")

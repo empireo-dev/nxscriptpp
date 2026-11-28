@@ -1,5 +1,6 @@
 #pragma once
 
+#include "decompilation.h"
 #include <string>
 
 struct _object;
@@ -8,7 +9,6 @@ namespace nxscriptpp {
 
 // These are comparison-model outcomes, not proofs about arbitrary program behavior.
 enum class VerificationStatus { same, different, inconclusive };
-enum class VerificationStage { exact, normalized, control_flow };
 
 struct VerificationResult {
     VerificationStatus status;

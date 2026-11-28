@@ -8,22 +8,17 @@ using namespace std::chrono_literals;
 void require(bool value,const char* message) {if(!value) throw std::runtime_error(message);}
 int main() {
     try {
-        HeartbeatUI::Clock::time_point now{};
-        HeartbeatUI h(42,[&]{return now;});
-        const auto before=h.symbol();const auto color=h.color();
-        h.calibrate_time(100);require(h.symbol()==before && h.color()==color,"calibration changed phase");
-        h.skip_beat();require(h.symbol()==before,"skip didn't preserve initial size");
-        now+=200ms;require(h.symbol()=="·" && h.color()==Color::red,"missing small red beat");
-        h.skip_beat();now+=300ms;require(h.symbol()=="⬤" && h.color()==Color::bright_red,"skip restarted active overlay");
-        now+=600ms;require(h.symbol()=="⬤" && h.color()==Color::bright_green,"lazy recovery missing");
-        h.advance_time(0);require(h.symbol()=="⬤","recovery didn't position regular phase");
-        h.stop();h.advance_time(100);require(h.symbol()=="○" && h.color()==Color::dim,"stopped heartbeat animates");
-        h.start();require(h.symbol()=="⬤","start lost stored phase");
-        h.calibrate_time(1);h.advance_time(1000000);require(!h.symbol().empty(),"small-cycle overflow");
-        HeartbeatUI loop(42), initial(42);
-        loop.advance_time(3000);
-        require(loop.symbol()==initial.symbol() && loop.color()==initial.color(),"heartbeat is not a three-second loop");
-        HeartbeatUI other(111);require(other.symbol()!=HeartbeatUI(42).symbol() || other.color()!=HeartbeatUI(42).color(),"initial phases synchronize");
+        RunStatistics::Clock::time_point now{};
+        std::vector<WorkerIndicator> indicators(2);
+        require(!indicators[0].is_red(), "worker starts red");
+        indicators[0].fail();
+        indicators[0].advance_frame();
+        indicators[0].fail();
+        for (int frame = 0; frame < 4; ++frame) {
+            require(indicators[0].is_red() && !indicators[1].is_red(), "failure dot has the wrong lifetime or worker");
+            indicators[0].advance_frame();
+        }
+        require(!indicators[0].is_red(), "failure dot outlived four frames");
         require(columns("世界") == 4 && columns("e\xcc\x81")==1,"UTF-8 cell widths wrong");
         require(columns(fit("世界abcdef",5))==5 && fit("abcdef",2,false)=="ab","text truncation wrong");
         require(clean_text("bad\x1b[2J\nname").find('\x1b')==std::string::npos,"terminal injection survived");
@@ -37,14 +32,18 @@ int main() {
         }
         stats.begin_job(0,70,"hash.enc","world/item.py",now);
         stats.update_progress(0,ProcessingStage::pycdc,"world/item.py");
-        std::vector<HeartbeatUI> hearts;hearts.emplace_back(1);hearts.emplace_back(2);
         for(auto width:{3u,18u,40u,55u,72u,100u,180u}) {
-            const auto lines=render_dashboard(stats,hearts,width,true,false,true);
+            const auto lines=render_dashboard(stats,indicators,width,true,false,true);
             std::string all;
             for(const auto& line:lines) {require(columns(line)<=width,"layout overflow");require(line.find('\x1b')==std::string::npos,"untrusted escape reached frame");all+=line;}
             if(width>=72) require(all.find("folder69")!=std::string::npos && all.find("world/item.py")!=std::string::npos,"folders/current file missing");
         }
-        auto final=render_dashboard(stats,hearts,100,false,false,true);
+        auto final=render_dashboard(stats,indicators,100,false,false,true);
+        const auto contains = [](const auto& rows, std::string_view text) {
+            return std::ranges::any_of(rows, [&](const auto& row) { return row.find(text) != std::string::npos; });
+        };
+        require(contains(final, "nxscriptpp " NXSCRIPTPP_VERSION) && contains(final, "pycdc 0  uncompyle6 0") &&
+                contains(final, "Fast 0  Medium 0  Smart 0"), "missing title or decompilation totals");
         std::size_t originals=0;for(const auto& line:final) if(line.find("Original:")!=std::string::npos) ++originals;
         require(originals==stats.get_errors().size(),"final report dropped errors");
         RunStatistics empty;empty.start();empty.finish();
@@ -86,16 +85,29 @@ int main() {
 
         // Two independent folder tables on a normal terminal; live output is
         // bounded by viewport height while the final report retains every row.
-        auto wide=render_dashboard(stats,hearts,120,true,false,true);
+        auto wide=render_dashboard(stats,indicators,120,true,false,true);
         std::size_t repeated_headers=0;
         for(const auto& line:wide) if(line.find("Folder")!=std::string::npos && line.find("Folder",line.find("Folder")+1)!=std::string::npos) ++repeated_headers;
         require(repeated_headers==1,"folder list isn't displayed in two columns");
-        auto tall=render_dashboard(stats,hearts,120,true,false,false,nullptr,100);
+        auto tall=render_dashboard(stats,indicators,120,true,false,false,nullptr,100);
         std::size_t visible_errors=0;
         for(const auto& line:tall) if(line.find("Original:")!=std::string::npos) ++visible_errors;
         require(visible_errors>1,"remaining viewport doesn't show multiple errors");
-        auto live=render_dashboard(stats,hearts,100,true,false,false,nullptr,23);
-        require(live.size()==23,"live frame exceeds viewport");
-        std::cout<<"Heartbeat timing, terminal text and dashboard layout passed\n";
+        auto live=render_dashboard(stats,indicators,100,true,false,false,nullptr,23);
+        require(live.size()<=23,"live frame exceeds viewport");
+        RunStatistics many(64);
+        many.set_worker_count(32);
+        many.begin_job(31, 31, "client/hash31.enc", "client/destination31.py", now);
+        auto read = render_dashboard(many, {}, 120, true, false, false, nullptr, 47);
+        require(read.size() == 47 && contains(read, "client/hash31.enc") &&
+                !contains(read, "workers in final report"), "last worker is hidden despite sufficient rows");
+        many.update_progress(31, ProcessingStage::pycdc, "client/destination31.py", "destination31.py");
+        auto processing = render_dashboard(many, {}, 120, true, false, false, nullptr, 90);
+        require(processing.size() < 90 && contains(processing, "destination31.py") &&
+                !contains(processing, "client/destination31.py"), "processing path or natural frame height is wrong");
+        many.update_progress(31, ProcessingStage::write, "client/destination31.py");
+        auto write = render_dashboard(many, {}, 120, true, false, false, nullptr, 47);
+        require(contains(write, "client/destination31.py"), "write path should be relative to output");
+        std::cout<<"Worker indicator, terminal text and dashboard layout passed\n";
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

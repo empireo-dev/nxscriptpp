@@ -94,6 +94,12 @@ void codec() {
     ipc::ResultWire result{19,ipc::Failure{ipc::FailureStage::processing,"rejected",ProcessingStage::verify_uncompyle6,FailureKind::unverified},42,"pkg/item.py","_unverified_2/pkg/item.py",false};
     frame=ipc::encode_result_frame(result);auto r=ipc::decode_result(std::span(frame).subspan(4));
     require(r.output_path==result.output_path && r.artifact_path==result.artifact_path && r.failure->kind==FailureKind::unverified && r.failure->processing_stage==ProcessingStage::verify_uncompyle6 && r.duration_us==42,"result IPC lost artifact metadata");
+    result.failure.reset();
+    result.decompilation = Decompilation{Decompiler::uncompyle6, VerificationStage::control_flow};
+    frame = ipc::encode_result_frame(result);
+    r = ipc::decode_result(std::span(frame).subspan(4));
+    require(r.decompilation && r.decompilation->backend == Decompiler::uncompyle6 &&
+            r.decompilation->tier == VerificationStage::control_flow, "result IPC lost decompilation metadata");
     frame=ipc::encode_progress_frame({19,ProcessingStage::deobfuscate,"pkg/item.py"});
     auto progress=ipc::decode_progress(std::span(frame).subspan(4));
     require(progress.output_path=="pkg/item.py" && progress.stage==ProcessingStage::deobfuscate,"progress IPC lost path");
@@ -248,6 +254,10 @@ void check(const fs::path& root) {
     auto unpacked=worker.unpack(packed.data,"archive");
     require(!unpacked.error && unpacked.path==fs::path("archive/pkg/item.py") && matches(compiled.data,unpacked.data),"direct unpack path/logic");
     auto forced=worker.unpack(packed.data,{},true);require(!forced.error && matches(compiled.data,forced.data),"forced fallback unpack");
+    require(unpacked.decompilation && unpacked.decompilation->backend == Decompiler::pycdc &&
+            unpacked.decompilation->tier == VerificationStage::exact, "unpack lost the accepted pycdc tier");
+    require(forced.decompilation && forced.decompilation->backend == Decompiler::uncompyle6,
+            "unpack lost the accepted fallback decompiler");
 
     const auto audio_source = bytes(
         "from __future__ import absolute_import, print_function\n"

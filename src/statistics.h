@@ -2,6 +2,7 @@
 
 #include "ipc/result_wire.h"
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <deque>
@@ -31,6 +32,7 @@ struct WorkerStatistics {
     std::optional<std::uint64_t> current_job;
     std::filesystem::path input_path;
     std::filesystem::path output_path;
+    std::filesystem::path current_file;
     ProcessingStage stage = ProcessingStage::complete;
     std::size_t restarts = 0;
 };
@@ -53,6 +55,12 @@ public:
 
     std::size_t get_total() const noexcept { return _total; }
     const CompletionStatistics& get_counts() const noexcept { return _counts; }
+    std::size_t get_count(Decompiler backend) const noexcept {
+        return _decompiler_counts[static_cast<std::size_t>(backend)];
+    }
+    std::size_t get_count(VerificationStage tier) const noexcept {
+        return _verification_counts[static_cast<std::size_t>(tier)];
+    }
     const std::vector<WorkerStatistics>& get_workers() const noexcept { return _workers; }
     const std::map<ProcessingStage, std::size_t>& get_failures_by_stage() const noexcept { return _failures_by_stage; }
     const std::map<std::filesystem::path, CompletionStatistics>& get_folders() const noexcept { return _folders; }
@@ -105,11 +113,15 @@ public:
         auto& state = _workers.at(worker);
         state.current_job = job; state.input_path = input; state.output_path = output;
         state.stage = ProcessingStage::read;
+        state.current_file = input;
         _job_started.at(worker) = now;
     }
-    void update_progress(std::size_t worker, ProcessingStage stage, const std::filesystem::path& output) {
+    void update_progress(std::size_t worker, ProcessingStage stage, const std::filesystem::path& output,
+                         const std::filesystem::path& display = {}) {
         auto& state = _workers.at(worker); state.stage = stage;
         if (!output.empty()) state.output_path = output;
+        state.current_file = stage == ProcessingStage::read ? state.input_path :
+            !display.empty() ? display : !output.empty() ? output : state.input_path;
     }
     void record_restart(std::size_t worker) { ++_workers.at(worker).restarts; ++_restarts; }
     void complete(std::optional<std::size_t> worker, const std::filesystem::path& input,
@@ -122,9 +134,14 @@ public:
             if (output.empty()) output = state.output_path;
             accumulate(state.counts, result, duration);
             state.current_job.reset(); state.input_path.clear(); state.output_path.clear();
+            state.current_file.clear();
             state.stage = ProcessingStage::complete;
         }
         accumulate(_counts, result, duration, worker.has_value());
+        if (result.decompilation && !result.failure && !result.skipped) {
+            ++_decompiler_counts[static_cast<std::size_t>(result.decompilation->backend)];
+            ++_verification_counts[static_cast<std::size_t>(result.decompilation->tier)];
+        }
         if (output.empty()) {
             if (result.failure) ++_unresolved;
         } else if (output.parent_path().empty()) {
@@ -151,6 +168,8 @@ private:
     }
     std::size_t _total;
     CompletionStatistics _counts, _root;
+    std::array<std::size_t, 2> _decompiler_counts{};
+    std::array<std::size_t, 3> _verification_counts{};
     std::vector<WorkerStatistics> _workers;
     std::vector<Clock::time_point> _job_started;
     std::map<ProcessingStage, std::size_t> _failures_by_stage;

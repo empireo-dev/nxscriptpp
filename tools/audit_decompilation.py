@@ -109,8 +109,8 @@ static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND")
     worker_end = source.index('WorkerResult Worker::compile(', worker_begin)
     worker_prefix, worker_suffix = source[:worker_begin], source[worker_end:]
     source = source[worker_begin:worker_end]
-    source = replace_once(source, '                if (_python_tools->verify(original, source, &miss))',
-        '                audit_candidate(source.data(), source.size());\n                if (_python_tools->verify(original, source, &miss))')
+    source = replace_once(source, '                const auto verification = _python_tools->verify(original, source, &miss);',
+        '                audit_candidate(source.data(), source.size());\n                const auto verification = _python_tools->verify(original, source, &miss);')
     source = replace_once(source, '    if (!force_uncompyle6) {',
         '    if (!force_uncompyle6 && audit_backend != "uncompyle6") {')
     source = replace_once(source, '''            } catch (const std::exception&) {

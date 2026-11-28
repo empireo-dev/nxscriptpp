@@ -1,5 +1,6 @@
 #pragma once
 
+#include "decompilation.h"
 #include "failure.h"
 
 #include <cstdint>
@@ -16,6 +17,7 @@ struct ResultWire {
     std::filesystem::path output_path;
     std::filesystem::path artifact_path;
     bool skipped = false;
+    std::optional<Decompilation> decompilation;
 };
 
 } // namespace nxscriptpp::ipc

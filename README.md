@@ -58,7 +58,7 @@ bytecode. It compares the recompiled bytecode with the original to check that
 the decompiled source preserves the script’s logic. The verifier tries three
 tiers in order and stops at the first match:
 
-1. **Quick** compares the instruction sequence, operands, and jump targets.
+1. **Fast** compares the instruction sequence, operands, and jump targets.
 2. **Medium** ignores supported local differences, such as no-op instructions
    and jumps to the next instruction, while preserving instruction order.
 3. **Smart** compares reachable operations and control flow across different
@@ -66,7 +66,7 @@ tiers in order and stops at the first match:
 
 If the pycdcplus attempt fails, uncompyle6 decompiles the original bytecode into
 its own source text. nxscriptpp compiles that text and compares the result
-against the same original bytecode, again using Quick, Medium, and Smart.
+against the same original bytecode, again using Fast, Medium, and Smart.
 The source is accepted only if one of the tiers finds a match.
 
 ## Build

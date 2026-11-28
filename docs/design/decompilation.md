@@ -38,7 +38,7 @@ numbers.
 
 | Tier | Comparison |
 | --- | --- |
-| Quick | Match logical instructions in order, their operands, and their jump targets. |
+| Fast | Match logical instructions in order, their operands, and their jump targets. |
 | Medium | Keep instruction order and normalize supported differences, including no-ops, trivial jumps, closure capture positions, and supported constant tuple construction. |
 | Smart | Pair reachable instructions by control-flow edges. It can match reordered blocks, while requiring corresponding operations, operands, and branch outcomes. |
 
