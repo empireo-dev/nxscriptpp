@@ -70,7 +70,7 @@ jobs:
         working-directory: packages
         run: |
           version=${GITHUB_REF_NAME#v}
-          assets=("nxscriptpp-$version-linux-x64.tar.gz" "nxscriptpp-$version-windows-x64.zip" "nxscriptpp-$version-source.zip")
+          assets=("nxscriptpp-linux-$version.tar.gz" "nxscriptpp-win-$version.zip" "nxscriptpp-$version-source.zip")
           sha256sum "${assets[@]}" > SHA256SUMS.txt
           channel=(--latest)
           if [[ "$version" == *-* ]]; then channel=(--prerelease --latest=false); fi

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package an nxscriptpp Release build and its license notices."""
+"""Package an nxscriptpp Release build, documentation, and license notices."""
 
 import argparse
 from pathlib import Path
@@ -12,6 +12,17 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def include_docs(target):
+    for name in ('BUILDING.md', 'README.md', 'USAGE.md'):
+        shutil.copy2(ROOT / name, target)
+
+    destination = target / 'docs'
+    destination.mkdir()
+    for document in sorted((ROOT / 'docs').iterdir()):
+        if document.is_file():
+            shutil.copy2(document, destination)
 
 
 def include_licenses(target, build):
@@ -92,10 +103,12 @@ def main():
     output.mkdir(exist_ok=True)
     executable = ROOT / 'out' / ('bin-win/nxscriptpp.exe' if windows else 'bin/nxscriptpp')
     subprocess.run([str(executable), '--help'], check=True)
-    name = f'nxscriptpp-{version}-{args.platform}-x64'
+    platform = 'win' if windows else 'linux'
+    name = f'nxscriptpp-{platform}-{version}'
     with tempfile.TemporaryDirectory(dir=build) as staging:
         package = Path(staging) / name
         include_licenses(package, build)
+        include_docs(package)
         shutil.copy2(executable, package)
         shutil.make_archive(str(output / name), 'zip' if windows else 'gztar', staging, name)
     if not windows:
