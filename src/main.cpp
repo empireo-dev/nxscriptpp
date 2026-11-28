@@ -26,7 +26,7 @@ int main(int argc, char** argv)
 #ifdef _WIN32
         mouse_options = launch.unpack_options(argc);
         if (mouse_options) nxscriptpp::validate_arguments(*mouse_options, argc);
-        auto options = mouse_options ? std::move(*mouse_options) : nxscriptpp::parse_arguments(argc, argv);
+        auto options = mouse_options ? std::move(*mouse_options) : nxscriptpp::ui::parse_windows_arguments(argc, argv);
 #else
         auto options = nxscriptpp::parse_arguments(argc, argv);
 #endif

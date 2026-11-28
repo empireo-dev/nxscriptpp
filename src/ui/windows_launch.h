@@ -4,6 +4,8 @@
 
 namespace nxscriptpp::ui {
 
+Options parse_windows_arguments(int argc, char** argv);
+
 class WindowsLaunch {
 public:
     WindowsLaunch();
