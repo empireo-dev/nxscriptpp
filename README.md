@@ -2,7 +2,8 @@
 
 C++ rewrite of `nxscript`. It decodes and decompiles the Python 2.7 scripts
 used by NetEase’s NeoX game engine. It can also compile and pack scripts back
-into NeoX entries.
+into NeoX entries. It reads scripts directly from `.npk` archives and can
+replace scripts inside an existing archive.
 
 - Extracts and **correctly decompiles 100% of the scripts** in Harry Potter:
   Magic Awakened Global PC client build `2.2.22351.1202661`.
@@ -42,6 +43,10 @@ nxscriptpp pack --in recovered/ui/item.py --path ui/item.py --out scripts.npk
 
 The eight commands cover the full pipeline and its individual stages.
 [Commands, options, and output paths](USAGE.md)
+
+On Windows, put `nxscriptpp.exe` in the game folder. Double-click it to unpack
+the installation’s script archives, or drop `.npk` files onto it.
+[Windows mouse workflows](USAGE.md#windows-mouse-workflows)
 
 ## Verification
 

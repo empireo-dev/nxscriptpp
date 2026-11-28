@@ -131,7 +131,7 @@ void validate_arguments(const Options& options, int argc)
             const auto input = std::filesystem::weakly_canonical(path);
             if (input == output)
                 throw CLI::ValidationError("--out", std::string("must differ from ") + option);
-            if (!archive_output && directory &&
+            if (!archive_output && !options.install && directory &&
                 std::mismatch(input.begin(), input.end(), output.begin(), output.end()).first == input.end())
                 throw CLI::ValidationError("--out", "must not be inside the input directory");
         };

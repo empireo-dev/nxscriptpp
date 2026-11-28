@@ -52,7 +52,8 @@ struct Master::WorkerSlot {
 Master::Master(Options options, std::size_t max_core_count)
     : _options(std::move(options)), _max_core_count(max_core_count)
 {
-    if (_options.operation == Operation::unpack && (_options.install || is_npk(_options.input))) {
+    if (_options.operation == Operation::unpack &&
+        (_options.install || (is_npk(_options.input) && std::filesystem::is_regular_file(_options.input)))) {
         auto archives = _options.install ? find_script_archives(*_options.install)
                                          : std::vector{_options.input};
         archives.insert(archives.end(), _options.additional_inputs.begin(), _options.additional_inputs.end());

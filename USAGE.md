@@ -45,6 +45,20 @@ On Windows, invoke `nxscriptpp.exe` or give the path to the executable, for
 example `.\out\bin-win\nxscriptpp.exe` from the repository root. Quote paths
 that contain spaces. [Build instructions](BUILDING.md)
 
+## Windows mouse workflows
+
+Put `nxscriptpp.exe` in the game installation folder.
+
+- **Double-click the executable** to unpack the installation’s known script
+  archives. This is equivalent to `nxscriptpp unpack --install . --out ./scripts`.
+- **Drag one or more `.npk` files onto the executable** to unpack just those
+  archives. For one archive, this is equivalent to
+  `nxscriptpp unpack --in archive.npk --out ./scripts`.
+
+Both actions start unpacking immediately. The `scripts` folder is created
+next to the executable, and existing output files are skipped. If Windows
+opens a new console window, press Enter to close it after reading the result.
+
 ## Commands
 
 | Command       | Input             | Output            | What it does                                                                                   |
@@ -69,7 +83,7 @@ files, or `.npk` archives. Folders are searched only for loose `.enc` files.
 | `-h`, `--help`       | Global and all commands | Prints general or command-specific help and exits.                                                                                                                                |
 | `--in PATH` | All commands | An existing file or directory. `pack` also takes a list of `.py` files. With `unpack`, list paths of the same type or use `--install` instead. |
 | `--install DIRECTORY` | `unpack` | Find known script archives in a game installation. Use this in place of `--in`. |
-| `--out PATH` | All commands | Required. An output directory, or an existing `.npk` file for `pack`. An output directory must be outside the input tree. |
+| `--out PATH` | All commands | Required for explicit commands. An output directory, or an existing `.npk` file for `pack`. An output directory must be outside a loose input tree. With `--install`, it may be inside the installation. |
 | `--overwrite` | All commands | Replaces existing loose output files. Packing into an archive replaces the matched entries automatically. |
 | `--path SCRIPT_PATH` | `pack`, `encrypt` | For a single input file, set its embedded path or select an entry to replace in an archive. Use a relative path such as `ui/item.py`. |
 

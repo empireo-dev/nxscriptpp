@@ -4,6 +4,9 @@
 #include "archive/archive_pack.h"
 #include "worker/worker_main.h"
 #include "ui/dashboard.h"
+#ifdef _WIN32
+#include "ui/windows_launch.h"
+#endif
 
 #include <CLI11.hpp>
 
@@ -15,8 +18,18 @@
 
 int main(int argc, char** argv)
 {
+#ifdef _WIN32
+    nxscriptpp::ui::WindowsLaunch launch;
+    std::optional<nxscriptpp::Options> mouse_options;
+#endif
     try {
+#ifdef _WIN32
+        mouse_options = launch.unpack_options(argc);
+        if (mouse_options) nxscriptpp::validate_arguments(*mouse_options, argc);
+        auto options = mouse_options ? std::move(*mouse_options) : nxscriptpp::parse_arguments(argc, argv);
+#else
         auto options = nxscriptpp::parse_arguments(argc, argv);
+#endif
 
         // Worker mode entry point
         if (options.is_worker)
@@ -38,6 +51,9 @@ int main(int argc, char** argv)
     
     // Options parsing failed
     catch (const CLI::ParseError& error) {
+#ifdef _WIN32
+        if (mouse_options) std::cerr << "nxscriptpp: " << error.what() << '\n';
+#endif
         return error.get_exit_code();
     } 
     
