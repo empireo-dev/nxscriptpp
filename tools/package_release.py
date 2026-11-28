@@ -33,6 +33,10 @@ def include_licenses(target, build):
     for library in ('ftxui', 'pycdc', 'python273', 'rotor', 'zlib'):
         shutil.copyfile(vendor / library / 'LICENSE', destination / f'{library}.txt')
     shutil.copyfile(build / '_deps/boost-src/LICENSE_1_0.txt', destination / 'Boost.txt')
+    npk = build / '_deps/npkextpp_source-src'
+    shutil.copyfile(npk / 'LICENSE', destination / 'npkextpp.txt')
+    for codec in ('lz4', 'zstd', 'libdeflate'):
+        shutil.copyfile(npk / 'lib' / codec / 'LICENSE', destination / f'{codec}.txt')
     header = (vendor / 'cli11/CLI11.hpp').read_text(encoding='utf-8')
     notice = header.split('#pragma once', 1)[0]
     (destination / 'CLI11.txt').write_text(notice, encoding='utf-8')

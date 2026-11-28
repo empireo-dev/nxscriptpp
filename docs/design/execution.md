@@ -28,9 +28,10 @@ framed channel. The parent drains the third pipe asynchronously so a verbose
 tool cannot stall on a full pipe.
 
 Frames have a four-byte little-endian payload length, followed by a message
-type and fields. Payloads are limited to 1 MiB. Paths travel as UTF-8, file
-contents stay with the worker, and the parent checks that progress and result
-IDs match the active job.
+type and fields. Frame payloads are limited to 1 MiB. Paths travel as UTF-8,
+and the parent checks that progress and result IDs match the active job.
+A loose-file worker reads the input itself. For archive jobs, the request
+frame declares the length of the decoded entry bytes sent immediately after it.
 
 | Message | Purpose |
 | --- | --- |

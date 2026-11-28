@@ -21,6 +21,8 @@ struct JobWire {
     std::filesystem::path failed_root;
     std::filesystem::path unverified_root;
     std::optional<ProcessingStage> stop_before;
+    // Decoded archive entry bytes follow the job frame as a separate payload.
+    std::optional<std::uint32_t> archive_payload_size;
 };
 
 } // namespace nxscriptpp::ipc

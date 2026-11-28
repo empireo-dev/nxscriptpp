@@ -1,4 +1,5 @@
 #include "options.h"
+#include "archive/archive_input.h"
 
 #include <CLI11.hpp>
 
@@ -12,6 +13,8 @@ Options parse_arguments(int argc, char** argv)
 {
     Options options;
     std::string input;
+    std::vector<std::string> unpack_inputs;
+    std::optional<std::string> install;
     std::string output;
     std::optional<std::string> script_path;
 
@@ -23,8 +26,15 @@ Options parse_arguments(int argc, char** argv)
                                  const char* description) {
         auto* command = app.add_subcommand(name, description);
         command->fallthrough();
-        command->add_option("--in", input, "Input file or directory")
-            ->required()->check(CLI::ExistingPath);
+        if (operation == Operation::unpack) {
+            command->add_option("--in", unpack_inputs, "Input folders, .enc files, or .npk archives (one type per run)")
+                ->check(CLI::ExistingPath);
+            command->add_option("--install", install, "Find script archives in a game installation")
+                ->check(CLI::ExistingDirectory);
+        } else {
+            command->add_option("--in", input, "Input file or directory")
+                ->required()->check(CLI::ExistingPath);
+        }
         command->add_option("--out", output, "Output directory")->required();
         command->add_flag("--overwrite", options.overwrite, "Replace existing output files");
         if (operation == Operation::encrypt || operation == Operation::pack)
@@ -45,6 +55,11 @@ Options parse_arguments(int argc, char** argv)
         app.parse(argc, argv);
 
         options.input = input;
+        if (!unpack_inputs.empty()) {
+            options.input = unpack_inputs.front();
+            options.additional_inputs.assign(unpack_inputs.begin() + 1, unpack_inputs.end());
+        }
+        if (install) options.install = *install;
         options.output = output;
         if (script_path) {
             options.script_path = *script_path;
@@ -66,12 +81,16 @@ void validate_arguments(const Options& options, int argc)
     }
 
     if (!options.operation) throw CLI::RequiredError("a conversion command");
-    if (options.input.empty()) throw CLI::RequiredError("--in");
+    if (options.input.empty() && !options.install)
+        throw CLI::RequiredError(options.operation == Operation::unpack ? "--in or --install" : "--in");
+    if (options.install && !options.input.empty())
+        throw CLI::ValidationError("--install", "cannot be used with --in");
     if (options.output.empty()) throw CLI::RequiredError("--out");
 
     try {
-        bool single_file = std::filesystem::is_regular_file(options.input);
-        bool directory = std::filesystem::is_directory(options.input);
+        const auto& primary = options.install ? *options.install : options.input;
+        const bool single_file = std::filesystem::is_regular_file(primary);
+        const bool directory = std::filesystem::is_directory(primary);
         if (!single_file && !directory) throw CLI::ValidationError("--in", "must be an existing file or directory");
         if (options.script_path &&
             (!single_file || (*options.operation != Operation::pack &&
@@ -79,12 +98,20 @@ void validate_arguments(const Options& options, int argc)
             throw CLI::ValidationError("--path", "requires a single input file in pack or encrypt mode");
         }
 
-        const auto input = std::filesystem::weakly_canonical(options.input);
         const auto output = std::filesystem::weakly_canonical(options.output);
-        if (input == output) throw CLI::ValidationError("--out", "must differ from --in");
-        if (directory && std::mismatch(input.begin(), input.end(),
-                                       output.begin(), output.end()).first == input.end())
-            throw CLI::ValidationError("--out", "must not be inside the input directory");
+        const auto validate_input = [&](const std::filesystem::path& path) {
+            const auto option = options.install ? "--install" : "--in";
+            if (directory != std::filesystem::is_directory(path) ||
+                (!directory && (!std::filesystem::is_regular_file(path) || is_npk(path) != is_npk(primary))))
+                throw CLI::ValidationError(option, "use only folders, only script files, or only archives");
+            const auto input = std::filesystem::weakly_canonical(path);
+            if (input == output)
+                throw CLI::ValidationError("--out", std::string("must differ from ") + option);
+            if (directory && std::mismatch(input.begin(), input.end(), output.begin(), output.end()).first == input.end())
+                throw CLI::ValidationError("--out", "must not be inside the input directory");
+        };
+        validate_input(primary);
+        for (const auto& extra : options.additional_inputs) validate_input(extra);
         if (std::filesystem::exists(output) && !std::filesystem::is_directory(output))
             throw CLI::ValidationError("--out", "must be a directory");
     } catch (const std::filesystem::filesystem_error& error) {

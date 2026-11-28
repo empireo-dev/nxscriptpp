@@ -5,15 +5,18 @@
 #include "worker/tools/python_tools.h"
 #include "worker/tools/marshal.h"
 #include "ipc/protocol.h"
+#include <npk/encoder.hpp>
 #include <Python.h>
 #include <marshal.h>
 #include <code.h>
+#include <algorithm>
 #include <chrono>
 #include <fstream>
 #include <iostream>
 #include <iterator>
 #include <stdexcept>
 #include <span>
+#include <utility>
 using namespace nxscriptpp;
 namespace fs = std::filesystem;
 namespace {
@@ -81,9 +84,10 @@ Buffer bool_constant(const Buffer& pyc) {
 }
 void codec() {
     ipc::JobWire job{19,Operation::unpack,"in/item.enc","in","out",false,{},true,
-                     "out/_failed_1","out/_unverified_2",ProcessingStage::uncompyle6};
+                     "out/_failed_1","out/_unverified_2",ProcessingStage::uncompyle6,1024};
     auto frame=ipc::encode_job_frame(job);auto j=ipc::decode_job(std::span(frame).subspan(4));
     require(j.stop_before==job.stop_before && j.failed_root==job.failed_root && j.unverified_root==job.unverified_root,"job IPC lost recovery roots");
+    require(j.archive_payload_size == job.archive_payload_size,"job IPC lost the archive payload size");
     ipc::ResultWire result{19,ipc::Failure{ipc::FailureStage::processing,"rejected",ProcessingStage::verify_uncompyle6,FailureKind::unverified},42,"pkg/item.py","_unverified_2/pkg/item.py",false};
     frame=ipc::encode_result_frame(result);auto r=ipc::decode_result(std::span(frame).subspan(4));
     require(r.output_path==result.output_path && r.artifact_path==result.artifact_path && r.failure->kind==FailureKind::unverified && r.failure->processing_stage==ProcessingStage::verify_uncompyle6 && r.duration_us==42,"result IPC lost artifact metadata");
@@ -91,12 +95,85 @@ void codec() {
     auto progress=ipc::decode_progress(std::span(frame).subspan(4));
     require(progress.output_path=="pkg/item.py" && progress.stage==ProcessingStage::deobfuscate,"progress IPC lost path");
 }
+
+void write_archive(const fs::path& path, const std::vector<std::pair<std::uint32_t, Buffer>>& scripts)
+{
+    Buffer archive{'N', 'X', 'P', 'K'};
+    archive.resize(24);
+    const auto put = [&](std::size_t offset, std::uint32_t value) {
+        for (unsigned byte = 0; byte < 4; ++byte)
+            archive[offset + byte] = static_cast<std::uint8_t>(value >> (8 * byte));
+    };
+    std::vector<npk::Entry> entries;
+    for (const auto& [id, payload] : scripts) {
+        const auto raw = std::as_bytes(std::span(payload));
+        const auto flags = npk::Entry::kEncryptedFlag | static_cast<unsigned>(npk::Compression::lz4);
+        const auto stored = npk::encode(raw, flags);
+        require(stored.has_value(), "creating archive fixture");
+        entries.push_back(npk::make_entry(id, static_cast<std::uint32_t>(archive.size()), raw, *stored, flags));
+        for (const auto byte : *stored) archive.push_back(std::to_integer<std::uint8_t>(byte));
+    }
+    put(4, static_cast<std::uint32_t>(entries.size()));
+    put(20, static_cast<std::uint32_t>(archive.size()));
+    for (const auto& entry : entries) {
+        for (const auto field : {entry.id, entry.offset, entry.packed_size, entry.raw_size,
+                                 entry.crc_packed, entry.crc_raw, entry.flags}) {
+            const auto offset = archive.size();
+            archive.resize(offset + 4);
+            put(offset, field);
+        }
+    }
+    write(path, archive);
+}
+
+void check_archive_unpack(Worker& worker, const fs::path& root)
+{
+    const auto install = root / "game";
+    fs::create_directories(install / "neox_bin");
+    const auto base = worker.pack(bytes("value = 1\n"), "ui/item.py");
+    const auto patch = worker.pack(bytes("value = 2\n"), "ui/item.py");
+    const auto loose = worker.pack(bytes("value = 3\n"), "ignored.py");
+    require(!base.error && !patch.error && !loose.error, "creating script fixtures");
+    const auto base_archive = install / "script.npk";
+    const auto patch_archive = install / "Documents/script_patch.npk";
+    write_archive(base_archive, {{1, base.data}});
+    // Entry payloads can exceed the metadata frame limit.
+    write_archive(patch_archive, {{1, patch.data}, {2, Buffer(ipc::max_message_size + 1, 'x')}});
+    write_archive(install / "Documents/res.npk", {{3, loose.data}});
+    write(install / "Documents/loose.enc", loose.data);
+
+    Options options;
+    options.operation = Operation::unpack;
+    options.install = install;
+    options.output = root / "installed-scripts";
+    const auto output = fs::path("ui/item.py");
+    const auto check_results = [&] {
+        Master master(options, 2);
+        master.init_workers(2);
+        master.run();
+        const auto& results = master.get_results();
+        require(results.size() == 2, "unexpected archive selection or duplicate entries");
+        require(std::ranges::none_of(results, [](const auto& result) { return result.failure.has_value(); }),
+                "archive worker failed");
+        require(master.get_statistics().get_counts().skipped == 1, "non-script entry was not skipped");
+        require(read(options.output / output) == bytes("value = 2\n"), "mount priority or output path changed");
+        require(!fs::exists(options.output / "ignored.py"), "installation processed an unrelated input");
+    };
+    check_results();
+    options.install.reset();
+    options.input = base_archive;
+    options.additional_inputs = {patch_archive};
+    options.output = root / "explicit-archives";
+    check_results();
+}
+
 void check(const fs::path& root) {
     codec();
 #ifdef _WIN32
     check_large_worker_compile(root);
 #endif
     Worker worker;
+    check_archive_unpack(worker, root);
     const auto source=bytes("value = 1\n");
     auto compiled=worker.compile(source,"pkg/item.py"); require(!compiled.error,"fixture compilation");
     PythonTools python;

@@ -3,7 +3,9 @@
 A NeoX `.enc` entry contains Python 2.7 bytecode with NeoX opcodes. Recovering
 source takes three steps. First remove the encryption, then restore the
 standard Python opcodes, then decompile the bytecode. `unpack` runs all three
-steps for each script in the input folder.
+steps for scripts from a folder, from supplied `.npk` archives, or from the
+known script archives in a game installation. The result uses the embedded
+script paths regardless of archive name.
 
 | To keep | Use | What you get |
 | --- | --- | --- |

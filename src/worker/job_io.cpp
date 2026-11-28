@@ -1,6 +1,8 @@
 #include "job_io.h"
 #include "worker.h"
 #include "tools/python_tools.h"
+#include "tools/marshal.h"
+#include "keys.h"
 
 #include <algorithm>
 #include <fstream>
@@ -80,9 +82,26 @@ bool write_file(const fs::path& root, const WorkerResult& result, bool overwrite
     }
     return published;
 }
+
+bool is_archive_script(const Buffer& data)
+{
+    if (data.size() >= 2 && std::ranges::any_of(keys::wrapped_markers, [&](const auto& marker) {
+        return data[0] == marker[0] && data[1] == marker[1];
+    })) return true;
+    if (data.empty() || data.front() != 'c') return false;
+
+    // Some archives include a bare marshal script alongside wrapped entries.
+    try {
+        const marshal::MarshalCode candidate(data);
+        return true;
+    } catch (const std::runtime_error&) {
+        return false;
+    }
+}
 } // namespace
 
-ipc::ResultWire execute_job(Worker& worker, const WorkerJob& job, std::uint64_t id, const DecompileProgress& progress)
+ipc::ResultWire execute_job(Worker& worker, const WorkerJob& job, std::uint64_t id,
+                           const DecompileProgress& progress, std::optional<ipc::Buffer> archive_payload)
 {
     ipc::ResultWire report{id, std::nullopt};
     ProcessingStage current = ProcessingStage::read;
@@ -94,7 +113,11 @@ ipc::ResultWire execute_job(Worker& worker, const WorkerJob& job, std::uint64_t 
     };
     try {
         update(ProcessingStage::read, {});
-        auto data = read_file(job.input);
+        auto data = archive_payload ? std::move(*archive_payload) : read_file(job.input);
+        if (archive_payload && !is_archive_script(data)) {
+            report.skipped = true;
+            return report;
+        }
         WorkerResult result;
         switch (job.operation) {
         case Operation::decrypt:
@@ -120,7 +143,7 @@ ipc::ResultWire execute_job(Worker& worker, const WorkerJob& job, std::uint64_t 
             update(ProcessingStage::compile, report.output_path);
             result = worker.compile(std::move(data), job.script_path.value_or(relative)); break;
         case Operation::unpack:
-            result = worker.unpack(std::move(data), relative.parent_path(), job.force_uncompyle6,
+            result = worker.unpack(std::move(data), archive_payload ? fs::path{} : relative.parent_path(), job.force_uncompyle6,
                                    update, job.stop_before); break;
         case Operation::pack:
             report.output_path = relative;

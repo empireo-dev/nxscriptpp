@@ -8,6 +8,7 @@
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/awaitable.hpp>
 #include <boost/asio/readable_pipe.hpp>
+#include <boost/asio/thread_pool.hpp>
 
 #include <cstddef>
 #include <memory>
@@ -15,6 +16,7 @@
 
 namespace nxscriptpp {
 class RunObserver;
+class ArchiveInput;
 
 class Master {
 public:
@@ -37,6 +39,8 @@ private:
     boost::asio::awaitable<void> drain_diagnostics(std::shared_ptr<boost::asio::readable_pipe>, std::size_t);
 
     Options _options;
+    std::unique_ptr<ArchiveInput> _archive;
+    std::unique_ptr<boost::asio::thread_pool> _archive_reader;
     const std::size_t _max_core_count;
     std::vector<JobItem> _jobs;
     boost::asio::io_context _io_context{1};

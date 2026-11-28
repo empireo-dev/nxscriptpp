@@ -10,7 +10,7 @@ A worker number identifies a slot in the worker pool.
 | Label | Meaning |
 | --- | --- |
 | Good | The run wrote a new output or replaced an existing one. |
-| Skip | An existing output was kept because `--overwrite` was off. |
+| Skip | An existing output was kept, or an archive entry did not contain a script. |
 | Fail | The job ended with an error. A source candidate that could not be verified counts as a failure. |
 | `[root]` | Results with an output path directly under the output folder. |
 | `[unresolved]` | Failures for which the app could not determine an output path. |

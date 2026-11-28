@@ -121,6 +121,13 @@ int worker_main()
             throw std::runtime_error("worker expected a job or stop message");
 
         const auto message = ipc::decode_job(*payload);
+        std::optional<ipc::Buffer> archive_payload;
+        if (message.archive_payload_size) {
+            archive_payload.emplace(*message.archive_payload_size);
+            if (!archive_payload->empty() &&
+                !std::cin.read(reinterpret_cast<char*>(archive_payload->data()), archive_payload->size()))
+                throw std::runtime_error("truncated IPC archive payload");
+        }
         const WorkerJob job{message.operation, message.input, message.input_root,
                             message.output_root, message.overwrite, message.script_path,
                             message.force_uncompyle6, message.failed_root,
@@ -131,7 +138,7 @@ int worker_main()
             result = execute_job(worker, job, message.id, [&](DecompileStage stage, const std::filesystem::path& path) {
                 if (!path.empty()) result.output_path = path;
                 ipc::write_frame(output, ipc::encode_progress_frame({message.id, stage, path}));
-            });
+            }, std::move(archive_payload));
         } catch (const std::exception& error) {
             result.failure = ipc::Failure{ipc::FailureStage::processing, error.what()};
         } catch (...) {

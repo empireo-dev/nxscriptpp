@@ -7,6 +7,14 @@ lets tests exercise each transform directly.
 
 ## NeoX entries and script paths
 
+`unpack` can get entries directly from NXPK archives. The archive adapter
+resolves duplicate IDs by game mount priority and plans reads in archive
+offset order, grouping nearby entries into ranges of up to 32 MiB when
+possible. A single reader checks and decodes entries with `npk::core`
+before handing them to the worker pool. Workers identify script payloads
+from their contents and use the normal script conversion stages.
+The build pins the bundled core in `lib/npkextpp/SOURCE.json`.
+
 Decryption removes the NeoX wrapper and validates the marshaled Python 2.7
 code object. The wrapper combines a rotor transform, zlib, a partial mask,
 and byte reversal. Bare marshaled entries take a separate input path and

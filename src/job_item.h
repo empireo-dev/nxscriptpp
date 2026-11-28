@@ -12,6 +12,7 @@ struct JobItem {
     std::filesystem::path path;
     bool force_uncompyle6 = false;
     std::optional<ProcessingStage> stop_before;
+    std::filesystem::path input_root;
 };
 
 } // namespace nxscriptpp

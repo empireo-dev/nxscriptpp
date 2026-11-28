@@ -1,4 +1,5 @@
 #include "master.h"
+#include "archive/archive_input.h"
 #include "ipc/protocol.h"
 #include "run_observer.h"
 
@@ -51,6 +52,19 @@ struct Master::WorkerSlot {
 Master::Master(Options options, std::size_t max_core_count)
     : _options(std::move(options)), _max_core_count(max_core_count)
 {
+    if (_options.operation == Operation::unpack && (_options.install || is_npk(_options.input))) {
+        auto archives = _options.install ? find_script_archives(*_options.install)
+                                         : std::vector{_options.input};
+        archives.insert(archives.end(), _options.additional_inputs.begin(), _options.additional_inputs.end());
+        _archive = std::make_unique<ArchiveInput>(std::move(archives));
+        _jobs.reserve(_archive->size());
+        for (std::size_t i = 0; i < _archive->size(); ++i)
+            _jobs.push_back(JobItem{i, _archive->label(i)});
+        if (!_jobs.empty()) _archive_reader = std::make_unique<boost::asio::thread_pool>(1);
+        _statistics = RunStatistics(_jobs.size());
+        return;
+    }
+
     std::string extension;
     switch (_options.operation.value()) {
     case Operation::decrypt:
@@ -70,7 +84,8 @@ Master::Master(Options options, std::size_t max_core_count)
     }
 
     std::uint64_t next_id = 0;
-    const auto add_job = [&](const std::filesystem::directory_entry& entry) {
+    const auto add_job = [&](const std::filesystem::directory_entry& entry,
+                             const std::filesystem::path& root) {
         if (!entry.is_regular_file())
             return;
 
@@ -79,16 +94,20 @@ Master::Master(Options options, std::size_t max_core_count)
             return static_cast<char>(std::tolower(ch));
         });
         if (suffix == extension)
-            _jobs.push_back(JobItem{next_id++, entry.path()});
+            _jobs.push_back(JobItem{next_id++, entry.path(), false, {}, root});
     };
 
-    const std::filesystem::directory_entry input{_options.input};
-    if (input.is_regular_file()) {
-        add_job(input);
-    } else {
-        for (const auto& entry : std::filesystem::recursive_directory_iterator(_options.input))
-            add_job(entry);
-    }
+    const auto add_input = [&](const std::filesystem::path& path) {
+        const std::filesystem::directory_entry input{std::filesystem::absolute(path)};
+        if (input.is_regular_file()) {
+            add_job(input, input.path().parent_path());
+        } else {
+            for (const auto& entry : std::filesystem::recursive_directory_iterator(input.path()))
+                add_job(entry, input.path());
+        }
+    };
+    add_input(_options.input);
+    for (const auto& extra : _options.additional_inputs) add_input(extra);
 
     _statistics = RunStatistics(_jobs.size());
 }
@@ -166,8 +185,6 @@ boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
 {
     namespace asio = boost::asio;
     asio::co_spawn(_io_context, drain_diagnostics(worker.diagnostics, worker.id), asio::detached);
-    const auto input = std::filesystem::absolute(_options.input);
-    const auto input_root = std::filesystem::is_directory(input) ? input : input.parent_path();
     const auto output_root = std::filesystem::absolute(_options.output);
 
     while (_next_job < _jobs.size()) {
@@ -176,22 +193,40 @@ boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
         worker.resolved_path.clear();
         if (_options.operation != Operation::unpack && _options.operation != Operation::decrypt &&
             _options.operation != Operation::encrypt) {
-            worker.resolved_path = std::filesystem::absolute(job.path).lexically_relative(input_root);
+            worker.resolved_path = job.path.lexically_relative(job.input_root);
             if (_options.operation == Operation::compile) worker.resolved_path.replace_extension(".pyc");
             if (_options.operation == Operation::decompile) worker.resolved_path.replace_extension(".py");
         }
         _statistics.begin_job(worker.id, job.id, job.path, worker.resolved_path);
+        std::optional<ipc::Buffer> archive_payload;
+        if (_archive) {
+            try {
+                archive_payload = co_await asio::co_spawn(*_archive_reader,
+                    [this, id = job.id]() -> asio::awaitable<ipc::Buffer> {
+                        co_return _archive->read(id);
+                    }, asio::use_awaitable);
+            } catch (const std::exception& error) {
+                record_result(ipc::ResultWire{job.id,
+                    ipc::Failure{ipc::FailureStage::processing, error.what(), ProcessingStage::read}}, worker.id);
+                worker.current_job.reset();
+                continue;
+            }
+        }
         std::optional<ipc::Failure> crashed_failure;
         for (;;) {
             worker.stage = DecompileStage::complete;
             std::string communication_error;
             try {
                 const ipc::JobWire request{job.id, _options.operation.value(),
-                    std::filesystem::absolute(job.path), input_root, output_root,
+                    job.path, job.input_root, output_root,
                     _options.overwrite, _options.script_path, job.force_uncompyle6,
-                    _failed_root, _unverified_root, job.stop_before};
+                    _failed_root, _unverified_root, job.stop_before,
+                    archive_payload ? std::optional{static_cast<std::uint32_t>(archive_payload->size())}
+                                    : std::nullopt};
                 const auto frame = ipc::encode_job_frame(request);
                 co_await asio::async_write(worker.input, asio::buffer(frame), asio::use_awaitable);
+                if (archive_payload && !archive_payload->empty())
+                    co_await asio::async_write(worker.input, asio::buffer(*archive_payload), asio::use_awaitable);
                 for (;;) {
                     ipc::FrameHeader header;
                     co_await asio::async_read(worker.output, asio::buffer(header), asio::use_awaitable);

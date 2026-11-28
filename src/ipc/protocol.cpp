@@ -1,4 +1,5 @@
 #include "protocol.h"
+#include "archive/archive_input.h"
 
 #include <istream>
 #include <ostream>
@@ -121,6 +122,8 @@ Buffer encode_job_frame(const JobWire& job)
     writer.path(job.unverified_root);
     writer.integer(job.stop_before.has_value(), 1);
     if (job.stop_before) writer.integer(static_cast<std::uint8_t>(*job.stop_before), 1);
+    writer.integer(job.archive_payload_size.has_value(), 1);
+    if (job.archive_payload_size) writer.integer(*job.archive_payload_size, 4);
     return writer.finish();
 }
 
@@ -208,6 +211,12 @@ JobWire decode_job(std::span<const std::uint8_t> payload)
         if (stage > static_cast<std::uint8_t>(ProcessingStage::write))
             throw std::runtime_error("invalid recovery stage");
         job.stop_before = static_cast<ProcessingStage>(stage);
+    }
+    if (reader.boolean()) {
+        const auto size = reader.integer(4);
+        if (job.operation != Operation::unpack || size > max_archive_payload_size)
+            throw std::runtime_error("invalid IPC archive payload");
+        job.archive_payload_size = static_cast<std::uint32_t>(size);
     }
     reader.finish();
     return job;

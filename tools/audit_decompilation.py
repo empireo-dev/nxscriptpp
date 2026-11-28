@@ -177,7 +177,10 @@ static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND")
     command += [str(build/name) for name in ['_deps/boost-build/libs/process/libboost_process.a',
         '_deps/boost-build/libs/date_time/libboost_date_time.a', '_deps/boost-build/libs/container/libboost_container.a',
         '_deps/boost-build/libs/context/libboost_context.a', 'lib/python273/libpython273.a',
-        '_deps/pycdc_source-build/libpycdc_embed.a', '_deps/zlib_source-build/libz.a']]
+        '_deps/pycdc_source-build/libpycdc_embed.a', '_deps/zlib_source-build/libz.a',
+        'libnxscriptpp_archive.a', '_deps/npkextpp_source-build/src/core/libnpk_core.a',
+        '_deps/npkextpp_source-build/lib/libnpk_lz4.a',
+        '_deps/zstd_source-build/lib/libzstd.a', '_deps/libdeflate_source-build/libdeflate.a']]
     command += ['-lm', '-ldl', '-pthread', '-o', str(work/'probe')]
     subprocess.run(command, cwd=build, check=True)
     files = ['src/worker/worker.cpp', 'src/worker/worker_main.cpp', 'src/worker/job_io.cpp', 'src/worker/tools/python_tools.cpp',
@@ -186,7 +189,8 @@ static const std::string audit_backend = std::getenv("NXSCRIPTPP_AUDIT_BACKEND")
              'src/worker/tools/verify.cpp', 'src/worker/tools/literal_compaction.cpp', 'src/worker/tools/opcode.cpp',
              'src/worker/tools/pycdc.cpp', 'src/worker/tools/python_resources.h', 'tools/audit/probe.cpp',
              'tools/audit_decompilation.py']
-    files += ['lib/pycdc/CMakeLists.txt', 'lib/pycdc/SOURCE.json']
+    files += ['lib/pycdc/CMakeLists.txt', 'lib/pycdc/SOURCE.json', 'lib/npkextpp/SOURCE.json',
+              'src/archive/archive_input.cpp', 'src/archive/archive_input.h']
     # Hash the actual compiled fork sources, including a development checkout.
     # A repository pin alone would miss uncommitted edits in that checkout.
     fork_source = Path(next(c['file'] for c in commands if Path(c['file']).name == 'ASTree.cpp')).parent

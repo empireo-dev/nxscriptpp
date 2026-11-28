@@ -9,6 +9,14 @@ files in the recovered directory tree.
 nxscriptpp unpack --in "unpacked/script" --out "recovered scripts"
 ```
 
+You can also unpack script archives directly. Use `--install` to find known
+script archives in a game installation, or list the archives with `--in`.
+
+```sh
+nxscriptpp unpack --install "path/to/Magic Awakened" --out "recovered scripts"
+nxscriptpp unpack --in script.npk Documents/script.npk Documents/script_patch.npk --out recovered
+```
+
 Use **`pack`** to go the other way. It compiles every `.py` file in a source
 tree, applies the NeoX opcode mapping, and encrypts the results as `.enc`
 files.
@@ -22,6 +30,8 @@ intermediate bytecode.
 
 ```text
 nxscriptpp COMMAND --in PATH --out DIRECTORY [--overwrite]
+nxscriptpp unpack --in PATH [PATH ...] --out DIRECTORY [--overwrite]
+nxscriptpp unpack --install DIRECTORY --out DIRECTORY [--overwrite]
 nxscriptpp {pack|encrypt} --in FILE --out DIRECTORY [--path SCRIPT_PATH] [--overwrite]
 nxscriptpp --help
 nxscriptpp COMMAND --help
@@ -35,7 +45,7 @@ that contain spaces. [Build instructions](BUILDING.md)
 
 | Command       | Input             | Output            | What it does                                                                                   |
 | ------------- | ----------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
-| `unpack`      | NeoX `.enc`       | Python 2.7 `.py`  | Decrypts, restores standard opcodes, and decompiles to verified source. This is what you need. |
+| `unpack`      | NeoX `.enc` or `.npk`       | Python 2.7 `.py`  | Decrypts, restores standard opcodes, and decompiles to verified source. This is what you need. |
 | `pack`        | Python 2.7 `.py`  | NeoX `.enc`       | Compiles source, applies the NeoX opcode mapping, and writes an encrypted entry.               |
 | `decrypt`     | NeoX `.enc`       | NeoX `.pyc`       | Decrypts the entry and recovers its script path. The opcodes are still NeoX opcodes.           |
 | `deobfuscate` | NeoX `.pyc`       | Python 2.7 `.pyc` | Restores standard Python 2.7 opcodes and preserves relative file paths.                        |
@@ -44,16 +54,17 @@ that contain spaces. [Build instructions](BUILDING.md)
 | `obfuscate`   | Python 2.7 `.pyc` | NeoX `.pyc`       | Applies the NeoX opcode mapping and preserves relative file paths.                             |
 | `encrypt`     | NeoX `.pyc`       | NeoX `.enc`       | Writes an encrypted entry whose filename is derived from its embedded script path.             |
 
-`unpack` works on script entries that have already been extracted from the
-game archives. Use npkextpp to extract `.npk` archives.
-[npkextpp](https://github.com/empireo-dev/npkextpp)
+For `unpack --in`, use one type of input per run. List folders, loose `.enc`
+files, or `.npk` archives. Folders are searched only for loose `.enc` files.
+`--install` looks for known script archives and ignores loose scripts.
 
 ## Options
 
 | Option               | Commands                | Meaning                                                                                                                                                                           |
 | -------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `-h`, `--help`       | Global and all commands | Prints general or command-specific help and exits.                                                                                                                                |
-| `--in PATH`          | All commands            | Required. An existing file or directory. Directories are scanned recursively for the command’s input extension, case-insensitively. A file with a different extension is ignored. |
+| `--in PATH` | All commands | An existing file or directory. With `unpack`, list paths of the same type or use `--install` instead. |
+| `--install DIRECTORY` | `unpack` | Find known script archives in a game installation. Use this in place of `--in`. |
 | `--out DIRECTORY`    | All commands            | Required. A separate output directory, created as needed. For directory input, it must be outside the input tree.                                                                 |
 | `--overwrite`        | All commands            | Replaces existing output files. By default, existing regular output files are skipped.                                                                                            |
 | `--path SCRIPT_PATH` | `pack`, `encrypt`       | Sets the path stored inside the encrypted entry for a single input file. Use a relative path such as `ui/item.py`.                                                                |
@@ -88,6 +99,11 @@ Inside a NeoX archive, encrypted scripts use hashed filenames in a flat list.
 The original script path, such as `ui/item.py`, is stored inside the encrypted
 Python bytecode. Removing encryption reveals the path, which nxscriptpp uses
 to rebuild the directory tree on disk.
+
+When unpacking archives directly, all scripts go into one output tree
+without an archive-name prefix. If archives share an entry ID, the highest
+game mount priority wins. Archives with unrecognized names use their order
+in `--in` after known mounts.
 
 ### Removing encryption - path is restored
 

@@ -39,6 +39,11 @@ target_include_directories(cli11 SYSTEM INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/lib/cli11"
 )
 
+add_subdirectory(lib/npkextpp)
+add_library(nxscriptpp_archive STATIC src/archive/archive_input.cpp)
+target_compile_features(nxscriptpp_archive PUBLIC cxx_std_23)
+target_link_libraries(nxscriptpp_archive PUBLIC npk::core)
+
 # The generator expression also suppresses the implicit configuration
 # subdirectory when using a multi-config generator.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY
@@ -70,7 +75,7 @@ add_executable(nxscriptpp
 target_compile_features(nxscriptpp PRIVATE cxx_std_23)
 target_compile_options(nxscriptpp PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
 target_include_directories(nxscriptpp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(nxscriptpp PRIVATE ftxui::dom ftxui::screen CLI11::CLI11 Boost::asio Boost::process Python273::Python Pycdc::Pycdc ZLIB::ZLIBSTATIC)
+target_link_libraries(nxscriptpp PRIVATE nxscriptpp_archive ftxui::dom ftxui::screen CLI11::CLI11 Boost::asio Boost::process Python273::Python Pycdc::Pycdc ZLIB::ZLIBSTATIC)
 
 option(NXSCRIPTPP_BUILD_TESTS "Build focused native transformation tests" OFF)
 if(NXSCRIPTPP_BUILD_TESTS)
@@ -165,13 +170,13 @@ if(NXSCRIPTPP_BUILD_TESTS)
         lib/rotor/rotor_core.c)
     target_compile_features(compound_tests PRIVATE cxx_std_23)
     target_include_directories(compound_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}")
-    target_link_libraries(compound_tests PRIVATE Boost::asio Boost::process Python273::Python Pycdc::Pycdc ZLIB::ZLIBSTATIC)
+    target_link_libraries(compound_tests PRIVATE nxscriptpp_archive Boost::asio Boost::process Python273::Python Pycdc::Pycdc ZLIB::ZLIBSTATIC)
     add_test(NAME compound_flows COMMAND compound_tests)
     set_tests_properties(compound_flows PROPERTIES TIMEOUT 90)
     add_executable(recovery_tests tests/recovery_test.cpp src/master.cpp src/ipc/protocol.cpp)
     target_compile_features(recovery_tests PRIVATE cxx_std_23)
     target_include_directories(recovery_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-    target_link_libraries(recovery_tests PRIVATE Boost::asio Boost::process)
+    target_link_libraries(recovery_tests PRIVATE nxscriptpp_archive Boost::asio Boost::process)
     add_test(NAME worker_crash_recovery COMMAND recovery_tests)
     set_tests_properties(worker_crash_recovery PROPERTIES TIMEOUT 20)
 endif()

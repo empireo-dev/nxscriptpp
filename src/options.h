@@ -4,6 +4,7 @@
 
 #include <filesystem>
 #include <optional>
+#include <vector>
 
 namespace nxscriptpp {
 
@@ -18,6 +19,8 @@ struct Options {
     bool overwrite = false;
     std::optional<std::filesystem::path> script_path;
     bool is_worker = false;
+    std::vector<std::filesystem::path> additional_inputs;
+    std::optional<std::filesystem::path> install;
 };
 
 Options parse_arguments(int argc, char** argv);

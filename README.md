@@ -19,11 +19,13 @@ into NeoX entries.
 
 ## Quick start
 
-Use `unpack` to go from extracted `.enc` entries to verified `.py` files.
-If your input is a NeoX `.npk` archive, extract the entries with npkextpp first.
-[npkextpp](https://github.com/empireo-dev/npkextpp)
+Use `unpack` to recover verified `.py` files from a game installation, NeoX
+script archives, or extracted `.enc` files.
 
 ```sh
+# Find script archives in the game installation.
+nxscriptpp unpack --install "path/to/Magic Awakened" --out recovered
+
 # Recover an entire script tree.
 nxscriptpp unpack --in unpacked/script --out recovered
 
