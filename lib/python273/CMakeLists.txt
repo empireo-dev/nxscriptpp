@@ -146,6 +146,9 @@ if(WIN32)
     # Modern UCRT already supplies round(); do not build CPython's old fallback.
     target_compile_definitions(python273 PUBLIC HAVE_ROUND)
     target_compile_definitions(python273 PRIVATE PLATFORM="win32")
+    # CPython 2.7 recursively visits basic blocks when compiling large functions.
+    # Raise the stack reserve for host executables and keep the default commit size.
+    target_link_options(python273 INTERFACE "LINKER:/STACK:8388608")
     target_link_libraries(python273 PRIVATE ws2_32 advapi32 shell32)
 else()
     target_sources(python273 PRIVATE

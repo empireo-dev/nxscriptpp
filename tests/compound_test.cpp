@@ -37,6 +37,24 @@ std::vector<ipc::ResultWire> run(Operation op, const fs::path& in, const fs::pat
         [](const auto& r){return r.skipped;}),"skip counted as new output");
     return master.get_results();
 }
+
+#ifdef _WIN32
+void check_large_worker_compile(const fs::path& root) {
+    // Consecutive branches create a long basic-block path in the CPython compiler.
+    std::string source = "def choose(check):\n";
+    for (int i = 0; i < 16000; ++i)
+        source += "    if check():\n        return 1\n";
+    source += "    return 0\n";
+    const auto input = root / "large.py";
+    const auto output = root / "compiled";
+    write(input, bytes(source));
+
+    const auto results = run(Operation::compile, input, output);
+    require(results.size() == 1 && !results.front().failure &&
+            fs::is_regular_file(output / "large.pyc"), "large function did not compile in the worker");
+}
+#endif
+
 // A constant bool is deliberately different from a Python 2 name lookup of True.
 // Both decompilers render compilable source; both must fail native verification.
 Buffer bool_constant(const Buffer& pyc) {
@@ -75,6 +93,9 @@ void codec() {
 }
 void check(const fs::path& root) {
     codec();
+#ifdef _WIN32
+    check_large_worker_compile(root);
+#endif
     Worker worker;
     const auto source=bytes("value = 1\n");
     auto compiled=worker.compile(source,"pkg/item.py"); require(!compiled.error,"fixture compilation");
