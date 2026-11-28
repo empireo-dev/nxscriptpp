@@ -11,8 +11,8 @@ namespace {
 using Bytes = std::vector<std::uint8_t>;
 Bytes bytes(const std::string& text) { return {text.begin(), text.end()}; }
 std::size_t tested = 0;
-void check(nxscriptpp::PythonTools& python, nxscriptpp::Pycdc& pycdc,
-           const std::string& literal, bool unicode_literals) {
+std::string check(nxscriptpp::PythonTools& python, nxscriptpp::Pycdc& pycdc,
+                  const std::string& literal, bool unicode_literals) {
     const auto source = bytes(literal + "\n" +
         (unicode_literals ? "from __future__ import unicode_literals\n" : "") +
         "value = " + literal + "\n"
@@ -32,12 +32,13 @@ void check(nxscriptpp::PythonTools& python, nxscriptpp::Pycdc& pycdc,
     // The adapter consumes a complete stock Python 2.7 .pyc.
     Bytes pyc{3, 0xf3, 13, 10, 0, 0, 0, 0};
     pyc.insert(pyc.end(), payload.begin(), payload.end());
-    const auto fast = bytes("# coding: utf-8\n" + pycdc.decompile(pyc));
-    verify = python.verify(payload, fast);
+    const auto fast = "# coding: utf-8\n" + pycdc.decompile(pyc);
+    verify = python.verify(payload, bytes(fast));
     if (!verify) throw std::runtime_error("pycdc changed " + literal +
         (unicode_literals ? " (unicode_literals)" : "") + ": " + verify.reason +
-        "\n" + std::string(fast.begin(), fast.end()));
+        "\n" + fast);
     tested += 2;
+    return fast;
 }
 }
 
@@ -141,6 +142,19 @@ int main() {
         for (const auto* content : {"u'\\u00e9\\u2603\\U0001f642'", "u'\\ud800\\udfff'",
                                     "u'\\u2028\\u2029\\ufeff'"})
             for (bool future : {false, true}) check(python, pycdc, content, future);
+        constexpr auto chinese = "\xe4\xb8\xad\xe6\x96\x87";
+        for (bool future : {false, true}) {
+            const auto source = check(python, pycdc, "b'\\n\\t\\xe4\\xb8\\xad\\xe6\\x96\\x87\\t\\r\\n'", future);
+            if (source.find(std::string("'''\n\t") + chinese + "\t\\r\n'''") == std::string::npos ||
+                source.find(std::string("\\n\\t") + chinese + "\\t\\r\\n'") == std::string::npos)
+                throw std::runtime_error("pycdc did not render UTF-8 bytes and docstring tabs as text");
+            const auto unicode = check(python, pycdc, "u'\\t\\u4e2d\\u6587'", future);
+            if (unicode.find(std::string("'''\t") + chinese + "'''") == std::string::npos)
+                throw std::runtime_error("pycdc did not render a Unicode docstring tab as text");
+            const auto invalid = check(python, pycdc, "b'\\xe4\\xb8\\xad\\xed\\xa0\\x80'", future);
+            if (invalid.find("\\xe4\\xb8\\xad\\xed\\xa0\\x80") == std::string::npos)
+                throw std::runtime_error("pycdc did not keep invalid UTF-8 bytes escaped");
+        }
         const auto surrogate_pattern = python.compile(bytes(
             "pattern = u'[\\ud800-\\udbff][\\udc00-\\udfff]'\n"), "surrogates.py");
         Bytes surrogate_pyc{3, 0xf3, 13, 10, 0, 0, 0, 0};

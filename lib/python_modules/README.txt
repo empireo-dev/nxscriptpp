@@ -48,8 +48,8 @@ backends' output with embedded CPython 2.7.3 and checks it with the unchanged na
 verifier. Fixtures cover module/class/function/method/nested-function docs,
 ordinary strings and nested tuples, every byte value, Unicode including surrogate
 and supplementary characters, quotes/backslashes, mixed indentation, tabs,
-CR/LF/CRLF, empty strings and the unicode_literals future directive. pycdc already
-preserves the string values in these cases and needs no string patch.
+CR/LF/CRLF, empty strings and the unicode_literals future directive. The pycdcplus
+cases also check that valid UTF-8 byte strings and docstring tabs appear as text.
 
 Both runtime.py and uncompyle6_patches.py are included in the resource header.
 Regenerate worker/tools/python_resources.h with:
