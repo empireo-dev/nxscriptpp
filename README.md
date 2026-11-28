@@ -35,6 +35,9 @@ nxscriptpp deobfuscate --in neox-bytecode --out python-bytecode
 
 # Pack one Python 2.7 script with a specific archive-relative path.
 nxscriptpp pack --in recovered/ui/item.py --path ui/item.py --out packed
+
+# Replace that script in an existing archive.
+nxscriptpp pack --in recovered/ui/item.py --path ui/item.py --out scripts.npk
 ```
 
 The eight commands cover the full pipeline and its individual stages.

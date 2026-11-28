@@ -17,6 +17,9 @@ class Rotor;
 
 using Buffer = std::vector<std::uint8_t>;
 
+// Hash the archive-relative Python source path as a NeoX script entry ID.
+std::uint32_t script_archive_id(std::filesystem::path path);
+
 enum class ArtifactKind { none, intermediate, unverified_source };
 
 struct WorkerResult {

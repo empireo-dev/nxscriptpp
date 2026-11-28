@@ -35,6 +35,13 @@ source. In a decrypted bytecode tree, the path on disk identifies the script
 and the field inside the `.pyc` identifies the encrypted-entry folder. The
 conversion to source drops that second piece of information.
 
+With an archive output, `pack` resolves the existing entry IDs and recovers
+their embedded paths before dispatching the normal pack jobs into a staging
+directory. Once all jobs succeed, a single call to the NXPK core replaces
+the entries, keeping their original archive codec settings and verifying the
+written data. This keeps compilation failures away from the archive and
+serializes changes to its table of contents.
+
 ## Opcode conversion
 
 The marshal reader records the instruction bytes, line table, and filename

@@ -116,6 +116,13 @@ const std::vector<JobItem>& Master::get_jobs() const noexcept {
     return _jobs;
 }
 
+void Master::set_job_script_path(std::size_t index, std::filesystem::path path)
+{
+    if (_run_started)
+        throw std::logic_error("cannot change a script path after dispatch has started");
+    _jobs.at(index).script_path = std::move(path);
+}
+
 std::size_t Master::get_max_core_count() const noexcept
 {
     return _max_core_count;
@@ -219,7 +226,8 @@ boost::asio::awaitable<void> Master::dispatch_worker(WorkerSlot& worker)
             try {
                 const ipc::JobWire request{job.id, _options.operation.value(),
                     job.path, job.input_root, output_root,
-                    _options.overwrite, _options.script_path, job.force_uncompyle6,
+                    _options.overwrite, job.script_path ? job.script_path : _options.script_path,
+                    job.force_uncompyle6,
                     _failed_root, _unverified_root, job.stop_before,
                     archive_payload ? std::optional{static_cast<std::uint32_t>(archive_payload->size())}
                                     : std::nullopt};

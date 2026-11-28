@@ -4,16 +4,23 @@
 #include <CLI11.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <optional>
 #include <string>
 
 namespace nxscriptpp {
 
+bool packs_into_archive(const Options& options)
+{
+    return options.operation == Operation::pack && is_npk(options.output) &&
+           !std::filesystem::is_directory(options.output);
+}
+
 Options parse_arguments(int argc, char** argv)
 {
     Options options;
     std::string input;
-    std::vector<std::string> unpack_inputs;
+    std::vector<std::string> batch_inputs;
     std::optional<std::string> install;
     std::string output;
     std::optional<std::string> script_path;
@@ -26,16 +33,20 @@ Options parse_arguments(int argc, char** argv)
                                  const char* description) {
         auto* command = app.add_subcommand(name, description);
         command->fallthrough();
-        if (operation == Operation::unpack) {
-            command->add_option("--in", unpack_inputs, "Input folders, .enc files, or .npk archives (one type per run)")
+        if (operation == Operation::unpack || operation == Operation::pack) {
+            command->add_option("--in", batch_inputs, operation == Operation::unpack
+                ? "Input folders, .enc files, or .npk archives (one type per run)"
+                : "Input source folder or .py files")
                 ->check(CLI::ExistingPath);
-            command->add_option("--install", install, "Find script archives in a game installation")
-                ->check(CLI::ExistingDirectory);
         } else {
             command->add_option("--in", input, "Input file or directory")
                 ->required()->check(CLI::ExistingPath);
         }
-        command->add_option("--out", output, "Output directory")->required();
+        if (operation == Operation::unpack)
+            command->add_option("--install", install, "Find script archives in a game installation")
+                ->check(CLI::ExistingDirectory);
+        command->add_option("--out", output, operation == Operation::pack
+            ? "Output directory or existing .npk archive" : "Output directory")->required();
         command->add_flag("--overwrite", options.overwrite, "Replace existing output files");
         if (operation == Operation::encrypt || operation == Operation::pack)
             command->add_option("--path", script_path, "Embedded source path for single-file input");
@@ -55,9 +66,9 @@ Options parse_arguments(int argc, char** argv)
         app.parse(argc, argv);
 
         options.input = input;
-        if (!unpack_inputs.empty()) {
-            options.input = unpack_inputs.front();
-            options.additional_inputs.assign(unpack_inputs.begin() + 1, unpack_inputs.end());
+        if (!batch_inputs.empty()) {
+            options.input = batch_inputs.front();
+            options.additional_inputs.assign(batch_inputs.begin() + 1, batch_inputs.end());
         }
         if (install) options.install = *install;
         options.output = output;
@@ -93,26 +104,40 @@ void validate_arguments(const Options& options, int argc)
         const bool directory = std::filesystem::is_directory(primary);
         if (!single_file && !directory) throw CLI::ValidationError("--in", "must be an existing file or directory");
         if (options.script_path &&
-            (!single_file || (*options.operation != Operation::pack &&
+            (!single_file || !options.additional_inputs.empty() || (*options.operation != Operation::pack &&
                               *options.operation != Operation::encrypt))) {
             throw CLI::ValidationError("--path", "requires a single input file in pack or encrypt mode");
         }
 
         const auto output = std::filesystem::weakly_canonical(options.output);
+        const bool archive_output = packs_into_archive(options);
+        if (archive_output && !std::filesystem::is_regular_file(output))
+            throw CLI::ValidationError("--out", "the .npk archive must already exist");
+        if (options.operation == Operation::pack && directory && !options.additional_inputs.empty())
+            throw CLI::ValidationError("--in", "specify one source folder or a list of .py files");
         const auto validate_input = [&](const std::filesystem::path& path) {
             const auto option = options.install ? "--install" : "--in";
             if (directory != std::filesystem::is_directory(path) ||
                 (!directory && (!std::filesystem::is_regular_file(path) || is_npk(path) != is_npk(primary))))
                 throw CLI::ValidationError(option, "use only folders, only script files, or only archives");
+            if ((archive_output || (options.operation == Operation::pack && !options.additional_inputs.empty())) &&
+                !directory) {
+                auto extension = path.extension().string();
+                std::ranges::transform(extension, extension.begin(),
+                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                if (extension != ".py")
+                    throw CLI::ValidationError("--in", "expected a .py source file");
+            }
             const auto input = std::filesystem::weakly_canonical(path);
             if (input == output)
                 throw CLI::ValidationError("--out", std::string("must differ from ") + option);
-            if (directory && std::mismatch(input.begin(), input.end(), output.begin(), output.end()).first == input.end())
+            if (!archive_output && directory &&
+                std::mismatch(input.begin(), input.end(), output.begin(), output.end()).first == input.end())
                 throw CLI::ValidationError("--out", "must not be inside the input directory");
         };
         validate_input(primary);
         for (const auto& extra : options.additional_inputs) validate_input(extra);
-        if (std::filesystem::exists(output) && !std::filesystem::is_directory(output))
+        if (!archive_output && std::filesystem::exists(output) && !std::filesystem::is_directory(output))
             throw CLI::ValidationError("--out", "must be a directory");
     } catch (const std::filesystem::filesystem_error& error) {
         throw CLI::ValidationError("paths", error.what());

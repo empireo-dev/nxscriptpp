@@ -1,10 +1,13 @@
 #include "master.h"
+#include "archive/archive_pack.h"
 #include "worker/worker.h"
 #include "worker/worker_main.h"
 #include "worker/job_io.h"
 #include "worker/tools/python_tools.h"
 #include "worker/tools/marshal.h"
 #include "ipc/protocol.h"
+#include <npk/archive.hpp>
+#include <npk/decoder.hpp>
 #include <npk/encoder.hpp>
 #include <Python.h>
 #include <marshal.h>
@@ -167,6 +170,68 @@ void check_archive_unpack(Worker& worker, const fs::path& root)
     check_results();
 }
 
+void check_archive_pack(Worker& worker, const fs::path& root)
+{
+    const auto archive_path = root / "scripts.npk";
+    const auto id_one = script_archive_id("lib/one.py");
+    const auto id_two = script_archive_id("ui/two.py");
+    const auto original_one = worker.pack(bytes("value = 1\n"), "lib/one.py");
+    const auto original_two = worker.pack(bytes("value = 2\n"), "ui/two.py");
+    require(!original_one.error && !original_two.error, "creating archive replacement fixtures");
+    write_archive(archive_path, {{id_one, original_one.data}, {id_two, original_two.data},
+                                 {42, bytes("resource to preserve")}});
+    const auto original_archive = read(archive_path);
+
+    Options options;
+    options.operation = Operation::pack;
+    options.input = root / "outside/one.py";
+    options.additional_inputs = {root / "outside/ui/two.py"};
+    options.output = archive_path;
+    write(options.input, bytes("value = 100\n"));
+    write(options.additional_inputs.front(), bytes("this is invalid Python !\n"));
+    bool rejected = false;
+    try {
+        pack_into_archive(options, 2);
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
+    require(rejected && read(archive_path) == original_archive, "compile failure modified the archive");
+
+    write(options.additional_inputs.front(), bytes("value = 200\n"));
+    require(pack_into_archive(options, 2) == 0, "archive pack failed");
+    auto archive = npk::Archive::open(archive_path);
+    require(archive.has_value() && archive->entries().size() == 3, "archive pack changed the entry list");
+    npk::Decoder decoder;
+    const auto decode = [&](std::uint32_t id) {
+        const auto* entry = archive->find(id);
+        require(entry && entry->encrypted() && entry->compression() == npk::Compression::lz4,
+                "archive pack changed codec flags");
+        auto raw = decoder.read(*archive, *entry);
+        require(raw.has_value(), "reading the replaced entry");
+        Buffer result;
+        for (auto byte : *raw) result.push_back(std::to_integer<std::uint8_t>(byte));
+        return result;
+    };
+    const auto one = worker.unpack(decode(id_one));
+    const auto two = worker.unpack(decode(id_two));
+    require(!one.error && one.path == fs::path("lib/one.py") && one.data == bytes("value = 100\n"),
+            "archive pack lost the original embedded path");
+    require(!two.error && two.path == fs::path("ui/two.py") && two.data == bytes("value = 200\n"),
+            "archive pack did not replace a nested script");
+    require(decode(42) == bytes("resource to preserve"), "archive pack touched an unrelated resource");
+
+    auto updated = read(archive_path);
+    options.additional_inputs = {root / "outside/missing.py"};
+    write(options.additional_inputs.front(), bytes("value = 300\n"));
+    rejected = false;
+    try {
+        pack_into_archive(options, 2);
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
+    require(rejected && read(archive_path) == updated, "unmatched input modified the archive");
+}
+
 void check(const fs::path& root) {
     codec();
 #ifdef _WIN32
@@ -174,6 +239,7 @@ void check(const fs::path& root) {
 #endif
     Worker worker;
     check_archive_unpack(worker, root);
+    check_archive_pack(worker, root);
     const auto source=bytes("value = 1\n");
     auto compiled=worker.compile(source,"pkg/item.py"); require(!compiled.error,"fixture compilation");
     PythonTools python;

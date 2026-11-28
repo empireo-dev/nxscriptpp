@@ -26,5 +26,6 @@ struct Options {
 Options parse_arguments(int argc, char** argv);
 
 void validate_arguments(const Options& options, int argc);
+bool packs_into_archive(const Options& options);
 
 } // namespace nxscriptpp

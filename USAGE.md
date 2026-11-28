@@ -25,6 +25,9 @@ files.
 nxscriptpp pack --in "recovered scripts" --out packed
 ```
 
+Give `pack` an existing `.npk` as its output to replace scripts inside that
+archive. See [Packing into an archive](#packing-into-an-archive).
+
 The other six commands run individual steps so you can keep or inspect the
 intermediate bytecode.
 
@@ -32,6 +35,7 @@ intermediate bytecode.
 nxscriptpp COMMAND --in PATH --out DIRECTORY [--overwrite]
 nxscriptpp unpack --in PATH [PATH ...] --out DIRECTORY [--overwrite]
 nxscriptpp unpack --install DIRECTORY --out DIRECTORY [--overwrite]
+nxscriptpp pack --in PATH [PATH ...] --out ARCHIVE.npk [--path SCRIPT_PATH]
 nxscriptpp {pack|encrypt} --in FILE --out DIRECTORY [--path SCRIPT_PATH] [--overwrite]
 nxscriptpp --help
 nxscriptpp COMMAND --help
@@ -46,7 +50,7 @@ that contain spaces. [Build instructions](BUILDING.md)
 | Command       | Input             | Output            | What it does                                                                                   |
 | ------------- | ----------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
 | `unpack`      | NeoX `.enc` or `.npk`       | Python 2.7 `.py`  | Decrypts, restores standard opcodes, and decompiles to verified source. This is what you need. |
-| `pack`        | Python 2.7 `.py`  | NeoX `.enc`       | Compiles source, applies the NeoX opcode mapping, and writes an encrypted entry.               |
+| `pack`        | Python 2.7 `.py` | NeoX `.enc` or an existing `.npk` | Compiles and encrypts scripts. Writes loose entries or replaces entries in the archive. |
 | `decrypt`     | NeoX `.enc`       | NeoX `.pyc`       | Decrypts the entry and recovers its script path. The opcodes are still NeoX opcodes.           |
 | `deobfuscate` | NeoX `.pyc`       | Python 2.7 `.pyc` | Restores standard Python 2.7 opcodes and preserves relative file paths.                        |
 | `decompile`   | Python 2.7 `.pyc` | Python 2.7 `.py`  | Recovers source, recompiles it, and saves it after bytecode verification.                      |
@@ -63,11 +67,11 @@ files, or `.npk` archives. Folders are searched only for loose `.enc` files.
 | Option               | Commands                | Meaning                                                                                                                                                                           |
 | -------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `-h`, `--help`       | Global and all commands | Prints general or command-specific help and exits.                                                                                                                                |
-| `--in PATH` | All commands | An existing file or directory. With `unpack`, list paths of the same type or use `--install` instead. |
+| `--in PATH` | All commands | An existing file or directory. `pack` also takes a list of `.py` files. With `unpack`, list paths of the same type or use `--install` instead. |
 | `--install DIRECTORY` | `unpack` | Find known script archives in a game installation. Use this in place of `--in`. |
-| `--out DIRECTORY`    | All commands            | Required. A separate output directory, created as needed. For directory input, it must be outside the input tree.                                                                 |
-| `--overwrite`        | All commands            | Replaces existing output files. By default, existing regular output files are skipped.                                                                                            |
-| `--path SCRIPT_PATH` | `pack`, `encrypt`       | Sets the path stored inside the encrypted entry for a single input file. Use a relative path such as `ui/item.py`.                                                                |
+| `--out PATH` | All commands | Required. An output directory, or an existing `.npk` file for `pack`. An output directory must be outside the input tree. |
+| `--overwrite` | All commands | Replaces existing loose output files. Packing into an archive replaces the matched entries automatically. |
+| `--path SCRIPT_PATH` | `pack`, `encrypt` | For a single input file, set its embedded path or select an entry to replace in an archive. Use a relative path such as `ui/item.py`. |
 
 ## Examples
 
@@ -92,6 +96,34 @@ Pack one script with an explicit embedded path and replace any prior output.
 ```sh
 nxscriptpp pack --in edited/item.py --path ui/item.py --out packed --overwrite
 ```
+
+## Packing into an archive
+
+Use a copy of the archive you want to update. `pack` edits the `.npk` in place,
+and interrupting the write can damage it. Close the game before updating an
+archive in its installation.
+
+```sh
+# Replace one script by its path in the archive.
+nxscriptpp pack --in edited.py --path ui/item.py --out scripts.npk
+
+# Replace several scripts using their paths.
+nxscriptpp pack --in edited/ui/item.py edited/ui/menu.py --out scripts.npk
+
+# Replace scripts by their paths relative to the source folder.
+nxscriptpp pack --in edited --out scripts.npk
+```
+
+Each script must already exist in the archive. For individual files, the
+longest matching suffix of the input path wins. Use `--path` to select the
+entry explicitly when packing one file. Folder input matches paths relative
+to that folder. Path matching is case-sensitive.
+
+The app checks every target and compiles the whole batch before writing.
+It preserves each script’s embedded path and the archive entry’s compression
+and scrambling settings, then reads the changed entries back to verify them.
+Identical entries are left in place. The update does not use or modify
+`resdb`.
 
 ## Output paths
 
@@ -118,7 +150,9 @@ in `--in` after known mounts.
 
 1. `pack` takes the script’s path from the input tree and stores it in the
    bytecode before encrypting it.
-2. `pack` writes all encrypted files directly into the output folder in one flat list.
+2. With a directory output, `pack` writes all encrypted files directly into
+   that directory in one flat list. With an archive output, it replaces the
+   matching entries inside the archive.
 3. If you start from bytecode with a saved folder, `encrypt` puts the `.enc`
    file in that subfolder of the output folder.
 

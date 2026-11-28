@@ -1,6 +1,7 @@
 #include "master.h"
 #include "core_count.h"
 #include "options.h"
+#include "archive/archive_pack.h"
 #include "worker/worker_main.h"
 #include "ui/dashboard.h"
 
@@ -23,11 +24,13 @@ int main(int argc, char** argv)
 
         // Master entry point
         const auto max_core_count = std::max(1u, std::thread::hardware_concurrency());
+        nxscriptpp::ui::Dashboard dashboard;
+        if (nxscriptpp::packs_into_archive(options))
+            return nxscriptpp::pack_into_archive(std::move(options), max_core_count, &dashboard);
 
         nxscriptpp::Master master{std::move(options), max_core_count};
         const auto core_count = nxscriptpp::eval_core_count(master.get_jobs(), max_core_count);
         master.init_workers(core_count);
-        nxscriptpp::ui::Dashboard dashboard;
         master.run(&dashboard);
         return std::any_of(master.get_results().begin(), master.get_results().end(),
             [](const auto& result) { return result.failure.has_value(); }) ? 1 : 0;

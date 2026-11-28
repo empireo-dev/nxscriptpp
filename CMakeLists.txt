@@ -51,6 +51,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY
 )
 
 add_executable(nxscriptpp
+    src/archive/archive_pack.cpp
     src/main.cpp
     src/options.cpp
     src/master.cpp
@@ -163,7 +164,8 @@ if(NXSCRIPTPP_BUILD_TESTS)
     target_include_directories(pycdc_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_link_libraries(pycdc_tests PRIVATE Python273::Python Pycdc::Pycdc ZLIB::ZLIBSTATIC)
     add_test(NAME pycdc_tool_regressions COMMAND pycdc_tests)
-    add_executable(compound_tests tests/compound_test.cpp src/master.cpp src/ipc/protocol.cpp
+    add_executable(compound_tests tests/compound_test.cpp src/master.cpp src/core_count.cpp
+        src/archive/archive_pack.cpp src/ipc/protocol.cpp
         src/worker/worker.cpp src/worker/worker_main.cpp src/worker/job_io.cpp
         src/worker/tools/python_tools.cpp src/worker/tools/verify.cpp src/worker/tools/literal_compaction.cpp
         src/worker/tools/pycdc.cpp src/worker/tools/rotor.cpp src/worker/tools/opcode.cpp src/worker/tools/marshal.cpp

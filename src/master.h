@@ -24,6 +24,7 @@ public:
     ~Master();
 
     void init_workers(std::size_t count);
+    void set_job_script_path(std::size_t index, std::filesystem::path path);
     void run(RunObserver* observer = nullptr);
 
     const std::vector<JobItem>& get_jobs() const noexcept;

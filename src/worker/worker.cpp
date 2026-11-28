@@ -131,9 +131,12 @@ Buffer filenames(const marshal::MarshalCode& module, const std::string& name)
     return module.replace_strings(std::move(changes));
 }
 
-std::string archive_name(fs::path path)
+} // namespace
+
+std::uint32_t script_archive_id(fs::path path)
 {
     auto name = text(path);
+    std::replace(name.begin(), name.end(), '\\', '/');
     if (name.starts_with("lib/")) name.erase(0, 4);
     path = fs::path(std::u8string(name.begin(), name.end()));
     path.replace_extension(".nxs");
@@ -159,8 +162,14 @@ std::string archive_name(fs::path path)
     hash ^= hash >> 16; hash *= 0x85ebca6bu;
     hash ^= hash >> 13; hash *= 0xc2b2ae35u;
     hash ^= hash >> 16;
+    return hash;
+}
+
+namespace {
+std::string archive_name(const fs::path& path)
+{
     std::ostringstream out;
-    out << std::hex << std::setfill('0') << std::setw(8) << hash << ".enc";
+    out << std::hex << std::setfill('0') << std::setw(8) << script_archive_id(path) << ".enc";
     return out.str();
 }
 } // namespace
