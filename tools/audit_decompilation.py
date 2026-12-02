@@ -33,7 +33,7 @@ def write_json(path, value):
 
 
 def sample(args):
-    population = sorted(args.corpus.resolve().glob('*.enc'), key=lambda p: (p.stat().st_size, p.name))
+    population = sorted(args.corpus.resolve().glob('*.nxs'), key=lambda p: (p.stat().st_size, p.name))
     if not 1 <= args.count <= len(population):
         raise ValueError('sample count must be within corpus size')
     included = json.loads(args.include.read_text())['sample'] if args.include else []
@@ -392,6 +392,7 @@ def collect(work, summary_only=False):
     manifest = json.loads((work/'manifest.json').read_text())
     run = json.loads((work/'run.json').read_text())
     samples = {Path(row['file']).name: row for row in manifest['sample']}
+    names_by_prepared_file = {Path(name).with_suffix('.pyc').name: name for name in samples}
     prepared, preparation_errors = {}, {}
     for line in (work/'prepared.tsv').read_text().splitlines():
         event, name, value = line.split('\t', 2)
@@ -400,7 +401,7 @@ def collect(work, summary_only=False):
     jobs, final, retries = {}, {}, set()
     for line in (work/'stdout.txt').read_text().splitlines():
         fields = line.split('\t')
-        if fields[0] == 'JOB': jobs[int(fields[1])] = Path(fields[2]).with_suffix('.enc').name
+        if fields[0] == 'JOB': jobs[int(fields[1])] = names_by_prepared_file[Path(fields[2]).name]
         elif fields[0] == 'FINAL': final[int(fields[1])] = (bool(int(fields[2])), unhex(fields[3]))
         elif fields[0] == 'RETRY': retries.add(int(fields[1]))
     attempts = collections.defaultdict(list)

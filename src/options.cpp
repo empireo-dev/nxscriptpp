@@ -1,14 +1,38 @@
 #include "options.h"
 #include "archive/archive_input.h"
+#include "encrypted_script.h"
 
 #include <CLI11.hpp>
 
 #include <algorithm>
 #include <cctype>
+#include <iostream>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace nxscriptpp {
+namespace {
+
+bool has_preferred_script_path_syntax(std::string_view path)
+{
+    constexpr std::string_view suffix = ".py";
+    if (!path.ends_with(suffix) || path.find('/') == path.npos ||
+        path.find_first_of("\\:") != path.npos)
+        return false;
+
+    for (;;) {
+        const auto slash = path.find('/');
+        const auto component = path.substr(0, slash);
+        if (component.empty() || component == "." || component == "..")
+            return false;
+        if (slash == path.npos)
+            return component.size() > suffix.size();
+        path.remove_prefix(slash + 1);
+    }
+}
+
+} // namespace
 
 bool packs_into_archive(const Options& options)
 {
@@ -35,18 +59,19 @@ Options parse_arguments(int argc, char** argv)
         command->fallthrough();
         if (operation == Operation::unpack || operation == Operation::pack) {
             command->add_option("--in", batch_inputs, operation == Operation::unpack
-                ? "Input folders, .enc files, or .npk archives (one type per run)"
+                ? "Input folders, .nxs files, or .npk archives (one type per run)"
                 : "Input source folder or .py files")
                 ->check(CLI::ExistingPath);
         } else {
-            command->add_option("--in", input, "Input file or directory")
+            command->add_option("--in", input, operation == Operation::decrypt
+                ? "Input .nxs file or directory" : "Input file or directory")
                 ->required()->check(CLI::ExistingPath);
         }
         if (operation == Operation::unpack)
             command->add_option("--install", install, "Find script archives in a game installation")
                 ->check(CLI::ExistingDirectory);
         command->add_option("--out", output, operation == Operation::pack
-            ? "Output directory or existing .npk archive" : "Output directory")->required();
+            ? "Output directory for .nxs files or existing .npk archive" : "Output directory")->required();
         command->add_flag("--overwrite", options.overwrite, "Replace existing output files");
         if (operation == Operation::encrypt || operation == Operation::pack)
             command->add_option("--path", script_path, "Embedded source path for single-file input");
@@ -59,7 +84,7 @@ Options parse_arguments(int argc, char** argv)
     add_command("unpack", Operation::unpack, "Decrypt, deobfuscate, and decompile entries");
     add_command("compile", Operation::compile, "Compile source with CPython 2.7.3");
     add_command("obfuscate", Operation::obfuscate, "Apply NeoX opcode substitution");
-    add_command("encrypt", Operation::encrypt, "Encrypt bytecode as NeoX entries");
+    add_command("encrypt", Operation::encrypt, "Encrypt bytecode as NeoX .nxs entries");
     add_command("pack", Operation::pack, "Compile, obfuscate, and encrypt source");
 
     try {
@@ -76,6 +101,10 @@ Options parse_arguments(int argc, char** argv)
             options.script_path = *script_path;
         }
         validate_arguments(options, argc);
+        // The raw argument preserves separators that filesystem paths normalize.
+        if (script_path && !has_preferred_script_path_syntax(*script_path))
+            std::cerr << "nxscriptpp: warning: --path should start with a folder name, use forward slashes, "
+                         "and end in .py (for example, ui/item.py).\n";
     } catch (const CLI::ParseError& error) {
         app.exit(error);
         throw;
@@ -120,13 +149,18 @@ void validate_arguments(const Options& options, int argc)
             if (directory != std::filesystem::is_directory(path) ||
                 (!directory && (!std::filesystem::is_regular_file(path) || is_npk(path) != is_npk(primary))))
                 throw CLI::ValidationError(option, "use only folders, only script files, or only archives");
-            if ((archive_output || (options.operation == Operation::pack && !options.additional_inputs.empty())) &&
-                !directory) {
+            const char* expected_extension = nullptr;
+            if (options.operation == Operation::decrypt ||
+                (options.operation == Operation::unpack && !is_npk(path)))
+                expected_extension = encrypted_script_extension;
+            else if (archive_output || (options.operation == Operation::pack && !options.additional_inputs.empty()))
+                expected_extension = ".py";
+            if (!directory && expected_extension) {
                 auto extension = path.extension().string();
                 std::ranges::transform(extension, extension.begin(),
                     [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-                if (extension != ".py")
-                    throw CLI::ValidationError("--in", "expected a .py source file");
+                if (extension != expected_extension)
+                    throw CLI::ValidationError("--in", std::string("expected a ") + expected_extension + " file");
             }
             const auto input = std::filesystem::weakly_canonical(path);
             if (input == output)

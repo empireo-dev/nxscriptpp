@@ -21,7 +21,7 @@ replace scripts inside an existing archive.
 ## Quick start
 
 Use `unpack` to recover verified `.py` files from a game installation, NeoX
-script archives, or extracted `.enc` files.
+script archives, or extracted `.nxs` files.
 
 ```sh
 # Find script archives in the game installation.

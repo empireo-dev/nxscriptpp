@@ -69,7 +69,7 @@ int fake_worker() {
 }
 void check(const std::filesystem::path& root, Operation operation,
            std::initializer_list<const char*> names) {
-    const auto extension = operation == Operation::decompile ? ".pyc" : operation == Operation::unpack ? ".enc" : ".py";
+    const auto extension = operation == Operation::decompile ? ".pyc" : operation == Operation::unpack ? ".nxs" : ".py";
     std::filesystem::create_directories(root / "in");
     for (const auto* name : names)
         std::ofstream(root / "in" / (std::string(name) + extension)) << "fixture";

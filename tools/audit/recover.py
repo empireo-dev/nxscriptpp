@@ -18,7 +18,7 @@ def recover(old, output):
     (output/'in').mkdir()
     (output/'out').mkdir()
     manifest = json.loads((old/'manifest.json').read_text())
-    samples = {Path(row['file']).name: row for row in manifest['sample']}
+    samples = {Path(row['file']).with_suffix('.pyc').name: row for row in manifest['sample']}
     lines = (old/'stdout.txt').read_text().splitlines()
     jobs = {int(p[1]): p[2] for p in (line.split('\t') for line in lines) if p[0] == 'JOB'}
     ended, verified = {}, set()
@@ -32,8 +32,7 @@ def recover(old, output):
             and (old/'out'/Path(jobs[j]).with_suffix('.py')).is_file()}
     selected = []
     for job in sorted(keep):
-        name = Path(jobs[job]).with_suffix('.enc').name
-        selected.append(samples[name])
+        selected.append(samples[Path(jobs[job]).name])
         os.link(old/'in'/jobs[job], output/'in'/jobs[job])
         outname = Path(jobs[job]).with_suffix('.py')
         os.link(old/'out'/outname, output/'out'/outname)

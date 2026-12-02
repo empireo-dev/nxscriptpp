@@ -86,7 +86,7 @@ Buffer bool_constant(const Buffer& pyc) {
     Py_DECREF(payload); Py_DECREF(changed); Py_DECREF(original); return result;
 }
 void codec() {
-    ipc::JobWire job{19,Operation::unpack,"in/item.enc","in","out",false,{},true,
+    ipc::JobWire job{19,Operation::unpack,"in/item.nxs","in","out",false,{},true,
                      "out/_failed_1","out/_unverified_2",ProcessingStage::uncompyle6,1024};
     auto frame=ipc::encode_job_frame(job);auto j=ipc::decode_job(std::span(frame).subspan(4));
     require(j.stop_before==job.stop_before && j.failed_root==job.failed_root && j.unverified_root==job.unverified_root,"job IPC lost recovery roots");
@@ -149,7 +149,7 @@ void check_archive_unpack(Worker& worker, const fs::path& root)
     // Entry payloads can exceed the metadata frame limit.
     write_archive(patch_archive, {{1, patch.data}, {2, Buffer(ipc::max_message_size + 1, 'x')}});
     write_archive(install / "Documents/res.npk", {{3, loose.data}});
-    write(install / "Documents/loose.enc", loose.data);
+    write(install / "Documents/loose.nxs", loose.data);
 
     Options options;
     options.operation = Operation::unpack;
@@ -158,6 +158,9 @@ void check_archive_unpack(Worker& worker, const fs::path& root)
     const auto output = fs::path("ui/item.py");
     const auto check_results = [&] {
         Master master(options, 2);
+        require(std::ranges::all_of(master.get_jobs(), [](const auto& job) {
+            return job.path.extension() == ".nxs";
+        }), "archive entry labels use the wrong script extension");
         master.init_workers(2);
         master.run();
         const auto& results = master.get_results();
@@ -306,14 +309,22 @@ void check(const fs::path& root) {
 
     write(root/"src/pkg/item.py",source);
     auto results=run(Operation::pack,root/"src",root/"packed");
-    require(results.size()==1 && !results[0].failure && results[0].output_path.extension()==".enc","process pack");
-    const auto encfile=root/"packed"/results[0].output_path;
-    write(root/"enc/archive/item.enc",read(encfile));
-    results=run(Operation::unpack,root/"enc",root/"unpacked");
+    require(results.size()==1 && !results[0].failure && results[0].output_path.extension()==".nxs","process pack");
+    const auto packed_file = root/"packed"/results[0].output_path;
+    const auto encrypted_tree = root/"encrypted";
+    write(encrypted_tree/"archive/item.NXS", read(packed_file));
+    write(encrypted_tree/"legacy.enc", bytes("should be ignored"));
+    results=run(Operation::unpack,encrypted_tree,root/"unpacked");
     require(results.size()==1 && !results[0].failure && results[0].output_path==fs::path("archive/pkg/item.py"),"process unpack tree");
     require(matches(compiled.data,read(root/"unpacked"/results[0].output_path)),"process unpack source verification");
-    results=run(Operation::unpack,root/"enc",root/"unpacked");require(results[0].skipped,"skip not reported");
-    results=run(Operation::unpack,root/"enc",root/"unpacked",true);require(!results[0].skipped && !results[0].failure,"overwrite failed");
+    results=run(Operation::unpack,encrypted_tree,root/"unpacked");require(results[0].skipped,"skip not reported");
+    results=run(Operation::unpack,encrypted_tree,root/"unpacked",true);require(!results[0].skipped && !results[0].failure,"overwrite failed");
+    results = run(Operation::decrypt, encrypted_tree/"archive/item.NXS", root/"decrypted");
+    require(results.size() == 1 && !results[0].failure && results[0].output_path == fs::path("pkg/item.pyc"),
+            "standalone decrypt did not accept a case-insensitive .nxs input");
+    results = run(Operation::encrypt, root/"decrypted", root/"reencrypted");
+    require(results.size() == 1 && !results[0].failure &&
+            results[0].output_path == packed_file.filename(), "standalone encrypt used the wrong output name");
     results=run(Operation::pack,root/"src/pkg/item.py",root/"override",false,fs::path("other/name.py"));
     auto decoded=worker.decrypt(read(root/"override"/results[0].output_path));
     require(!decoded.error && decoded.path==fs::path("other/name.pyc"),"single-file path override");
@@ -328,7 +339,7 @@ void check(const fs::path& root) {
     auto payload=module.replace_strings({{module.get_codes().back().instructions,Buffer{255,0,0}}});
     Buffer broken(compiled.data.begin(),compiled.data.begin()+8);broken.insert(broken.end(),payload.begin(),payload.end());
     auto encrypted=worker.encrypt(broken,"qa/broken.py");require(!encrypted.error,"bad-opcode fixture encryption");
-    write(root/"bad-in/broken.enc",encrypted.data);
+    write(root/"bad-in/broken.nxs",encrypted.data);
     write(root/"bad-out/_failed/preserve.txt",bytes("old"));
     results=run(Operation::unpack,root/"bad-in",root/"bad-out");
     require(results[0].failure && results[0].failure->kind==FailureKind::failed && results[0].failure->processing_stage==ProcessingStage::deobfuscate,"tool failure classification");
@@ -336,13 +347,13 @@ void check(const fs::path& root) {
     auto decrypted=worker.decrypt(encrypted.data);
     require(read(root/"bad-out"/results[0].artifact_path)==decrypted.data,"failed artifact isn't last good stage");
     require(read(root/"bad-out/_failed/preserve.txt")==bytes("old"),"old failure tree overwritten");
-    write(root/"bad-in/duplicate.enc",encrypted.data);
+    write(root/"bad-in/duplicate.nxs",encrypted.data);
     results=run(Operation::unpack,root/"bad-in",root/"bad-out");
     require(results.size()==2 && results[0].failure && results[1].failure &&
             results[0].artifact_path!=results[1].artifact_path,"colliding artifacts were dropped");
     for(const auto& result:results)
         require(read(root/"bad-out"/result.artifact_path)==decrypted.data,"collision changed checkpoint bytes");
-    write(root/"first-in/invalid.enc",bytes("invalid"));
+    write(root/"first-in/invalid.nxs",bytes("invalid"));
     results=run(Operation::unpack,root/"first-in",root/"first-out");
     require(results[0].failure && results[0].artifact_path.empty() && !fs::exists(root/"first-out/_failed"),"invalid input manufactured an intermediate");
 
@@ -357,7 +368,7 @@ void check(const fs::path& root) {
     require(!fs::exists(root/"bool-out/item.py") && !fs::exists(root/"bool-out/_failed"),"unverified source published as success/failure intermediate");
     auto obfuscated=worker.obfuscate(boolean);require(!obfuscated.error,"bool opcode encoding");
     auto boolenc=worker.encrypt(obfuscated.data,"qa/bool.py");require(!boolenc.error,"bool encryption");
-    write(root/"bool-enc/item.enc",boolenc.data);
+    write(root/"bool-enc/item.nxs",boolenc.data);
     results=run(Operation::unpack,root/"bool-enc",root/"bool-unpacked");
     require(results[0].failure && results[0].failure->kind==FailureKind::unverified && results[0].artifact_path==fs::path("_unverified/qa/bool.py"),"unpack unverified tree");
     auto crash_recovery=worker.unpack(boolenc.data,{},true,{},ProcessingStage::uncompyle6);

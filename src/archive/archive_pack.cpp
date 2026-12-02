@@ -1,6 +1,7 @@
 #include "archive_pack.h"
 #include "archive_input.h"
 #include "../core_count.h"
+#include "../encrypted_script.h"
 #include "../master.h"
 #include "../worker/worker.h"
 
@@ -95,7 +96,7 @@ std::vector<npk::Change> plan_replacements(Master& master, const fs::path& targe
             throw std::runtime_error("script path does not match the archive entry ID: " + npk::to_utf8(path));
         master.set_job_script_path(job.id, std::move(unpacked.path));
 
-        const auto packed = staging / std::format("{:08x}.enc", entry->id);
+        const auto packed = staging / encrypted_script_name(entry->id);
         changes.push_back({entry->id, [packed] { return npk::InputFile::read_all(packed); }});
     }
     return changes;

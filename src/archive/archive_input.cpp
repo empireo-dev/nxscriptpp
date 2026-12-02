@@ -1,4 +1,5 @@
 #include "archive_input.h"
+#include "../encrypted_script.h"
 
 #include <npk/install.hpp>
 #include <npk/mounts.hpp>
@@ -6,7 +7,6 @@
 #include <npk/read_range.hpp>
 
 #include <algorithm>
-#include <format>
 #include <stdexcept>
 #include <unordered_set>
 
@@ -102,7 +102,7 @@ ArchiveInput::ArchiveInput(std::vector<fs::path> paths)
 fs::path ArchiveInput::label(std::size_t index) const
 {
     const auto& job = _entries.at(index);
-    return _archives[_ranges[job.range].archive].path() / std::format("{:08x}.enc", job.entry.id);
+    return _archives[_ranges[job.range].archive].path() / encrypted_script_name(job.entry.id);
 }
 
 std::vector<std::uint8_t> ArchiveInput::read(std::size_t index)

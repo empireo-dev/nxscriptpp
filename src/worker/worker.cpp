@@ -1,4 +1,5 @@
 #include "worker.h"
+#include "encrypted_script.h"
 #include "tools/pycdc.h"
 #include "tools/python_tools.h"
 #include "tools/rotor.h"
@@ -9,8 +10,6 @@
 #include <algorithm>
 #include <array>
 #include <bit>
-#include <iomanip>
-#include <sstream>
 #include <span>
 #include <limits>
 
@@ -139,7 +138,7 @@ std::uint32_t script_archive_id(fs::path path)
     std::replace(name.begin(), name.end(), '\\', '/');
     if (name.starts_with("lib/")) name.erase(0, 4);
     path = fs::path(std::u8string(name.begin(), name.end()));
-    path.replace_extension(".nxs");
+    path.replace_extension(encrypted_script_extension);
     name = text(path);
     std::replace(name.begin(), name.end(), '/', '\\');
     // MurmurHash3 x86_32, matching NeoX entry IDs.
@@ -164,15 +163,6 @@ std::uint32_t script_archive_id(fs::path path)
     hash ^= hash >> 16;
     return hash;
 }
-
-namespace {
-std::string archive_name(const fs::path& path)
-{
-    std::ostringstream out;
-    out << std::hex << std::setfill('0') << std::setw(8) << script_archive_id(path) << ".enc";
-    return out.str();
-}
-} // namespace
 
 WorkerResult Worker::decrypt(Buffer data, const fs::path& encrypted_folder)
 {
@@ -269,7 +259,7 @@ WorkerResult Worker::encrypt(Buffer data, const fs::path& relative_path,
         // Rotor encryption uses the same persistent, lazily constructed tool.
         init_rotor();
         _rotor->encrypt(compressed);
-        return {std::move(compressed), folder / archive_name(script), {}};
+        return {std::move(compressed), folder / encrypted_script_name(script_archive_id(script)), {}};
     } catch (const std::exception& error) {
         return {{}, {}, error.what()};
     }
@@ -640,7 +630,7 @@ WorkerResult Worker::pack(Buffer data, const fs::path& relative_path,
         // Rotor encryption uses the same persistent, lazily constructed tool.
         init_rotor();
         _rotor->encrypt(compressed);
-        path = folder / archive_name(script);
+        path = folder / encrypted_script_name(script_archive_id(script));
     })) return failed();
     if (progress) progress(ProcessingStage::complete, path);
     return {std::move(compressed), path, {}};

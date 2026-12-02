@@ -78,6 +78,13 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" "${assets[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false "${channel[@]}"
           else
+            notes_args=(--generate-notes)
+            tag_object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" \
+              --jq 'select(.object.type == "tag") | .object.sha')
+            if [[ -n "$tag_object" ]]; then
+              tag_notes=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag_object" --jq '.message')
+              notes_args+=(--notes "$tag_notes")
+            fi
             gh release create "$GITHUB_REF_NAME" "${assets[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
-              --verify-tag --generate-notes --title "nxscriptpp $GITHUB_REF_NAME" "${channel[@]}"
+              --verify-tag "${notes_args[@]}" --title "nxscriptpp $GITHUB_REF_NAME" "${channel[@]}"
           fi

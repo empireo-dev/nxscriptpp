@@ -1,7 +1,7 @@
 # Handoff to the next pycdcplus agent
 
 The next task is to reproduce the owner's newly failing script on Windows and
-fix the smallest proven cause. Ask for the original `.enc` or stock `.pyc`, the
+fix the smallest proven cause. Ask for the original `.nxs` or stock `.pyc`, the
 command and complete error, and the executable or revisions used. The sample
 was reported after the last Ubuntu corpus sweep. Its bytes and failure mode
 have yet to be confirmed. The existing corpus was fully verified through
@@ -39,7 +39,7 @@ developer scripts such as the bundler. [Windows build guide](../../BUILDING.md)
    Save the error and any artifacts. `_failed` holds the last completed
    pack/unpack stage when a tool fails. `_unverified` can contain rejected
    source, including for standalone `decompile`. A preserved candidate is a
-   debugging input. If starting from `.enc`, run `decrypt` and then
+   debugging input. If starting from `.nxs`, run `decrypt` and then
    `deobfuscate` separately to save stock Python 2.7 bytecode. [Pipeline](../pipeline.md)
 2. Build the fork standalone for `pycdas` (raw disassembly) and `pycdc` (default
    render). Use their `-o` option to save output, especially in Windows

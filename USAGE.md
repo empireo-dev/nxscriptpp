@@ -1,7 +1,7 @@
 # Using nxscriptpp
 
 Start with **`unpack`** to recover Python source from an entire folder of
-encrypted NeoX scripts. It finds `.enc` files recursively, decrypts them,
+encrypted NeoX scripts. It finds `.nxs` files recursively, decrypts them,
 restores standard Python 2.7 bytecode, and decompiles them to verified `.py`
 files in the recovered directory tree.
 
@@ -18,7 +18,7 @@ nxscriptpp unpack --in script.npk Documents/script.npk Documents/script_patch.np
 ```
 
 Use **`pack`** to go the other way. It compiles every `.py` file in a source
-tree, applies the NeoX opcode mapping, and encrypts the results as `.enc`
+tree, applies the NeoX opcode mapping, and encrypts the results as `.nxs`
 files.
 
 ```sh
@@ -63,18 +63,20 @@ opens a new console window, press Enter to close it after reading the result.
 
 | Command       | Input             | Output            | What it does                                                                                   |
 | ------------- | ----------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
-| `unpack`      | NeoX `.enc` or `.npk`       | Python 2.7 `.py`  | Decrypts, restores standard opcodes, and decompiles to verified source. This is what you need. |
-| `pack`        | Python 2.7 `.py` | NeoX `.enc` or an existing `.npk` | Compiles and encrypts scripts. Writes loose entries or replaces entries in the archive. |
-| `decrypt`     | NeoX `.enc`       | NeoX `.pyc`       | Decrypts the entry and recovers its script path. The opcodes are still NeoX opcodes.           |
+| `unpack`      | NeoX `.nxs` or `.npk`       | Python 2.7 `.py`  | Decrypts, restores standard opcodes, and decompiles to verified source. This is what you need. |
+| `pack`        | Python 2.7 `.py` | NeoX `.nxs` or an existing `.npk` | Compiles and encrypts scripts. Writes loose entries or replaces entries in the archive. |
+| `decrypt`     | NeoX `.nxs`       | NeoX `.pyc`       | Decrypts the entry and recovers its script path. The opcodes are still NeoX opcodes.           |
 | `deobfuscate` | NeoX `.pyc`       | Python 2.7 `.pyc` | Restores standard Python 2.7 opcodes and preserves relative file paths.                        |
 | `decompile`   | Python 2.7 `.pyc` | Python 2.7 `.py`  | Recovers source, recompiles it, and saves it after bytecode verification.                      |
 | `compile`     | Python 2.7 `.py`  | Python 2.7 `.pyc` | Compiles source with embedded CPython 2.7.3.                                                   |
 | `obfuscate`   | Python 2.7 `.pyc` | NeoX `.pyc`       | Applies the NeoX opcode mapping and preserves relative file paths.                             |
-| `encrypt`     | NeoX `.pyc`       | NeoX `.enc`       | Writes an encrypted entry whose filename is derived from its embedded script path.             |
+| `encrypt`     | NeoX `.pyc`       | NeoX `.nxs`       | Writes an encrypted entry whose filename is derived from its embedded script path.             |
 
-For `unpack --in`, use one type of input per run. List folders, loose `.enc`
-files, or `.npk` archives. Folders are searched only for loose `.enc` files.
+For `unpack --in`, use one type of input per run. List folders, loose `.nxs`
+files, or `.npk` archives. Folders are searched only for loose `.nxs` files.
 `--install` looks for known script archives and ignores loose scripts.
+If an older version saved loose scripts as `.enc`, rename them to `.nxs` before
+running `unpack` or `decrypt`.
 
 ## Options
 
@@ -85,14 +87,14 @@ files, or `.npk` archives. Folders are searched only for loose `.enc` files.
 | `--install DIRECTORY` | `unpack` | Find known script archives in a game installation. Use this in place of `--in`. |
 | `--out PATH` | All commands | Required for explicit commands. An output directory, or an existing `.npk` file for `pack`. An output directory must be outside a loose input tree. With `--install`, it may be inside the installation. |
 | `--overwrite` | All commands | Replaces existing loose output files. Packing into an archive replaces the matched entries automatically. |
-| `--path SCRIPT_PATH` | `pack`, `encrypt` | For a single input file, set its embedded path or select an entry to replace in an archive. Use a relative path such as `ui/item.py`. |
+| `--path SCRIPT_PATH` | `pack`, `encrypt` | For a single input file, set its embedded path or select an entry to replace in an archive. Use a path like `ui/item.py` that starts with a folder name, uses forward slashes, and ends in `.py`. Other forms produce a syntax warning. |
 
 ## Examples
 
 Keep the intermediate bytecode to inspect each step separately.
 
 ```sh
-nxscriptpp decrypt --in extracted/entry.enc --out neox-bytecode
+nxscriptpp decrypt --in extracted/entry.nxs --out neox-bytecode
 nxscriptpp deobfuscate --in neox-bytecode --out stock-bytecode
 nxscriptpp decompile --in stock-bytecode --out recovered
 ```
@@ -154,10 +156,10 @@ in `--in` after known mounts.
 ### Removing encryption - path is restored
 
 1. `decrypt` and `unpack` recover the script path from the bytecode and write
-   the file at that path. If the `.enc` file was in a subfolder, that subfolder
+   the file at that path. If the `.nxs` file was in a subfolder, that subfolder
    stays at the start of the output path.
 2. `decrypt` removes the recovered script path from the bytecode it saves.
-3. If the `.enc` file was in a subfolder, `decrypt` stores that folder in the
+3. If the `.nxs` file was in a subfolder, `decrypt` stores that folder in the
    bytecode instead. This record is lost when you decompile to source.
 
 ### Adding encryption - path is saved to file
@@ -167,7 +169,7 @@ in `--in` after known mounts.
 2. With a directory output, `pack` writes all encrypted files directly into
    that directory in one flat list. With an archive output, it replaces the
    matching entries inside the archive.
-3. If you start from bytecode with a saved folder, `encrypt` puts the `.enc`
+3. If you start from bytecode with a saved folder, `encrypt` puts the `.nxs`
    file in that subfolder of the output folder.
 
 `compile` and `decompile` keep the input-relative tree and change the file

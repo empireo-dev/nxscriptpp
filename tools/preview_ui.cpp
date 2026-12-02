@@ -14,7 +14,7 @@ int main() {
         if(next==stats.get_total()) return;
         const auto path=std::filesystem::path(next%3==0?"ui":next%3==1?"engine":"world")/
             ("script_"+std::to_string(next)+".py");
-        stats.begin_job(worker,next,"scripts/"+std::to_string(next)+".enc",path);
+        stats.begin_job(worker,next,"scripts/"+std::to_string(next)+".nxs",path);
         stats.update_progress(worker,ProcessingStage::pycdc,path);++next;
     };
     for(std::size_t worker=0;worker<3;++worker) begin(worker);

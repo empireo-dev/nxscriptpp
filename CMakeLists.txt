@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(nxscriptpp VERSION 0.9.1 LANGUAGES C CXX)
+project(nxscriptpp VERSION 0.9.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)

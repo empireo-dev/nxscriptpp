@@ -1,6 +1,6 @@
 # Script conversion pipeline
 
-A NeoX `.enc` entry contains Python 2.7 bytecode with NeoX opcodes. Recovering
+A NeoX `.nxs` entry contains Python 2.7 bytecode with NeoX opcodes. Recovering
 source takes three steps. First remove the encryption, then restore the
 standard Python opcodes, then decompile the bytecode. `unpack` runs all three
 steps for scripts from a folder, from supplied `.npk` archives, or from the

@@ -1,5 +1,6 @@
 #include "master.h"
 #include "archive/archive_input.h"
+#include "encrypted_script.h"
 #include "ipc/protocol.h"
 #include "run_observer.h"
 
@@ -75,7 +76,7 @@ Master::Master(Options options, std::size_t max_core_count)
     switch (_options.operation.value()) {
     case Operation::decrypt:
     case Operation::unpack:
-        extension = ".enc";
+        extension = encrypted_script_extension;
         break;
     case Operation::decompile:
     case Operation::deobfuscate:

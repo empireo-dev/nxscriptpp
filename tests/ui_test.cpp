@@ -25,12 +25,12 @@ int main() {
         require(clean_text(std::string("\xff",1))=="?","invalid UTF-8 survived");
         RunStatistics stats(80);stats.set_worker_count(2);stats.start(now);
         for(std::size_t i=0;i<70;++i) {
-            stats.begin_job(i%2,i,"original.enc",{},now);
+            stats.begin_job(i%2,i,"original.nxs",{},now);
             const auto path=std::filesystem::path("folder"+std::to_string(i))/"item.py";
-            if(i%3) stats.complete(i%2,"original.enc",{i,{},0,path},now+1s);
-            else stats.complete(i%2,"original.enc",{i,ipc::Failure{ipc::FailureStage::processing,"bad \x1b[2J source",ProcessingStage::verify_pycdc},0,path,"_failed/entry.pyc"},now+1s);
+            if(i%3) stats.complete(i%2,"original.nxs",{i,{},0,path},now+1s);
+            else stats.complete(i%2,"original.nxs",{i,ipc::Failure{ipc::FailureStage::processing,"bad \x1b[2J source",ProcessingStage::verify_pycdc},0,path,"_failed/entry.pyc"},now+1s);
         }
-        stats.begin_job(0,70,"hash.enc","world/item.py",now);
+        stats.begin_job(0,70,"hash.nxs","world/item.py",now);
         stats.update_progress(0,ProcessingStage::pycdc,"world/item.py");
         for(auto width:{3u,18u,40u,55u,72u,100u,180u}) {
             const auto lines=render_dashboard(stats,indicators,width,true,false,true);
@@ -97,9 +97,9 @@ int main() {
         require(live.size()<=23,"live frame exceeds viewport");
         RunStatistics many(64);
         many.set_worker_count(32);
-        many.begin_job(31, 31, "client/hash31.enc", "client/destination31.py", now);
+        many.begin_job(31, 31, "client/hash31.nxs", "client/destination31.py", now);
         auto read = render_dashboard(many, {}, 120, true, false, false, nullptr, 47);
-        require(read.size() == 47 && contains(read, "client/hash31.enc") &&
+        require(read.size() == 47 && contains(read, "client/hash31.nxs") &&
                 !contains(read, "workers in final report"), "last worker is hidden despite sufficient rows");
         many.update_progress(31, ProcessingStage::pycdc, "client/destination31.py", "destination31.py");
         auto processing = render_dashboard(many, {}, 120, true, false, false, nullptr, 90);

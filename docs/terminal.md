@@ -8,7 +8,7 @@ flashes red for about 200 ms after a failed job.
 
 The current file is relative to the input while reading and to the output
 while writing. During decompilation, it shows the script's embedded path when
-available. During standalone decryption, it shows the relative `.enc` path.
+available. During standalone decryption, it shows the relative `.nxs` path.
 
 ## Reading the totals
 
